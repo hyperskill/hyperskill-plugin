@@ -176,4 +176,41 @@ private fun verifyClasses(project: Project) {
   if (hasErrors) {
     throw GradleException("Classes with wrong package were found. See https://docs.google.com/document/d/1pOy-qNlGOJe6wftHVYHkH8sZOoAfav1fdGDPJgkQWJo")
   }
+
+  verifyManifestClassReferences(project, pkg)
+}
+
+// Attributes of the module manifest which hold class names
+private val CLASS_ATTRIBUTES = setOf(
+  "implementation", "implementationClass", "serviceInterface", "serviceImplementation", "testServiceImplementation",
+  "headlessImplementation", "interface", "beanClass", "class", "instance", "factoryClass", "topic"
+)
+
+/**
+ * Checks that every class of the module package mentioned in its manifest is compiled into the module.
+ *
+ * The platform resolves such classes only at runtime, and a missing one (a wrong package or a source not compiled
+ * for the current platform) fails the whole extension point.
+ * Plugin Verifier doesn't catch it, as it can't know which attributes of custom extension points are class names.
+ */
+private fun verifyManifestClassReferences(project: Project, pkg: String) {
+  val moduleManifest = manifestFile(project) ?: return
+  val classesDirs = project.sourceSets.main.get().output.classesDirs.files
+
+  val missingClasses = parseManifest(moduleManifest).depthFirst()
+    .filterIsInstance<Node>()
+    .flatMap { node -> node.attributes().map { (name, value) -> name.toString() to value.toString() } }
+    .filter { (name, value) -> name in CLASS_ATTRIBUTES && value.startsWith("$pkg.") }
+    .map { (_, className) -> className }
+    .distinct()
+    .filter { className ->
+      val classFilePath = className.replace('.', '/') + ".class"
+      classesDirs.none { it.resolve(classFilePath).exists() }
+    }
+
+  if (missingClasses.isNotEmpty()) {
+    throw GradleException(
+      "`${moduleManifest.name}` refers to classes not found in ${project.path}: ${missingClasses.joinToString()}"
+    )
+  }
 }
