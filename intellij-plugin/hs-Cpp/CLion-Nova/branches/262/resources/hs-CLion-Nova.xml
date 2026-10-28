@@ -1,7 +1,7 @@
 <idea-plugin package="org.hyperskill.academy.cpp.radler">
   <dependencies>
     <plugin id="org.jetbrains.plugins.clion.radler"/>
-    <!-- Since 2025.3 `RadMainPsiElement` lives in this content module, which a dependency on the plugin doesn't expose.
+    <!-- Since 2025.3 `RadMainPsiElement` and `OCLanguageStub` live in this content module, which a dependency on the plugin doesn't expose.
          In 2025.3 the module is internal, so it can be depended on only since 2026.1 -->
     <!--suppress PluginXmlValidity -->
     <module name="intellij.clion.radler.core"/>
@@ -11,4 +11,8 @@
   <extensions defaultExtensionNs="HyperskillEducational">
     <cppRunConfigurationHelper implementation="org.hyperskill.academy.cpp.radler.checker.RadlerCppRunConfigurationHelper"/>
   </extensions>
+  <applicationListeners>
+    <listener class="org.hyperskill.academy.cpp.radler.ObjectiveCLanguageRegistrar" topic="com.intellij.ide.AppLifecycleListener"/>
+    <listener class="org.hyperskill.academy.cpp.radler.ObjectiveCLanguageRegistrar" topic="com.intellij.ide.plugins.DynamicPluginListener"/>
+  </applicationListeners>
 </idea-plugin>
