@@ -1,8 +1,14 @@
 package org.hyperskill.academy.learning.stepik.hyperskill.projectOpen
 
 import com.intellij.testFramework.LightPlatformTestCase
+import com.intellij.testFramework.LoggedErrorProcessor
+import org.hyperskill.academy.learning.Err
+import org.hyperskill.academy.learning.Result
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL_TOPICS
+import org.hyperskill.academy.learning.courseFormat.ext.CourseValidationResult
+import org.hyperskill.academy.learning.courseFormat.ext.ValidationErrorMessage
 import org.hyperskill.academy.learning.fileTree
+import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.stepik.hyperskill.TEST_HYPERSKILL_PROJECT_NAME
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenInIdeRequestHandler
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenProjectStageRequest
@@ -93,5 +99,20 @@ class HyperskillProjectOpenStageTest : HyperskillProjectOpenerTestBase() {
       file("settings.gradle")
     }
     fileTree.assertEquals(LightPlatformTestCase.getSourceRoot(), myFixture)
+  }
+
+  @Test
+  fun `test failure to show the new project dialog is returned as an error`() {
+    val failure = NoClassDefFoundError("com/goide/sdk/combobox/GoSdkChooserCombo")
+    mockProjectOpener.newProjectFailure = failure
+
+    var result: Result<Boolean, CourseValidationResult>? = null
+    val loggedError = LoggedErrorProcessor.executeAndReturnLoggedError {
+      result = mockProjectOpener.open(HyperskillOpenInIdeRequestHandler, HyperskillOpenProjectStageRequest(1, 1))
+    }
+
+    assertSame(failure, loggedError)
+    val expectedError = ValidationErrorMessage(EduCoreBundle.message("error.failed.to.open.course", TEST_HYPERSKILL_PROJECT_NAME))
+    assertEquals(expectedError, (result as? Err)?.error)
   }
 }

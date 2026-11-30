@@ -5,14 +5,19 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.invokeLater
 import com.intellij.openapi.application.runInEdt
 import com.intellij.openapi.components.service
+import com.intellij.openapi.diagnostic.ControlFlowException
+import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Ref
 import org.hyperskill.academy.learning.*
 import org.hyperskill.academy.learning.authUtils.requestFocus
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.ext.CourseValidationResult
+import org.hyperskill.academy.learning.courseFormat.ext.ValidationErrorMessage
 import org.hyperskill.academy.learning.courseFormat.ext.project
+import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.stepik.builtInServer.EduBuiltInServerUtils
+import kotlin.coroutines.cancellation.CancellationException
 
 abstract class ProjectOpener {
 
@@ -44,25 +49,42 @@ abstract class ProjectOpener {
   fun <T : OpenInIdeRequest> OpenInIdeRequestHandler<T>.openInNewProject(request: T): Result<Boolean, CourseValidationResult> {
     return computeUnderProgress(title = courseLoadingProcessTitle) { indicator ->
       getCourse(request, indicator)
-    }.map { course ->
+    }.flatMap { course ->
       runInEdt {
         requestFocus()
       }
       // JoinCourseDialog (newProject) must be created on EDT
-      val openedRef = Ref<Boolean>()
+      val resultRef = Ref<Result<Boolean, CourseValidationResult>>()
       ApplicationManager.getApplication().invokeAndWait {
-        openedRef.set(newProject(course))
+        resultRef.set(showNewProjectDialog(course))
       }
-      val opened = openedRef.get()
-      val project = course.project
-      if (opened && project != null) {
-        invokeLater {
-          afterProjectOpened(request, project)
-          // Ensure the newly created project window comes to the front
-          ProjectUtil.focusProjectWindow(project, true)
+      resultRef.get().map { opened ->
+        val project = course.project
+        if (opened && project != null) {
+          invokeLater {
+            afterProjectOpened(request, project)
+            // Ensure the newly created project window comes to the front
+            ProjectUtil.focusProjectWindow(project, true)
+          }
         }
+        opened
       }
-      opened
+    }
+  }
+
+  /**
+   * Turns an unexpected failure of [newProject] into an error the caller shows to the user.
+   * Otherwise, it would only reach the log, and opening a course from the browser would silently do nothing.
+   * For example, a class from another plugin failing to load while the dialog is being built.
+   */
+  private fun showNewProjectDialog(course: Course): Result<Boolean, CourseValidationResult> {
+    return try {
+      Ok(newProject(course))
+    }
+    catch (e: Throwable) {
+      if (e is ControlFlowException || e is CancellationException) throw e
+      LOG.error("Failed to show the dialog to open the `${course.name}` course", e)
+      Err(ValidationErrorMessage(EduCoreBundle.message("error.failed.to.open.course", course.name)))
     }
   }
 
@@ -71,6 +93,8 @@ abstract class ProjectOpener {
   protected abstract fun focusOpenProject(coursePredicate: (Course) -> Boolean): Pair<Project, Course>?
 
   companion object {
+    private val LOG = logger<ProjectOpener>()
+
     fun getInstance(): ProjectOpener = service()
   }
 }
