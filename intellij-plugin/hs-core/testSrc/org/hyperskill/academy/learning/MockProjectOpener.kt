@@ -10,7 +10,13 @@ class MockProjectOpener : ProjectOpener() {
     set(value) {
       field = value
       courseOpenedInNewProject = null
+      newProjectFailure = null
     }
+
+  /**
+   * If set, [newProject] throws it, like a dialog that fails to build.
+   */
+  var newProjectFailure: Throwable? = null
 
   /**
    * The course passed to [newProject] during the last `open` call.
@@ -23,6 +29,7 @@ class MockProjectOpener : ProjectOpener() {
 
   override fun newProject(course: Course): Boolean {
     assertProject()
+    newProjectFailure?.let { throw it }
     courseOpenedInNewProject = course
     course.configurator?.beforeCourseStarted(course)
     course.createCourseFiles(project!!)
