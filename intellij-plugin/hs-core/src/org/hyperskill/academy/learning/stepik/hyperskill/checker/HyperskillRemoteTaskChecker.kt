@@ -36,7 +36,7 @@ class HyperskillRemoteTaskChecker : RemoteTaskChecker {
       is CodeTask -> HyperskillCheckConnector.checkCodeTask(project, task)
       is QuizTask -> HyperskillCheckConnector.checkQuizTask(project, task)
       is RemoteEduTask -> HyperskillCheckConnector.checkRemoteEduTask(project, task)
-      is UnsupportedTask -> HyperskillCheckConnector.checkUnsupportedTask(task)
+      is UnsupportedTask -> HyperskillCheckConnector.checkUnsupportedTask(project, task)
       else -> error("Can't check ${task.itemType} on ${EduNames.JBA}")
     }
   }

@@ -10,9 +10,13 @@ import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.QuizTask
 import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.pathWithoutPrams
+import org.hyperskill.academy.learning.stepik.api.StepikBasedSubmission
+import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillSolutionLoader
 import org.hyperskill.academy.learning.stepik.hyperskill.quiz.QuizForm
 import org.hyperskill.academy.learning.stepik.hyperskill.quiz.QuizFormService
+import org.hyperskill.academy.learning.submissions.SubmissionsManager
 import org.junit.Test
+import java.util.*
 
 class HyperskillCheckQuizTaskTest : HyperskillCheckActionTestBase() {
   private val postedSubmissions = mutableListOf<String>()
@@ -171,6 +175,31 @@ class HyperskillCheckQuizTaskTest : HyperskillCheckActionTestBase() {
   }
 
   @Test
+  fun `test solved task stays solved when the solutions are loaded again`() {
+    val task = answeredTask()
+    rememberWrongSubmission(task)
+    configureResponses(submissions(status = "correct"))
+
+    checkCheckAction(task, CheckStatus.Solved)
+    // It happens when the next step of the topic is opened
+    HyperskillSolutionLoader.getInstance(project).loadAndApplySolutions(getCourse())
+
+    assertEquals(CheckStatus.Solved, task.status)
+  }
+
+  @Test
+  fun `test task solved on the website stays solved when the solutions are loaded again`() {
+    val task = findTask(0, 0) as QuizTask
+    rememberWrongSubmission(task)
+    configureResponses(submissions(status = "correct"))
+
+    checkCheckAction(task, CheckStatus.Solved)
+    HyperskillSolutionLoader.getInstance(project).loadAndApplySolutions(getCourse())
+
+    assertEquals(CheckStatus.Solved, task.status)
+  }
+
+  @Test
   fun `test retry starts a new attempt and forgets the answer`() {
     configureResponses(submissions(status = "wrong"))
     val task = answeredTask()
@@ -190,6 +219,18 @@ class HyperskillCheckQuizTaskTest : HyperskillCheckActionTestBase() {
   }
 
   private fun attempt(): Attempt = Attempt(STEP_ID).apply { id = ATTEMPT_ID }
+
+  /** The wrong answer was given before the project was opened, so it came with the submissions loaded then. */
+  private fun rememberWrongSubmission(task: QuizTask) {
+    task.status = CheckStatus.Failed
+    val submission = StepikBasedSubmission().apply {
+      id = 30
+      status = "wrong"
+      time = Date(0)
+      taskId = task.id
+    }
+    SubmissionsManager.getInstance(project).addToSubmissions(task.id, submission)
+  }
 
   private fun configureResponses(submissionsResponse: String) {
     mockConnector.withResponseHandler(testRootDisposable) { request, _ ->
