@@ -82,9 +82,10 @@ object HyperskillCheckConnector {
     }
 
     if (lastSubmission.status != EVALUATION_STATUS) {
-      if (task.supportSubmissions) {
-        SubmissionsManager.getInstance(project).addToSubmissions(task.id, lastSubmission)
-      }
+      // Not only for tasks with the Submissions tab: when the solutions are loaded again, e.g. a new step of the topic is
+      // opened, a task gets the status of its newest known submission. Without this one, a quiz solved after the project
+      // was opened got the status of an earlier wrong answer again.
+      SubmissionsManager.getInstance(project).addToSubmissions(task.id, lastSubmission)
       return lastSubmission.toCheckResult()
     }
 
@@ -257,14 +258,14 @@ object HyperskillCheckConnector {
       HyperskillTaskType.SQL.type -> readSqlReply(project, task) ?: return noAnswer
       HyperskillTaskType.HTML.type -> {
         val sources = readHtmlSources(project, task) ?: return noAnswer
-        val score = QuizFormService.getInstance(project).form?.score(task, sources) ?: return checkBySubmissions(task)
+        val score = QuizFormService.getInstance(project).form?.score(task, sources) ?: return checkBySubmissions(project, task)
         toHtmlReply(sources, score)
       }
 
       else -> {
         if (task.attempt == null) {
           return if (task.isDataset) CheckResult(CheckStatus.Unchecked, EduCoreBundle.message("hyperskill.dataset.download.first"))
-          else checkBySubmissions(task)
+          else checkBySubmissions(project, task)
         }
         task.reply ?: return noAnswer
       }
@@ -279,9 +280,9 @@ object HyperskillCheckConnector {
     return periodicallyCheckSubmissionResult(project, submission, task)
   }
 
-  fun checkUnsupportedTask(task: UnsupportedTask): CheckResult = checkBySubmissions(task)
+  fun checkUnsupportedTask(project: Project, task: UnsupportedTask): CheckResult = checkBySubmissions(project, task)
 
-  private fun checkBySubmissions(task: Task): CheckResult {
+  private fun checkBySubmissions(project: Project, task: Task): CheckResult {
     val checkIdResult = task.checkId()
     if (checkIdResult != null) {
       return checkIdResult
@@ -293,6 +294,9 @@ object HyperskillCheckConnector {
     if (submissions.isEmpty()) {
       return CheckResult(CheckStatus.Unchecked, EduCoreBundle.message("hyperskill.unsupported.check.task.no.submissions"))
     }
+    // Keeps the status when the solutions are loaded again, see `periodicallyCheckSubmissionResult`. An empty list may be a
+    // failed request, so it doesn't replace the known submissions.
+    SubmissionsManager.getInstance(project).setSubmissions(task.id, submissions)
 
     if (submissions.any { it.toCheckResult().isSolved }) {
       return CheckResult.SOLVED

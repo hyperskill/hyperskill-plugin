@@ -83,6 +83,14 @@ class SubmissionsManager(private val project: Project) : EduTestAware {
     notifySubmissionsChanged()
   }
 
+  /**
+   * Replaces the known submissions of the task with [taskSubmissions], all its submissions the server has just returned.
+   */
+  fun setSubmissions(taskId: Int, taskSubmissions: List<Submission>) {
+    submissions[taskId] = taskSubmissions.sortedByDescending { it.time }
+    notifySubmissionsChanged()
+  }
+
   private fun notifySubmissionsChanged() {
     project.messageBus.syncPublisher(TOPIC).submissionsChanged()
   }
