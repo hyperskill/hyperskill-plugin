@@ -23,6 +23,8 @@ Done when every environment has a verdict: a proposed **bump** or up to date, an
 platform branch is noted.
 
 - No bumps and nothing else asked: show the table, say the plugin is up to date, and end the run.
+- A product marked **(not built)** (today `pycharmVersion`, used only by `runPyCharm`) is still overridden
+  in the build, but no stage runs on it. Its bump goes into the report as unverified.
 - A new branch (say 271) goes into the report as a note. Supporting it is the procedure in
   `documentation/SupportNewPlatformVersion.md`, outside this loop.
 
@@ -34,10 +36,10 @@ For each environment with a bump, one at a time, start `run_build.py --env <N>` 
 for it to exit (`--full-tests` when the user asked for it). One environment takes 15–40 minutes; the first
 build against a new IDE also downloads it (several GB per product).
 
-- Exit code 3: another Gradle build is running. Two builds in one checkout corrupt each other's output.
-  Wait for it, or build from a git worktree and add
+- Exit code 3: another Gradle build is running in the same checkout. Two builds in one checkout corrupt
+  each other's output. Wait for it, or build from a git worktree and add
   `--gradle-arg=-Porg.jetbrains.intellij.platform.intellijPlatformIdesCache=<main checkout>/.intellijPlatform/ides`
-  to reuse the downloaded IDEs.
+  to reuse the downloaded IDEs. Builds in other checkouts are only listed: they compete for memory, not files.
 - Exit code 1 is a red build: that is the input of step 3.
 
 Done when every bumped environment has `summary.json` with each stage passed, failed or skipped.

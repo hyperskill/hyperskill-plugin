@@ -39,8 +39,12 @@ STAGES = {
 ECHO = re.compile(r"FAILED|BUILD (SUCCESSFUL|FAILED)|tests completed|^e: |: error: |What went wrong")
 
 
-def gradle_clients():
-    """Command-line Gradle builds running on this machine (pid and arguments), or None if it can't tell."""
+def gradle_clients(root):
+    """Command-line Gradle builds running on this machine, split into (this checkout, other checkouts).
+
+    A wrapper client's command line holds the path of its checkout's gradle-wrapper.jar, so a build in a
+    worktree is told apart from one in the main checkout. Returns None when processes can't be listed.
+    """
     if os.name == "nt":
         script = ("Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | "
                   "Where-Object { $_.CommandLine -match 'gradle-wrapper.jar|GradleWrapperMain' } | "
@@ -54,13 +58,23 @@ def gradle_clients():
         return None
     clients = [line.strip() for line in out.splitlines()
                if "GradleWrapperMain" in line or "gradle-wrapper.jar" in line]
-    # Each client shows a long classpath; keep the pid and what it builds.
-    return [re.sub(r"\s-(classpath|cp)\s+\S+", "", c)[-300:] for c in clients]
+
+    def normalized(text):
+        return re.sub(r"/+", "/", text.replace("\\", "/")).lower()
+
+    marker = normalized(str(root / "gradle" / "wrapper" / "gradle-wrapper.jar"))
+    here, elsewhere = [], []
+    for client in clients:
+        # Each client shows a long classpath; keep the pid and what it builds.
+        short = re.sub(r"\s-(classpath|cp|jar)\s+\S+", "", client)[-300:]
+        (here if marker in normalized(client) else elsewhere).append(short)
+    return here, elsewhere
 
 
 def run_stage(root, cmd, log_path):
     echoed = 0
-    with open(log_path, "w", encoding="utf-8") as log:
+    # Line-buffered, so the log can be read while the stage runs.
+    with open(log_path, "w", encoding="utf-8", buffering=1) as log:
         log.write("$ " + " ".join(cmd) + "\n")
         process = subprocess.Popen(cmd, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    text=True, encoding="utf-8", errors="replace")
@@ -149,14 +163,17 @@ def main():
         key, _, value = item.partition("=")
         overrides[key] = value
 
-    clients = gradle_clients()
-    if clients and not args.allow_concurrent:
-        print("Other Gradle builds are running:\n  " + "\n  ".join(clients))
-        print("Two builds in one checkout break each other. Wait for them, build from a worktree, "
-              "or pass --allow-concurrent if they run elsewhere.")
-        sys.exit(3)
+    clients = gradle_clients(root)
     if clients is None:
         print("Could not list processes: check for other Gradle builds yourself.")
+    else:
+        here, elsewhere = clients
+        if elsewhere:
+            print("Gradle builds in other checkouts (they share this machine's memory):\n  " + "\n  ".join(elsewhere))
+        if here and not args.allow_concurrent:
+            print("Gradle builds in this checkout:\n  " + "\n  ".join(here))
+            print("Two builds in one checkout break each other. Wait for them or build from a worktree.")
+            sys.exit(3)
 
     out = run / (f"{args.env}-{args.label}" if args.label else args.env)
     out.mkdir(parents=True, exist_ok=True)

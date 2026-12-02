@@ -40,6 +40,11 @@ PRODUCTS = {
     "riderVersion": ("RD", lambda branch: "rider/riderRD"),
 }
 
+# Properties whose IDE no build stage touches (baseIDE=idea): a bump of them is unverified by run_build.py.
+NOT_BUILT = {
+    "pycharmVersion": "only the runPyCharm task uses it; compile, test and verify run on IDEA, CLion and Rider",
+}
+
 RELEASE_RE = re.compile(r"^20\d\d\.\d+(\.\d+)*$")
 STAGE_RANK = {"SNAPSHOT": 0, "EAP": 1, "RC": 2}
 
@@ -188,6 +193,7 @@ def main():
             except Exception as error:  # noqa: BLE001 - one product's failure must not hide the others
                 result["errors"].append(f"{env} {prop}: {error}")
                 info = {"current": props[prop], "status": "error", "error": str(error)}
+            info["built"] = prop not in NOT_BUILT
             env_result["products"][prop] = info
             if info.get("proposal"):
                 env_result["overrides"][prop] = info["proposal"]
@@ -205,11 +211,15 @@ def main():
             status = info["status"]
             if info.get("proposal"):
                 status = f"**update -> {info['proposal']}**"
+            if not info["built"]:
+                status += " (not built)"
             print(f"| {env} | {prop} | {info['current']} | {info.get('latest_release') or '-'} "
                   f"| {info.get('latest_prerelease') or '-'} | {status} |")
     print()
     to_build = [env for env, r in result["environments"].items() if r["has_updates"]]
     print(f"Environments with updates: {', '.join(to_build) if to_build else 'none'}")
+    for prop, reason in NOT_BUILT.items():
+        print(f"{prop} is not built: {reason}")
     local_only = [env for env in result["environments"] if env not in result["ci_environments"]]
     if result["ci_environments"]:
         print(f"CI builds {', '.join(result['ci_environments'])}; only checked locally: {', '.join(local_only) or 'none'}")
