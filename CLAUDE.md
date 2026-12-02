@@ -54,7 +54,8 @@ To switch versions, change `environmentName` and reload Gradle.
 
 Updating the IDE versions in `gradle-<env>.properties` is a two-step loop: `/ide-update-loop` checks for new
 versions, builds against them and reports the failures; `/ide-update-fix <items>` applies the accepted ones and
-rebuilds until green. Its scripts are in `.claude/skills/ide-update-loop/scripts/`.
+rebuilds until green. Its scripts are in `.claude/skills/ide-update-loop/scripts/`. `/ide-update-cycle` runs
+both unattended in a worktree, decides by a fixed policy and opens the pull request.
 
 ## Architecture
 
@@ -150,6 +151,9 @@ To search for specific log entries:
 ```bash
 grep "YourSearchPattern" intellij-plugin/build/idea-sandbox/idea-sandbox-*/log_runIdea/idea.log
 ```
+
+A user's logs (an `idea.log`, a Collect Logs zip, a freeze dump) are triaged with the `triage-user-log` skill: its
+parser groups the plugin's errors, matches known issues and maps a released version to its commit.
 
 ## Issue Tracker
 
