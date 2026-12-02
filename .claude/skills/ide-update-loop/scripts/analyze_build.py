@@ -30,6 +30,10 @@ from _common import repo_root, run_dir
 KNOWN = [
     ("windows-temp-lock", "flake", r"FileSystemException[\s\S]{0,300}being used by another process",
      "Windows holds a file of %TEMP%\\unitTest_* open in teardown; a different test fails every run. Rerun the class once."),
+    ("windows-app-icon-order", "flake", r"MockIdeFrame cannot be cast to class com\.intellij\.openapi\.wm\.impl\.ProjectFrameHelper",
+     "HyperskillMetricsTest publishes a fake IdeFrame on the app-wide ApplicationActivationListener topic. On a non-headless "
+     "Windows JVM, AppIcon subscribes a listener that casts it, once an earlier test called AppIcon.getInstance() "
+     "(open-in-IDE focus). Order-dependent and Windows-only. Rerun the class once."),
     ("sandbox-index", "environment",
      r"StubUpdatingIndex[\s\S]{0,3000}StorageException|StorageException[\s\S]{0,3000}StubUpdatingIndex|index \w+ has status REQUIRES_REBUILD",
      "Stale or corrupted test sandbox indexes (e.g. after the set of bundled/marketplace plugins changed). Rerun the "
