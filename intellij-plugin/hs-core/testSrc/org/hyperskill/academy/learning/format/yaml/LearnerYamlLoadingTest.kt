@@ -115,6 +115,22 @@ class LearnerYamlLoadingTest : EduTestCase() {
     assertTrue(findTask(0, 0).taskFiles["file1.txt"]!!.isVisible)
   }
 
+  @Test
+  fun `test course with empty summary loads after saving yaml`() {
+    courseWithFiles(description = "") {
+      lesson {
+        eduTask {
+          taskFile("file1.txt")
+        }
+      }
+    }
+    createConfigFiles(project)
+
+    val loadedCourse = YamlDeepLoader.loadCourse(project)
+    assertNotNull("course with an empty summary is not loaded", loadedCourse)
+    assertEquals("", loadedCourse!!.description)
+  }
+
   private fun loadFromYaml() {
     val loadedCourse = YamlDeepLoader.loadCourse(project)
     StudyTaskManager.getInstance(project).course = loadedCourse

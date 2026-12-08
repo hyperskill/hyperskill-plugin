@@ -49,6 +49,21 @@ class YamlDeserializationTest : YamlTestCase() {
   }
 
   @Test
+  fun `test hyperskill course without summary`() {
+    // The plugin leaves an empty summary out of course-info.yaml, so it must read a course without one
+    val yamlContent = """
+      |type: $HYPERSKILL_TYPE_YAML
+      |title: Test Course
+      |language: English
+      |programming_language: Plain text
+      |content:
+      |- lesson1
+      |""".trimMargin()
+    val course = basicMapper().deserializeCourse(yamlContent) as HyperskillCourse
+    assertEquals("", course.description)
+  }
+
+  @Test
   fun `test section`() {
     val firstLesson = "Introduction Lesson"
     val secondLesson = "Advanced Lesson"
