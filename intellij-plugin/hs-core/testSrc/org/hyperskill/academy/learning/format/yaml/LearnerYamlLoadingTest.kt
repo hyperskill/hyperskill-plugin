@@ -92,6 +92,29 @@ class LearnerYamlLoadingTest : EduTestCase() {
     assertFalse(course.isEditableFile(taskFileVF.path))
   }
 
+  @Test
+  fun `test hidden task file stays hidden after saving yaml`() {
+    val hiddenFileName = "test/test.txt"
+    courseWithFiles {
+      lesson {
+        eduTask {
+          taskFile("file1.txt")
+          taskFile(hiddenFileName, visible = false)
+        }
+      }
+    }
+    createConfigFiles(project)
+
+    loadFromYaml()
+    assertFalse(findTask(0, 0).taskFiles[hiddenFileName]!!.isVisible)
+
+    // the second round trip writes the YAML from the loaded course
+    createConfigFiles(project)
+    loadFromYaml()
+    assertFalse(findTask(0, 0).taskFiles[hiddenFileName]!!.isVisible)
+    assertTrue(findTask(0, 0).taskFiles["file1.txt"]!!.isVisible)
+  }
+
   private fun loadFromYaml() {
     val loadedCourse = YamlDeepLoader.loadCourse(project)
     StudyTaskManager.getInstance(project).course = loadedCourse

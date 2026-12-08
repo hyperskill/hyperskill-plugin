@@ -76,7 +76,10 @@ abstract class AdditionalFileYamlMixin : EduFileYamlMixin() {
 @JsonPropertyOrder(NAME, VISIBLE, PLACEHOLDERS, EDITABLE, HIGHLIGHT_LEVEL)
 @JsonDeserialize(builder = TaskFileBuilder::class)
 abstract class TaskFileYamlMixin : EduFileYamlMixin() {
+  // `isVisible` is a field of `EduFile`, so a task file also gets the `NON_DEFAULT` inclusion that
+  // `AdditionalFileYamlMixin` sets for it. That would leave `visible: false` out, and a missing key reads as visible.
   @JsonProperty(VISIBLE)
+  @JsonInclude(JsonInclude.Include.ALWAYS)
   private var isVisible = true
 
   @JsonInclude(JsonInclude.Include.CUSTOM, valueFilter = TrueValueFilter::class)
