@@ -133,6 +133,13 @@ interface FrameworkLessonManager : EduTestAware {
    */
   fun syncCurrentTaskIndexFromStorage(lesson: FrameworkLesson): Boolean
 
+  /**
+   * Returns the task whose files the storage HEAD says are in the lesson's task directory, or `null` if the storage has
+   * no HEAD yet or the HEAD matches no task of the lesson.
+   * Unlike [syncCurrentTaskIndexFromStorage], it changes neither the lesson nor the storage.
+   */
+  fun findTaskAtStorageHead(lesson: FrameworkLesson): Task?
+
   companion object {
     fun getInstance(project: Project): FrameworkLessonManager = project.service()
   }
