@@ -20,6 +20,7 @@ import org.hyperskill.academy.uitest.remote.HyperskillConnector
 import org.hyperskill.academy.uitest.remote.PluginEnabler
 import org.hyperskill.academy.uitest.remote.PropertiesComponent
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.net.URI
@@ -27,8 +28,10 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.Path
+import kotlin.io.path.readText
 import kotlin.io.path.writeLines
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -50,6 +53,26 @@ class HyperskillStageTest {
 
   @Test
   fun `javascript stage checked remotely`() = runStage(JAVASCRIPT_STAGE)
+
+  /**
+   * A new config of the unified IntelliJ IDEA is in free mode: no Ultimate module, and so no Node.js. The plugin can't
+   * open a JavaScript project there: it says why in the IDE and answers the website with an error
+   */
+  @Test
+  fun `javascript stage in free mode`() {
+    val testName = "javascript-free-mode"
+    HyperskillMockServer(listOf(JAVASCRIPT_STAGE.projectId)).use { mock ->
+      val result = UiTestIde.start(testName, mock.url).useDriverAndCloseIde {
+        checkSetup(mock.url, UiTestIde.projectsDir(testName))
+        check(!isPluginLoaded("NodeJS")) { "Node.js is loaded: the IDE isn't in free mode" }
+        val status = sendOpenStageRequest(mock, JAVASCRIPT_STAGE).get(3, TimeUnit.MINUTES).statusCode()
+        assertEquals(404, status) { "The answer to the request to open the stage" }
+      }
+      val log = result.runContext.logsDir.resolve("idea.log").readText()
+      assertTrue(FREE_MODE_MESSAGE in log) { "The IDE didn't say why it can't open the project" }
+      assertFalse(EDT_ASSERTION in log) { "The plugin touched the UI off the EDT" }
+    }
+  }
 
   private fun runStage(stage: StageScenario) {
     HyperskillMockServer(listOf(stage.projectId)).use { mock ->
@@ -106,13 +129,7 @@ class HyperskillStageTest {
    * The project appears only after that, so `pauseOnIndicators` of the IDE start can't wait for its background tasks
    */
   private fun Driver.openStage(mock: HyperskillMockServer, stage: StageScenario) {
-    val port = service(BuiltInServerManager::class).getPort()
-    val request = HttpRequest.newBuilder(URI("http://127.0.0.1:$port/api/hyperskill?stage_id=${stage.stageId}&project_id=${stage.projectId}"))
-      .header("Origin", mock.url)
-      .timeout(java.time.Duration.ofMinutes(10))
-      .GET()
-      .build()
-    val response = HttpClient.newHttpClient().sendAsync(request, HttpResponse.BodyHandlers.ofString())
+    val response = sendOpenStageRequest(mock, stage)
 
     val startButton = ui.x("//div[@class='StartCourseButton']")
     waitFor("the Start button of the course dialog", timeout = 3.minutes) { startButton.present() }
@@ -134,6 +151,16 @@ class HyperskillStageTest {
     waitForBackgroundTasks(15.minutes)
     // The Gradle tool window opens with the first import and hides the task's window, which has the Check button
     openToolWindow(TASK_TOOL_WINDOW)
+  }
+
+  private fun Driver.sendOpenStageRequest(mock: HyperskillMockServer, stage: StageScenario): CompletableFuture<HttpResponse<String>> {
+    val port = service(BuiltInServerManager::class).getPort()
+    val request = HttpRequest.newBuilder(URI("http://127.0.0.1:$port/api/hyperskill?stage_id=${stage.stageId}&project_id=${stage.projectId}"))
+      .header("Origin", mock.url)
+      .timeout(java.time.Duration.ofMinutes(10))
+      .GET()
+      .build()
+    return HttpClient.newHttpClient().sendAsync(request, HttpResponse.BodyHandlers.ofString())
   }
 
   /**
@@ -227,6 +254,8 @@ class HyperskillStageTest {
     private val QUIET_PERIOD = 20.seconds
 
     private const val ULTIMATE_PLUGIN_ID = "com.intellij.modules.ultimate"
+    private const val FREE_MODE_MESSAGE = "The IDE cannot load Node.js, which this course needs: JetBrains Ultimate is turned off."
+    private const val EDT_ASSERTION = "Access is allowed from Event Dispatch Thread (EDT) only"
 
     private const val COFFEE_IS_READY = "Coffee is ready!"
 

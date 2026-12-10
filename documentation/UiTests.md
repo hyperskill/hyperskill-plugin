@@ -9,6 +9,7 @@ of the Hyperskill API, so the tests need no account and see the same data on eve
 |---------------------------------------|-----------------------------------|-----------------------------------------------------------------------------|
 | `java stage checked locally`          | 113, Simple Chat Bot with Java    | JDK setup, Gradle import, hs-test run locally: wrong, then correct; Next    |
 | `javascript stage checked remotely`   | 220, Coffee Machine (JavaScript)  | Node.js interpreter, the stage sent to the server: wrong, then correct; Next |
+| `javascript stage in free mode`       | 220, Coffee Machine (JavaScript)  | Free IntelliJ IDEA has no Node.js: the website gets 404, the IDE says why   |
 
 ## Running
 
@@ -17,7 +18,7 @@ of the Hyperskill API, so the tests need no account and see the same data on eve
 ./gradlew :intellij-plugin:testUi -PenvironmentName=263 --tests "*javascript*"
 ```
 
-Both tests take about two minutes once Gradle, the JDK and the course's dependencies are cached. What they need:
+The tests take two to three minutes once Gradle, the JDK and the course's dependencies are cached. What they need:
 
 - **Platform 263.** The tests are written against Starter and Driver of 2026.3 and were run only there.
 - **The IDE the build already has**: the IntelliJ IDEA of `environmentName`, started where the build extracted it,
@@ -97,8 +98,8 @@ Each of these broke a run of the pilot; the code has a comment where it handles 
   be case-insensitive, or `Path` doesn't match `PATH`.
 - **A new config of IntelliJ IDEA 2026.3 starts in free mode.** The Ultimate module is off, and with it Node.js and
   the plugin's `hs-JavaScript`. In the pilot's runs, the license this machine has didn't turn it on before the
-  project was opened from the website. The test turns the module on through the plugin manager, as the IDE does
-  after activation. It doesn't check a license: to run the IDE as a learner's licensed IDE, give it one with
+  project was opened from the website. The stage tests turn the module on through the plugin manager, as the IDE does
+  after activation; `javascript stage in free mode` leaves it off. It doesn't check a license: to run the IDE as a learner's licensed IDE, give it one with
   `IDETestContext.setLicense`.
 - **Driver's `enableUltimateModule` doesn't work on 2026.3.** It calls `DynamicPlugins.loadPlugins` with two
   parameters, which has three now, and it doesn't clear the disabled mark. `PluginEnabler.getInstance().enable` does
