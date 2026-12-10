@@ -7,6 +7,8 @@
 - test coverage from the JaCoCo agent of [`scripts/coverage.init.gradle.kts`](../scripts/coverage.init.gradle.kts).
 
 The result is a list of candidates for removal, not a verdict: see [Reading the report](#reading-the-report).
+Three more scripts look where the inspection doesn't ([Other signals](#other-signals)), and
+[Removing a candidate](#removing-a-candidate) is how to check a removal before it goes into a pull request.
 
 ## Running
 
@@ -88,6 +90,76 @@ python scripts/dead-code/compare_runtime.py --static build/reports/dead-code \
 - what ran in neither stays a candidate: the scenarios cover only part of the plugin.
 
 Both reports must be built from the same sources, since lines are matched by number.
+
+## Other signals
+
+Each script writes to `build/reports/dead-code/` and needs only the Python standard library.
+
+### What Hyperskill serves
+
+```shell
+python scripts/dead-code/hyperskill_usage.py              # about 1250 requests and 11 minutes, then cached
+python scripts/dead-code/hyperskill_usage.py --offline    # the report again from the cache
+```
+
+Code can be reachable and still never run, because the data it handles doesn't exist. The script reads the public
+Hyperskill API anonymously: every project, stage, topic and step by id range, hidden and deprecated ones included. It
+counts them by language, environment and step type and sets the counts against the plugin code for each:
+`HyperskillLanguages`, the Hyperskill environments, the step types the plugin turns into tasks, and the configurator
+registrations. `hyperskill-usage.md` lists the plugin support the server never uses, with the code it would free, and
+the data the server sends that the plugin can't open.
+
+Part of the mapping from code to server data is a table in the script (`FAMILIES`, `CANDIDATES`): update it when a
+language module is added or removed. The API shows what exists, not what learners open: usage needs the server's
+statistics.
+
+### Resources and registrations
+
+```shell
+python scripts/dead-code/unused_resources.py              # a few seconds
+```
+
+`unused-resources.md` lists what the inspection doesn't see:
+- bundle keys and orphan translations;
+- icons and other resource files, with their `_dark`/`@2x` variants and new-UI mappings;
+- actions that no menu, toolbar, shortcut or code reaches;
+- extension points without implementations, and registry keys;
+- notification groups, services, listeners and `PropertiesComponent` keys.
+
+Names that code may build at run time are listed as "maybe-dynamic" for review, not removal. A resource referenced
+only from dead code still counts as used: run the script again after a removal (see below).
+
+### Gradle dependencies
+
+```shell
+python scripts/dead-code/dependency_analysis.py           # about 12 minutes, in a worktree of HEAD
+```
+
+The script runs the [Dependency Analysis Gradle Plugin](https://github.com/autonomousapps/dependency-analysis-gradle-plugin)
+(`buildHealth`) for one environment. The plugin has to share a classloader with the Kotlin Gradle Plugin of
+`buildSrc`, so the script applies it through `buildSrc` in a temporary worktree. `dependency-analysis.md` separates
+the advice that matters (library and project dependencies) from this build's noise:
+- `intellijPlatform { }` dependencies, which the plugin doesn't judge;
+- the packaging module `:intellij-plugin`;
+- the test dependencies every module gets from the convention plugin;
+- the `testOutput` class directories it can't attribute.
+
+## Removing a candidate
+
+A finding is a candidate until the code is gone and everything still builds:
+
+1. Before deleting, search for the name once more: reflection (Jackson, XML-serialized settings, `META-INF/services`)
+   and the other platform branches. The report can be days old, so check the code hasn't changed since its commit.
+   Don't trust its line counts for multi-line declarations: delete the whole declaration with its KDoc.
+2. Compile main and test sources on every environment, since `branches/<env>/src` differ:
+   ```shell
+   for env in 252 253 261 262 263; do ./gradlew testClasses --continue -PenvironmentName=$env; done
+   ```
+   The compiler names what still uses a removed declaration: put that one back instead of bisecting.
+3. Run the CI tests, the tests of the modules you touched, and `verifyPlugin` on one environment.
+4. Run `unused_resources.py` again and compare it with the run before the removal. Bundle keys, icons and their
+   new-UI mappings that only the removed code used are now unused: remove them too, with their translations. Unused
+   imports and private helpers are left behind as well.
 
 ## When it fails
 
