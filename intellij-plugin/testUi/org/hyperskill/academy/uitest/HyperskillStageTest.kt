@@ -1,0 +1,282 @@
+package org.hyperskill.academy.uitest
+
+import com.intellij.driver.client.Driver
+import com.intellij.driver.model.OnDispatcher
+import com.intellij.driver.sdk.getPlugin
+import com.intellij.driver.sdk.indicatorsRunningOrDumbMode
+import com.intellij.driver.sdk.isPluginLoaded
+import com.intellij.driver.sdk.openToolWindow
+import com.intellij.driver.sdk.ui.components.UiComponent
+import com.intellij.driver.sdk.ui.components.common.codeEditorForFile
+import com.intellij.driver.sdk.ui.ui
+import com.intellij.driver.sdk.waitFor
+import com.intellij.driver.sdk.waitForProjectOpen
+import com.intellij.driver.sdk.singleProject
+import kotlinx.serialization.json.jsonPrimitive
+import org.hyperskill.academy.uitest.remote.AbstractButton
+import org.hyperskill.academy.uitest.remote.BuiltInServerManager
+import org.hyperskill.academy.uitest.remote.GeneralLocalSettings
+import org.hyperskill.academy.uitest.remote.HyperskillConnector
+import org.hyperskill.academy.uitest.remote.PluginEnabler
+import org.hyperskill.academy.uitest.remote.PropertiesComponent
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import kotlin.io.path.Path
+import kotlin.io.path.readText
+import kotlin.io.path.writeLines
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+
+/**
+ * What a learner does with the first stage of a Hyperskill project: opens it from the website, checks the template,
+ * which fails, writes a solution, checks it again, which passes, and goes to the next stage.
+ *
+ * The IDE talks to [HyperskillMockServer] instead of hyperskill.org. Each stage is checked the way the server says:
+ * the Java project's stages run their tests locally (Gradle and hs-test, which need the network), the JavaScript
+ * project's stages are sent to the server, which the mock answers by looking at the submitted code.
+ */
+class HyperskillStageTest {
+
+  @Test
+  fun `java stage checked locally`() = runStage(JAVA_STAGE)
+
+  @Test
+  fun `javascript stage checked remotely`() = runStage(JAVASCRIPT_STAGE)
+
+  /**
+   * A new config of the unified IntelliJ IDEA is in free mode: no Ultimate module, and so no Node.js. The plugin can't
+   * open a JavaScript project there: it says why in the IDE and answers the website with an error
+   */
+  @Test
+  fun `javascript stage in free mode`() {
+    val testName = "javascript-free-mode"
+    HyperskillMockServer(listOf(JAVASCRIPT_STAGE.projectId)).use { mock ->
+      val result = UiTestIde.start(testName, mock.url).useDriverAndCloseIde {
+        checkSetup(mock.url, UiTestIde.projectsDir(testName))
+        check(!isPluginLoaded("NodeJS")) { "Node.js is loaded: the IDE isn't in free mode" }
+        val status = sendOpenStageRequest(mock, JAVASCRIPT_STAGE).get(3, TimeUnit.MINUTES).statusCode()
+        assertEquals(404, status) { "The answer to the request to open the stage" }
+      }
+      val log = result.runContext.logsDir.resolve("idea.log").readText()
+      assertTrue(FREE_MODE_MESSAGE in log) { "The IDE didn't say why it can't open the project" }
+      assertFalse(EDT_ASSERTION in log) { "The plugin touched the UI off the EDT" }
+    }
+  }
+
+  private fun runStage(stage: StageScenario) {
+    HyperskillMockServer(listOf(stage.projectId)).use { mock ->
+      mock.remoteCheck = { _, files -> stage.isCorrect(files) }
+      val projectsDir = UiTestIde.projectsDir(stage.testName)
+      try {
+        UiTestIde.start(stage.testName, mock.url).useDriverAndCloseIde {
+          checkSetup(mock.url, projectsDir)
+          loadPlugins(stage.requiredPlugins)
+          openStage(mock, stage)
+          screenshot("${stage.testName}-opened")
+
+          checkStage(mock, stage.stepId, expectedStatus = "wrong")
+          ui.codeEditorForFile(stage.solutionFile).text = stage.solution
+          checkStage(mock, stage.stepId, expectedStatus = "correct")
+          screenshot("${stage.testName}-solved")
+
+          goToNextStage()
+          screenshot("${stage.testName}-next")
+        }
+      }
+      finally {
+        UiTestIde.workDir.resolve("${stage.testName}-requests.txt").writeLines(mock.requests)
+        println("Requests to the mock server: ${mock.requests.size}, unknown to it: ${mock.unhandledRequests}")
+      }
+      assertTrue(mock.unhandledRequests.isEmpty()) { "Requests the mock server doesn't know: ${mock.unhandledRequests}" }
+    }
+  }
+
+  /** The IDE has read the settings [UiTestIde] wrote, and new projects go to the test's directory */
+  private fun Driver.checkSetup(hyperskillUrl: String, projectsDir: Path) {
+    val url = service(PropertiesComponent::class).getValue(UiTestIde.HYPERSKILL_URL_PROPERTY)
+    check(url == hyperskillUrl) { "The IDE uses `$url` as the Hyperskill server, not the mock at $hyperskillUrl" }
+    check(service(HyperskillConnector::class).isLoggedIn()) { "The IDE isn't logged in: hyperskill.xml was not read" }
+    service(GeneralLocalSettings::class).setDefaultProjectDirectory(projectsDir.toString())
+  }
+
+  /**
+   * A new config of the unified IntelliJ IDEA starts in free mode, without the Ultimate module and the plugins that
+   * need it, such as Node.js. The test loads them, as the IDE of a learner with a subscription has them
+   */
+  private fun Driver.loadPlugins(pluginIds: List<String>) {
+    val toLoad = (listOf(ULTIMATE_PLUGIN_ID) + pluginIds).filterNot { isPluginLoaded(it) }
+    if (pluginIds.isEmpty() || toLoad.isEmpty()) return
+    val descriptors = toLoad.map { id -> checkNotNull(getPlugin(id)) { "The IDE has no plugin $id" } }
+    val enabled = withContext(OnDispatcher.EDT) { utility(PluginEnabler::class).getInstance().enable(descriptors) }
+    check(enabled) { "The IDE can't load $toLoad without a restart" }
+    waitFor("plugins $pluginIds", timeout = 2.minutes) { pluginIds.all { isPluginLoaded(it) } }
+  }
+
+  /**
+   * Opens the stage as the website does: a request to the IDE's built-in server, with the Hyperskill site as origin.
+   * The plugin loads the project, shows the dialog to join it and answers the request only when the dialog is closed.
+   * The project appears only after that, so `pauseOnIndicators` of the IDE start can't wait for its background tasks
+   */
+  private fun Driver.openStage(mock: HyperskillMockServer, stage: StageScenario) {
+    val response = sendOpenStageRequest(mock, stage)
+
+    val startButton = ui.x("//div[@class='StartCourseButton']")
+    waitFor("the Start button of the course dialog", timeout = 3.minutes) { startButton.present() }
+    // The dialog enables Start only when the settings of the course's language, such as its interpreter, are valid
+    val canStart = runCatching { waitFor("the Start button to be enabled", timeout = 1.minutes) { startButton.isEnabled() } }.isSuccess
+    check(canStart) {
+      val dialogTexts = ui.x("//div[@class='MyDialog']").getAllTexts().joinToString(" | ") { it.text }
+      "The course dialog doesn't let the course start: $dialogTexts"
+    }
+    press(startButton)
+
+    val status = response.get(10, TimeUnit.MINUTES).statusCode()
+    check(status == 200) { "The IDE answered $status to the request to open the stage" }
+    waitForProjectOpen(5.minutes)
+    val basePath = singleProject().getBasePath()
+    check(Path(basePath).startsWith(UiTestIde.projectsDir(stage.testName))) {
+      "The project was created in $basePath, not in the test's directory"
+    }
+    waitForBackgroundTasks(15.minutes)
+    // The Gradle tool window opens with the first import and hides the task's window, which has the Check button
+    openToolWindow(TASK_TOOL_WINDOW)
+  }
+
+  private fun Driver.sendOpenStageRequest(mock: HyperskillMockServer, stage: StageScenario): CompletableFuture<HttpResponse<String>> {
+    val port = service(BuiltInServerManager::class).getPort()
+    val request = HttpRequest.newBuilder(URI("http://127.0.0.1:$port/api/hyperskill?stage_id=${stage.stageId}&project_id=${stage.projectId}"))
+      .header("Origin", mock.url)
+      .timeout(java.time.Duration.ofMinutes(10))
+      .GET()
+      .build()
+    return HttpClient.newHttpClient().sendAsync(request, HttpResponse.BodyHandlers.ofString())
+  }
+
+  /**
+   * Background tasks come one after another, with pauses between them: the JDK the course needs, then the Gradle
+   * import, which waits for it, then indexing. So one moment without them doesn't mean the project is ready
+   */
+  private fun Driver.waitForBackgroundTasks(timeout: Duration) {
+    val project = singleProject()
+    var lastBusy = TimeSource.Monotonic.markNow()
+    waitFor("no background tasks for $QUIET_PERIOD", timeout = timeout, interval = 1.seconds) {
+      if (indicatorsRunningOrDumbMode(project)) lastBusy = TimeSource.Monotonic.markNow()
+      lastBusy.elapsedNow() > QUIET_PERIOD
+    }
+  }
+
+  /** Presses Check and waits until the server has the verdict on the new submission */
+  private fun Driver.checkStage(mock: HyperskillMockServer, stepId: Int, expectedStatus: String, timeout: Duration = 10.minutes) {
+    val submissionsBefore = mock.submissionsOf(stepId).size
+    val checkButton = checkButton()
+    waitFor("the Check button", timeout = 1.minutes) { checkButton.present() }
+    press(checkButton)
+    waitFor("a decided submission of step $stepId", timeout = timeout) {
+      val submissions = mock.submissionsOf(stepId)
+      submissions.size > submissionsBefore && submissions.first().status() != "evaluation"
+    }
+    assertEquals(expectedStatus, mock.submissionsOf(stepId).first().status()) { "The status of the new submission of step $stepId" }
+  }
+
+  /** Next leads to the next stage, which is not solved yet: it has Check again and no Next */
+  private fun Driver.goToNextStage() {
+    val nextButton = ui.x("//div[@class='JButton' and starts-with(@text, 'Next')]")
+    waitFor("the Next button", timeout = 2.minutes) { nextButton.present() }
+    press(nextButton)
+    waitFor("the next stage", timeout = 2.minutes) { nextButton.notPresent() && checkButton().present() }
+  }
+
+  /**
+   * Presses a button as a click on it does. Driver's own click moves the real mouse, which misses the button whenever
+   * another window covers the IDE, as it does on a desktop someone works at
+   */
+  private fun Driver.press(button: UiComponent) {
+    val component = button.component
+    withContext(OnDispatcher.EDT) { cast(component, AbstractButton::class).doClick() }
+  }
+
+  private fun Driver.checkButton(): UiComponent = ui.x("//div[@class='JButton' and @text='Check']")
+
+  /** A screenshot shows the whole screen, with every other window on it, so the test takes them only when asked to */
+  private fun Driver.screenshot(name: String) {
+    if (System.getProperty("ui.test.screenshots").toBoolean()) {
+      println("Screenshot $name: ${takeScreenshot(name)}")
+    }
+  }
+
+  private fun kotlinx.serialization.json.JsonObject.status(): String = getValue("status").jsonPrimitive.content
+
+  /** The first stage of a project, and what makes it pass */
+  class StageScenario(
+    val testName: String,
+    val projectId: Int,
+    val solutionFile: String,
+    val solution: String,
+    val isCorrect: (files: Map<String, String>) -> Boolean = { true },
+    /** The plugins the project's language needs besides those of the free mode */
+    val requiredPlugins: List<String> = emptyList(),
+  ) {
+    private val fixture = HyperskillMockServer.ProjectFixture.load(projectId)
+    val stageId: Int = fixture.stageIds.first()
+    val stepId: Int = fixture.stageSteps.first()
+  }
+
+  companion object {
+    /** Simple Chat Bot with Java: its tests want two lines, the second with a year */
+    private val JAVA_STAGE = StageScenario(
+      testName = "java-stage",
+      projectId = 113,
+      solutionFile = "SimpleBot.java",
+      solution = """
+        |package bot;
+        |
+        |public class SimpleBot {
+        |    public static void main(String[] args) {
+        |        System.out.println("Hello! My name is Aid.");
+        |        System.out.println("I was created in 2020.");
+        |    }
+        |}
+        |""".trimMargin(),
+    )
+
+    private const val TASK_TOOL_WINDOW = "Task"
+    private val QUIET_PERIOD = 20.seconds
+
+    private const val ULTIMATE_PLUGIN_ID = "com.intellij.modules.ultimate"
+    private const val FREE_MODE_MESSAGE = "The IDE cannot load Node.js, which this course needs: JetBrains Ultimate is turned off."
+    private const val EDT_ASSERTION = "Access is allowed from Event Dispatch Thread (EDT) only"
+
+    private const val COFFEE_IS_READY = "Coffee is ready!"
+
+    /** Coffee Machine (JavaScript): checked by the server, which wants the steps of making coffee */
+    private val JAVASCRIPT_STAGE = StageScenario(
+      testName = "javascript-stage",
+      projectId = 220,
+      solutionFile = "main.js",
+      solution = """
+        |const input = require('sync-input')
+        |
+        |console.log(`Starting to make a coffee
+        |Grinding coffee beans
+        |Boiling water
+        |Mixing boiled water with crushed coffee beans
+        |Pouring coffee into the cup
+        |Pouring some milk into the cup
+        |$COFFEE_IS_READY`)
+        |""".trimMargin(),
+      isCorrect = { files -> files.entries.any { (name, text) -> name.endsWith("main.js") && COFFEE_IS_READY in text } },
+      requiredPlugins = listOf("JavaScript", "NodeJS"),
+    )
+  }
+}

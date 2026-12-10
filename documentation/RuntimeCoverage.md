@@ -126,8 +126,8 @@ Finish with **File | Exit**.
 ## Reading the report
 
 Not having run proves little on its own: error handling, migrations of old projects, other operating systems and other
-IDEs don't run in one walkthrough. Decide per class or function with the static picture too
-(the "Unused declaration" inspection, with the Plugin DevKit plugin so that `plugin.xml` registrations count as usages):
+IDEs don't run in one walkthrough. Decide per class or function with the static picture too: the
+[dead-code analysis](DeadCodeAnalysis.md) says what is reachable in code.
 
 | Ran in the walkthrough | Reachable in code | Decision                                                        |
 |------------------------|-------------------|-----------------------------------------------------------------|

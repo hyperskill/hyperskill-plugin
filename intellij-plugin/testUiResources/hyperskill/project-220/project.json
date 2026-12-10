@@ -1,0 +1,61 @@
+{
+  "meta": {
+    "has_next": false,
+    "has_previous": false,
+    "page": 1
+  },
+  "projects": [
+    {
+      "content_group": 620,
+      "default_score": 60.0,
+      "description": "<p>What can be better than a cup of coffee during a break? Two cups. Press a couple of buttons on the machine, and, voilà, a burst of raw energy is in your hands. But first, we should teach the machine how to do it. In this project, you will work on a coffee machine simulator. This machine uses regular ingredients — coffee, milk, and plastic cups. Should it run out of something, it will show you a notification. Our device will serve espresso, cappuccino, and latte. And since nothing is for free, it will also charge coffee lovers for a cup.</p>",
+      "environment": "",
+      "first_publish_at": "2021-11-23T09:28:09.685009Z",
+      "id": 220,
+      "ide_files": "https://hyperskill.org/api/projects/220/additional-files/additional_files.json",
+      "illustration": "https://hs.azureedge.net/media/projects/1193dc6920624f8787e129521b0b4ac6/220_coffee_machine_javascript-min.png",
+      "is_beta": false,
+      "is_deprecated": false,
+      "is_free": false,
+      "is_ide_required": true,
+      "is_lti": false,
+      "is_public": true,
+      "is_template_based": false,
+      "language": "javascript",
+      "match_percent": 0,
+      "n_first_prerequisites": 3,
+      "n_last_prerequisites": 30,
+      "preview_step": null,
+      "progress_id": "29-220",
+      "provider_id": 2,
+      "rating": 4.53,
+      "readiness": 4,
+      "results": "<p>This project allows you to get a taste of JavaScript. Practice working with functions, challenge yourself with loops and conditions, and get more experience with JS.</p>",
+      "stages_count": 6,
+      "stages_ids": [
+        1101,
+        1102,
+        1103,
+        1104,
+        1105,
+        1106
+      ],
+      "title": "Coffee Machine (JavaScript)",
+      "tracks": {
+        "32": {
+          "kind": "graduate",
+          "level": "nightmare"
+        },
+        "5": {
+          "kind": "auto",
+          "level": "medium"
+        },
+        "65": {
+          "kind": "auto",
+          "level": "medium"
+        }
+      },
+      "use_ide": true
+    }
+  ]
+}

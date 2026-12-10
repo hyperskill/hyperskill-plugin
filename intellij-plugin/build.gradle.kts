@@ -159,6 +159,25 @@ java {
   }
 }
 
+// End-to-end UI tests: the built plugin in a real IDE, driven by IDE Starter and Driver (documentation/UiTests.md).
+// The platform plugin creates the `testUi` source set with `src/testUi/kotlin`, which the main `src` root would compile
+// into the plugin, so the tests live in their own top-level directories
+sourceSets.named("testUi") {
+  java.setSrcDirs(listOf("testUi"))
+  resources.setSrcDirs(listOf("testUiResources"))
+}
+kotlin.sourceSets.named("testUi") {
+  kotlin.setSrcDirs(listOf("testUi"))
+}
+
+dependencies {
+  // The tests run in their own JVM, not in the IDE, so they get the Kotlin libraries they use themselves
+  "testUiImplementation"(libs.kotlinx.serialization)
+  // Starter brings the JUnit Platform and the Vintage engine, but neither the Jupiter engine nor JUnit 4 Vintage needs
+  "testUiRuntimeOnly"("org.junit.jupiter:junit-jupiter-engine")
+  "testUiRuntimeOnly"(libs.junit)
+}
+
 val ideToPlugins = mapOf(
   // Since 2024.2 Python Community plugin is available in paid products (like IU) together with Python Pro as its base dependency.
   // Actually, Python Community contains all necessary code that we need.
@@ -189,6 +208,29 @@ tasks {
     // On 2025.2 it is requested on every document change (`RsGeneratedSourcesWritingAccessProvider`), failing most tests.
     // No test here needs Rust, and hs-Rust tests are disabled for the same reason
     systemProperty("idea.suppressed.plugins.id", "com.jetbrains.rust")
+  }
+
+  // UI tests, run only on request: `./gradlew :intellij-plugin:testUi` (documentation/UiTests.md)
+  named<org.jetbrains.intellij.platform.gradle.tasks.TestIdeUiTask>("testUi") {
+    // The IDE the tests start is the one this build compiles against, as the platform plugin extracted it,
+    // with the JetBrains Runtime the plugin resolved for it
+    systemProperty("ui.test.ide.home", intellijPlatform.platformPath.toString())
+    val jbr = runtimeDirectory
+    jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dui.test.jbr=${jbr.get().asFile.absolutePath}") })
+    systemProperty("ui.test.work.dir", layout.buildDirectory.dir("ui-tests").get().asFile.absolutePath)
+    // Starter reports to Allure, whose results would go to the module's directory
+    systemProperty("allure.results.directory", layout.buildDirectory.dir("ui-tests/allure-results").get().asFile.absolutePath)
+    // Screenshots show the whole screen, not only the IDE: `-PuiTestScreenshots=true` where the screen has nothing else
+    systemProperty("ui.test.screenshots", providers.gradleProperty("uiTestScreenshots").getOrElse("false"))
+    // Starter's JUnit extensions register themselves through the service loader
+    systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
+    testLogging {
+      events("started", "passed", "failed", "skipped")
+      showStandardStreams = true
+      exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+    // Every run starts the IDE anew, there is nothing to be up to date with
+    outputs.upToDateWhen { false }
   }
 
   // Copy hs-core.xml and Hyperskill.xml to main plugin JAR for XInclude resolution.

@@ -1,0 +1,1138 @@
+{
+  "meta": {
+    "has_next": false,
+    "has_previous": false,
+    "page": 1
+  },
+  "steps": [
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": "stage1",
+          "description_format": "HTML",
+          "description_text": "<h2 style=\"text-align: center;\">Description</h2>\n\n<p>Let's start with a program that makes you a coffee – a virtual coffee, of course. In this project, you will implement functionality that imitates a real coffee machine. It can run out of ingredients, such as milk or coffee beans. It can offer you various types of coffee, and, finally, it requires money to serve you a drink.</p>\n\n<h2 style=\"text-align: center;\">Objective</h2>\n\n<p>The first version of the program makes coffee, nothing more. It should print what it is doing to the standard output. Take a look at the example below and output all the following lines.</p>\n\n<h2 style=\"text-align: center;\">Example</h2>\n\n<p><strong>Example 1:</strong> <em>output of your program</em></p>\n\n<pre><code class=\"language-no-highlight\">Starting to make a coffee\nGrinding coffee beans\nBoiling water\nMixing boiled water with crushed coffee beans\nPouring coffee into the cup\nPouring some milk into the cup\nCoffee is ready!</code></pre>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "main.js",
+              "placeholders": [],
+              "text": "// Use \"input()\" to input a line from the user\n// Use \"input(str)\" to print some text before requesting input\n// You will need this in the following stages\nconst input = require('sync-input')\n\nconsole.log(\"Hello, World!\")\n"
+            },
+            {
+              "is_visible": false,
+              "name": "tests.py",
+              "placeholders": [],
+              "text": "from hstest.stage_test import *\nfrom hstest.test_case import TestCase\n\nCheckResult.correct = lambda: CheckResult(True, '')\nCheckResult.wrong = lambda feedback: CheckResult(False, feedback)\n\nOUTPUT = \"\"\"\nStarting to make a coffee\nGrinding coffee beans\nBoiling water\nMixing boiled water with crushed coffee beans\nPouring coffee into the cup\nPouring some milk into the cup\nCoffee is ready!\n\"\"\"\n\n\nclass CoffeeMachineTest(StageTest):\n    def generate(self) -> List[TestCase]:\n        return TestCase.from_stepik([('', OUTPUT)])\n\n    def check(self, reply: str, clue: Any) -> CheckResult:\n        return CheckResult(\n            reply.strip() == clue.strip(),\n            'You should make coffee exactly like in the example')\n\n\nif __name__ == '__main__':\n    CoffeeMachineTest().run_tests()\n"
+            }
+          ],
+          "format_version": 12,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/index.js",
+                "placeholders": [],
+                "text": "const fs = require('fs');\n\nconst carriageReturn = '\\r'.charCodeAt(0);\nconst newLine = '\\n'.charCodeAt(0);\n\nfunction input(prompt) {\n    const fd = (process.platform === 'win32') ?\n        process.stdin.fd :\n        fs.openSync('/dev/stdin', 'rs');\n\n    const buf = Buffer.alloc(1);\n    let str = '', character, read;\n\n    if (prompt) {\n        process.stdout.write(prompt);\n    }\n\n    while (true) {\n        read = fs.readSync(fd, buf, 0, 1);\n        character = buf[0];\n\n        if (character === carriageReturn) {\n            continue\n        }\n\n        if (character === newLine) {\n            fs.closeSync(fd);\n            break;\n        }\n\n        str += String.fromCharCode(character);\n    }\n\n    return str;\n}\n\nmodule.exports = input;\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/LICENSE",
+                "placeholders": [],
+                "text": "MIT License\n\nCopyright (c) 2021 Hyperskill\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/package.json",
+                "placeholders": [],
+                "text": "{\n  \"name\": \"sync-input\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A small library that provides synchronous input function for NodeJS.\",\n  \"author\": \"Vladimir Turov\",\n  \"main\": \"index.js\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"git+https://github.com/hyperskill/sync-input.git\"\n  },\n  \"bugs\": {\n    \"url\": \"https://github.com/hyperskill/sync-input/issues\"\n  },\n  \"files\": [\n    \"index.js\"\n  ]\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/README.md",
+                "placeholders": [],
+                "text": "# sync-input\n\nA small library that provides synchronous input function for NodeJS. \n\nIt is used in educational JavaScript projects for [Hyperskill](https://hyperskill.org).\n\nThis is simplified version of [prompt-sync](https://github.com/heapwolf/prompt-sync) library and intended to be used not with an actual keyboard, but with an stdin pipe. In spite of this, it works with a keyboard input too.\n\n## Installation\n\nYou can install this library using the following command. You don't need `git` to be installed to perform this command.\n\n```shell\nnpm install https://github.com/hyperskill/sync-input/archive/v1.tar.gz\n```\n\nOr you can add the following line into your `package.json` file.\n\n```json\n\"dependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/v1.tar.gz\"\n}\n```\n\nYou can also refer to the latest changes in the `release` branch using `release.tar.gz` instead of `v1.tar.gz`.\n\n## Usage\n\nTo import the function you can use `require` function:\n\n```javascript\nconst input = require('sync-input');\n```\n\nTo use, just call this `input` function. It pretty much behaves like `Python`'s `input` built-in function. \n\n```javascript\nlet name = input();\nlet age = Number(input());\n```\n\nYou can also pass prompt that will be printed before requesting input.\n\n```javascript\nlet name = input(\"Print your name: \");\nlet age = Number(input(\"Print your age: \"));\n```\n"
+              },
+              {
+                "is_visible": true,
+                "name": "package-lock.json",
+                "placeholders": [],
+                "text": "{\n  \"name\": \"Hyperskill Python Course5\",\n  \"lockfileVersion\": 2,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"devDependencies\": {\n        \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n      }\n    },\n    \"node_modules/sync-input\": {\n      \"version\": \"1.0.0\",\n      \"resolved\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  },\n  \"dependencies\": {\n    \"sync-input\": {\n      \"version\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  }\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "package.json",
+                "placeholders": [],
+                "text": "{\n  \"devDependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n  }\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "requirements.txt",
+                "placeholders": [],
+                "text": "https://github.com/hyperskill/hs-test-python/archive/release.tar.gz\n"
+              }
+            ]
+          },
+          "language": "javascript",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage1"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objective",
+            "title": "Objective"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<h5 id=\"description\">Description</h5>\n<p>Let's start with a program that makes you a coffee – virtual coffee, of course. In this project, you will implement functionality that simulates a real coffee machine. It can run out of ingredients, such as milk or coffee beans, it can offer you various types of coffee, and, finally, it will take money for the prepared drink.</p>\n<h5 id=\"objective\">Objective</h5>\n<p>The first version of the program just makes you a coffee. It should print to the standard output what it is doing as it makes the drink.</p>\n<h5 id=\"example\">Example</h5>\n<p>Take a look at the sample output below and print all the following lines.</p>\n<p>Output:</p>\n<pre><code class=\"language-no-highlight\">Starting to make a coffee\nGrinding coffee beans\nBoiling water\nMixing boiled water with crushed coffee beans\nPouring coffee into the cup\nPouring some milk into the cup\nCoffee is ready!</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_node_javascript",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 11
+        },
+        {
+          "thread": "hint",
+          "total_count": 11
+        },
+        {
+          "thread": "useful link",
+          "total_count": 1
+        },
+        {
+          "thread": "solutions",
+          "total_count": 135
+        }
+      ],
+      "content_created_at": "2023-05-22T22:56:27.453000Z",
+      "content_updated_at": "2023-05-22T22:56:27.606000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 17036,
+      "is_abandoned": false,
+      "is_beta": false,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": true,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 12,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 1,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 8,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 10,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 82,
+          "value": 2
+        }
+      ],
+      "modes": [
+        "ide",
+        "code_editor"
+      ],
+      "popular_ide": "WebStorm",
+      "position": 1,
+      "progress_updated_at": null,
+      "project": 220,
+      "readiness": "stable",
+      "seconds_to_complete": 162.08175200009538,
+      "solved_by": 2783,
+      "stage": 1101,
+      "success_rate": 0.463,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2024-01-20T23:53:52.411234Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": "stage2",
+          "description_format": "HTML",
+          "description_text": "<h2 style=\"text-align: center;\">Description</h2>\n\n<p>Now, let's consider a case when you need a lot of coffee. You're hosting a party with a lot of guests! In these circumstances, it's better to make preparations in advance.</p>\n\n<p>We will ask users to enter the desired amount of coffee in cups. After this, the program should calculate how much water, coffee, and milk are necessary to make the specified amount of coffee.</p>\n\n<p>Of course, this much coffee is not required right now, so at this stage, the coffee machine doesn't actually make coffee.</p>\n\n<h2 style=\"text-align: center;\">Objectives</h2>\n\n<p>Let's break the task into several steps:</p>\n\n<ol>\n\t<li>Read how much coffee the machine needs to make (in cups);</li>\n\t<li>Figure out how much of each ingredient is required. Note that one cup of coffee contains 200 ml of water, 50 ml of milk, and 15 g of coffee beans;</li>\n\t<li>Output the required ingredients.</li>\n</ol>\n\n<h2 style=\"text-align: center;\">Examples</h2>\n\n<p>The greater-than symbol followed by a space (<code>&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n\n<p><strong>Example 1:</strong> <em>an example of the program</em></p>\n\n<pre><code class=\"language-no-highlight\">Write how many cups of coffee you will need:\n&gt; 25\nFor 25 cups of coffee you will need:\n5000 ml of water\n1250 ml of milk\n375 g of coffee beans</code></pre>\n\n<p><strong>Example 2:</strong> <em>an example of the program</em></p>\n\n<pre><code class=\"language-no-highlight\">Write how many cups of coffee you will need:\n&gt; 125\nFor 125 cups of coffee you will need:\n25000 ml of water\n6250 ml of milk\n1875 g of coffee beans</code></pre>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "main.js",
+              "placeholders": [],
+              "text": "// Use \"input()\" to input a line from the user\n// Use \"input(str)\" to print some text before requesting input\n// You will need this in the following stages\nconst input = require('sync-input')\n\nconsole.log(\"Hello, World!\")\n"
+            },
+            {
+              "is_visible": false,
+              "name": "tests.py",
+              "placeholders": [],
+              "text": "from hstest.stage_test import *\nfrom hstest.test_case import TestCase\n\nCheckResult.correct = lambda: CheckResult(True, '')\nCheckResult.wrong = lambda feedback: CheckResult(False, feedback)\n\nclass CoffeeMachineTest(StageTest):\n    def generate(self) -> List[TestCase]:\n        return TestCase.from_stepik(\n            [\n                ('25', '25'),\n                ('125', '125'),\n                ('1', '1'),\n                ('123', '123')\n            ]\n        )\n\n    def check(self, reply: str, clue: Any) -> CheckResult:\n\n        lines = reply.splitlines()\n\n        if len(lines) < 3:\n            return CheckResult.wrong(\n                'Output contains less than 3 lines, '\n                'but should output at least 3 lines')\n\n        last_3_lines = reply.splitlines()[-3:]\n        cups = int(clue)\n        water = milk = beans = False\n        for line in last_3_lines:\n            line = line.lower()\n            if 'milk' in line:\n                milk = str(cups * 50) in line\n\n                if not milk:\n                    return CheckResult.wrong(\n                        f\"For the input {clue} your program output:\\n\\\"\" +\n                        f\"{line}\\\"\\nbut the amount of milk should be {cups * 50}\"\n                    )\n\n            elif 'water' in line:\n                water = str(cups * 200) in line\n\n                if not water:\n                    return CheckResult.wrong(\n                        f\"For the input {clue} your program output:\\n\" +\n                        f\"{line}\\nbut the amount of water should be {cups * 200}\"\n                    )\n\n            elif 'beans' in line:\n                beans = str(cups * 15) in line\n\n                if not beans:\n                    return CheckResult.wrong(\n                        f\"For the input {clue} your program output:\\n\" +\n                        f\"{line}\\nbut the amount of beans should be {cups * 15}\"\n                    )\n\n            else:\n                return CheckResult.wrong(\n                    \"One of the last 3 lines \" +\n                    \"doesn't contain \\\"milk\\\", \\\"water\\\" or \\\"beans\\\"\"\n                )\n\n        if not water:\n            return CheckResult.wrong(\"There is no line with amount of water\")\n\n        if not milk:\n            return CheckResult.wrong(\"There is no line with amount of milk\")\n\n        if not beans:\n            return CheckResult.wrong(\"There is no line with amount of coffee beans\")\n\n        return CheckResult.correct()\n\n\nif __name__ == '__main__':\n    CoffeeMachineTest().run_tests()\n"
+            }
+          ],
+          "format_version": 12,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/index.js",
+                "placeholders": [],
+                "text": "const fs = require('fs');\n\nconst carriageReturn = '\\r'.charCodeAt(0);\nconst newLine = '\\n'.charCodeAt(0);\n\nfunction input(prompt) {\n    const fd = (process.platform === 'win32') ?\n        process.stdin.fd :\n        fs.openSync('/dev/stdin', 'rs');\n\n    const buf = Buffer.alloc(1);\n    let str = '', character, read;\n\n    if (prompt) {\n        process.stdout.write(prompt);\n    }\n\n    while (true) {\n        read = fs.readSync(fd, buf, 0, 1);\n        character = buf[0];\n\n        if (character === carriageReturn) {\n            continue\n        }\n\n        if (character === newLine) {\n            fs.closeSync(fd);\n            break;\n        }\n\n        str += String.fromCharCode(character);\n    }\n\n    return str;\n}\n\nmodule.exports = input;\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/LICENSE",
+                "placeholders": [],
+                "text": "MIT License\n\nCopyright (c) 2021 Hyperskill\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/package.json",
+                "placeholders": [],
+                "text": "{\n  \"name\": \"sync-input\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A small library that provides synchronous input function for NodeJS.\",\n  \"author\": \"Vladimir Turov\",\n  \"main\": \"index.js\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"git+https://github.com/hyperskill/sync-input.git\"\n  },\n  \"bugs\": {\n    \"url\": \"https://github.com/hyperskill/sync-input/issues\"\n  },\n  \"files\": [\n    \"index.js\"\n  ]\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/README.md",
+                "placeholders": [],
+                "text": "# sync-input\n\nA small library that provides synchronous input function for NodeJS. \n\nIt is used in educational JavaScript projects for [Hyperskill](https://hyperskill.org).\n\nThis is simplified version of [prompt-sync](https://github.com/heapwolf/prompt-sync) library and intended to be used not with an actual keyboard, but with an stdin pipe. In spite of this, it works with a keyboard input too.\n\n## Installation\n\nYou can install this library using the following command. You don't need `git` to be installed to perform this command.\n\n```shell\nnpm install https://github.com/hyperskill/sync-input/archive/v1.tar.gz\n```\n\nOr you can add the following line into your `package.json` file.\n\n```json\n\"dependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/v1.tar.gz\"\n}\n```\n\nYou can also refer to the latest changes in the `release` branch using `release.tar.gz` instead of `v1.tar.gz`.\n\n## Usage\n\nTo import the function you can use `require` function:\n\n```javascript\nconst input = require('sync-input');\n```\n\nTo use, just call this `input` function. It pretty much behaves like `Python`'s `input` built-in function. \n\n```javascript\nlet name = input();\nlet age = Number(input());\n```\n\nYou can also pass prompt that will be printed before requesting input.\n\n```javascript\nlet name = input(\"Print your name: \");\nlet age = Number(input(\"Print your age: \"));\n```\n"
+              },
+              {
+                "is_visible": true,
+                "name": "package-lock.json",
+                "placeholders": [],
+                "text": "{\n  \"name\": \"Hyperskill Python Course5\",\n  \"lockfileVersion\": 2,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"devDependencies\": {\n        \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n      }\n    },\n    \"node_modules/sync-input\": {\n      \"version\": \"1.0.0\",\n      \"resolved\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  },\n  \"dependencies\": {\n    \"sync-input\": {\n      \"version\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  }\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "package.json",
+                "placeholders": [],
+                "text": "{\n  \"devDependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n  }\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "requirements.txt",
+                "placeholders": [],
+                "text": "https://github.com/hyperskill/hs-test-python/archive/release.tar.gz\n"
+              }
+            ]
+          },
+          "language": "javascript",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage2"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "examples",
+            "title": "Examples"
+          }
+        ],
+        "text": "<h5 id=\"description\">Description</h5>\n<p>Now let's consider a case when you need a lot of coffee. Maybe you're hosting a party with a lot of guests! In these circumstances, it's better to make preparations in advance.</p>\n<p>So, we will ask a user to enter the desired amount of coffee, in cups. Given this, you can adjust the program by calculating how much water, coffee, and milk are necessary to make the specified amount of coffee.</p>\n<p>Of course, all this coffee is not needed <em>right</em> now, so at this stage, the coffee machine doesn't actually make any coffee yet.</p>\n<h5 id=\"objectives\">Objectives</h5>\n<p>Let's break the task into several steps:</p>\n<ol>\n<li>First, read the numbers of coffee drinks from the input.</li>\n<li>Figure out how much of each ingredient the machine will need. Note that one cup of coffee made on this coffee machine contains <em>200 ml</em> of water, <em>50 ml</em> of milk, and <em>15 g</em> of coffee beans.</li>\n<li>Output the required ingredient amounts back to the user.</li>\n</ol>\n<h5 id=\"examples\">Examples</h5>\n<p>The greater-than symbol followed by a space (<code class=\"java\">&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n<p><strong>Example 1:</strong> <em>a dialogue with a user might look like this</em></p>\n<pre><code class=\"language-no-highlight\">Write how many cups of coffee you will need:\n&gt; 25\nFor 25 cups of coffee you will need:\n5000 ml of water\n1250 ml of milk\n375 g of coffee beans</code></pre>\n<p><strong>Example 2:</strong> <em>here is another dialogue</em></p>\n<pre><code class=\"language-no-highlight\">Write how many cups of coffee you will need:\n&gt; 125\nFor 125 cups of coffee you will need:\n25000 ml of water\n6250 ml of milk\n1875 g of coffee beans</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_node_javascript",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 18
+        },
+        {
+          "thread": "hint",
+          "total_count": 11
+        },
+        {
+          "thread": "useful link",
+          "total_count": 4
+        },
+        {
+          "thread": "solutions",
+          "total_count": 218
+        }
+      ],
+      "content_created_at": "2023-05-22T22:56:30.937000Z",
+      "content_updated_at": "2023-05-22T22:56:31.091000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 17037,
+      "is_abandoned": false,
+      "is_beta": false,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": true,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 2,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 2,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 3,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 18,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 91,
+          "value": 2
+        }
+      ],
+      "modes": [
+        "ide",
+        "code_editor"
+      ],
+      "popular_ide": "WebStorm",
+      "position": 2,
+      "progress_updated_at": null,
+      "project": 220,
+      "readiness": "stable",
+      "seconds_to_complete": 389.87824499995236,
+      "solved_by": 1837,
+      "stage": 1102,
+      "success_rate": 0.464,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2023-12-25T18:59:29.931138Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": "stage3",
+          "description_format": "HTML",
+          "description_text": "<h2 style=\"text-align: center;\">Description</h2>\n\n<p>A real coffee machine doesn't have an infinite supply of water, milk, or coffee beans. And if you need a lot of coffee, it's almost certain that you will have to replenish the supplies sooner or later.</p>\n\n<p>In this stage, you need to improve the program from the previous stage. Now, you will check how much water, milk, and coffee beans are available for your coffee machine at the moment.</p>\n\n<h2 style=\"text-align: center;\">Objectives</h2>\n\n<p>Write a program that does the following:</p>\n\n<ol>\n\t<li>It requests the amounts of water, milk, and coffee beans available at the moment and then asks for the number of required coffee cups;</li>\n\t<li>If the coffee machine has the supplies to make enough coffee, the program should print the following: <code>Yes, I can make that amount of coffee</code>.</li>\n\t<li>If the coffee machine can make more than that, the program should output <code>Yes, I can make that amount of coffee (and even N more than that)</code>, where <code>N</code> is the number of extra cups.</li>\n\t<li>If you're running short, the program should output <code>No, I can make only N cups of coffee</code>.</li>\n</ol>\n\n<p>Like in the previous stage, the coffee machine needs 200 ml of water, 50 ml of milk, and 15 <em>g</em> of coffee beans for one cup.</p>\n\n<h2 style=\"text-align: center;\">Examples</h2>\n\n<p>The greater-than symbol followed by a space (<code>&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n\n<p><strong>Example 1: </strong><em>the right amount</em></p>\n\n<pre><code class=\"language-no-highlight\">Write how many ml of water the coffee machine has:\n&gt; 300\nWrite how many ml of milk the coffee machine has:\n&gt; 65\nWrite how many grams of coffee beans the coffee machine has:\n&gt; 100\nWrite how many cups of coffee you will need:\n&gt; 1\nYes, I can make that amount of coffee</code></pre>\n\n<p><strong>Example 2: </strong><em>not enough supplies</em></p>\n\n<pre><code class=\"language-no-highlight\">Write how many ml of water the coffee machine has:\n&gt; 500\nWrite how many ml of milk the coffee machine has:\n&gt; 250\nWrite how many grams of coffee beans the coffee machine has:\n&gt; 200\nWrite how many cups of coffee you will need:\n&gt; 10\nNo, I can make only 2 cups of coffee</code></pre>\n\n<p><strong>Example 3: </strong><em>extra cups</em></p>\n\n<pre><code class=\"language-no-highlight\">Write how many ml of water the coffee machine has:\n&gt; 1550\nWrite how many ml of milk the coffee machine has:\n&gt; 299\nWrite how many grams of coffee beans the coffee machine has:\n&gt; 300\nWrite how many cups of coffee you will need:\n&gt; 3\nYes, I can make that amount of coffee (and even 2 more than that)</code></pre>\n\n<p><strong>Example 4: </strong><em>an</em><strong> </strong><em>empty stock</em></p>\n\n<pre><code class=\"language-no-highlight\">Write how many ml of water the coffee machine has:\n&gt; 0\nWrite how many ml of milk the coffee machine has:\n&gt; 0\nWrite how many grams of coffee beans the coffee machine has:\n&gt; 0\nWrite how many cups of coffee you will need:\n&gt; 1\nNo, I can make only 0 cups of coffee</code></pre>\n\n<p><strong>Example 5: </strong><em>a</em><strong> </strong><em>zero case</em></p>\n\n<pre><code class=\"language-no-highlight\">Write how many ml of water the coffee machine has:\n&gt; 0\nWrite how many ml of milk the coffee machine has:\n&gt; 0\nWrite how many grams of coffee beans the coffee machine has:\n&gt; 0\nWrite how many cups of coffee you will need:\n&gt; 0\nYes, I can make that amount of coffee </code></pre>\n\n<p><strong>Example 6: </strong><em>extra cups</em></p>\n\n<pre><code class=\"language-no-highlight\">Write how many ml of water the coffee machine has:\n&gt; 200\nWrite how many ml of milk the coffee machine has:\n&gt; 50\nWrite how many grams of coffee beans the coffee machine has:\n&gt; 15\nWrite how many cups of coffee you will need:\n&gt; 0\nYes, I can make that amount of coffee (and even 1 more than that)</code></pre>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "main.js",
+              "placeholders": [],
+              "text": "// Use \"input()\" to input a line from the user\n// Use \"input(str)\" to print some text before requesting input\n// You will need this in the following stages\nconst input = require('sync-input')\n\nconsole.log(\"Hello, World!\")\n"
+            },
+            {
+              "is_visible": false,
+              "name": "tests.py",
+              "placeholders": [],
+              "text": "from hstest.stage_test import *\nfrom hstest.test_case import TestCase\n\nCheckResult.correct = lambda: CheckResult(True, '')\nCheckResult.wrong = lambda feedback: CheckResult(False, feedback)\n\n\nclass CoffeeMachineTest(StageTest):\n    def generate(self) -> List[TestCase]:\n        return TestCase.from_stepik(\n            [\n                ('300\\n65\\n111\\n1\\n', (True, 0, True)),\n                ('600\\n153\\n100\\n1', (True, 2, True)),\n                ('1400\\n150\\n100\\n1', (True, 2, True)),\n                ('1400\\n1500\\n45\\n1', (True, 2, True)),\n                ('599\\n250\\n200\\n10', (False, 2, True)),\n                ('34564\\n43423\\n23234\\n1', (True, 171, True)),\n                ('345640\\n434230\\n23234\\n1', (True, 1547, True)),\n                ('345640\\n43423\\n23234\\n19246', (False, 868, True)),\n\n                ('399\\n112\\n111\\n1', (True, 0, False)),\n                ('2400\\n249\\n100\\n1', (True, 3, False)),\n                ('1400\\n1500\\n44\\n1', (True, 1, False)),\n                ('500\\n250\\n200\\n10', (False, 2, False)),\n                ('600\\n250\\n200\\n10', (False, 3, False)),\n                ('345640\\n43423\\n23234\\n1', (True, 867, False)),\n                ('345640\\n434230\\n23234\\n19246', (False, 1548, False)),\n                ('34564\\n43423\\n23234\\n19246', (False, 172, False)),\n            ]\n        )\n\n    def check(self, reply: str, clue: Any) -> CheckResult:\n        user_output = reply.split(':')[-1].strip()\n        lowered_output = user_output.lower()\n        print(\"----\")\n        print(lowered_output)\n        print(\"----\")\n        ans, amount, show_tests = clue\n        if ans:\n            if amount > 0:\n                is_correct = f'{amount}' in lowered_output and 'yes' in lowered_output\n                if is_correct:\n                    if f'{amount}.' in lowered_output:\n                        return CheckResult.wrong(\n                            \"There is a dot after an amount of cups. \"\n                            \"There should be no dot.\\n\"\n                            \"Your output:\\n\" +\n                            user_output\n                        )\n                    return CheckResult.correct()\n\n                else:\n                    right_output = (\n                        \"Yes, I can make that amount of coffee\" +\n                        f\" (and even {amount} more than that)\"\n                    )\n\n                    if show_tests:\n                        return CheckResult.wrong(\n                            \"Your output:\\n\" +\n                            user_output +\n                            \"\\nRight output:\\n\" +\n                            right_output\n                        )\n\n                    else:\n                        return CheckResult.wrong('')\n            if 'yes, i can make that amount of coffee' == lowered_output:\n                return CheckResult.correct()\n            else:\n                right_output = (\n                    \"Yes, I can make that amount of coffee\"\n                )\n\n                if show_tests:\n                    return CheckResult.wrong(\n                        \"Your output:\\n\" +\n                        user_output +\n                        \"\\nRight output:\\n\" +\n                        right_output\n                    )\n\n                else:\n                    return CheckResult.wrong('')\n\n        else:\n            cond1 = 'no' in lowered_output\n            cond2 = str(amount) in lowered_output\n\n            if cond1 and cond2:\n                if f'{amount}.' in lowered_output:\n                    return CheckResult.wrong(\n                        \"There is a dot after an amount of cups. \"\n                        \"There should be no dot.\\n\"\n                        \"Your output:\\n\" +\n                        user_output\n                    )\n                return CheckResult.correct()\n\n            else:\n                right_output = (\n                    \"No, I can make only \" +\n                    f\"{amount} cup(s) of coffee\"\n                )\n\n                if show_tests:\n                    return CheckResult.wrong(\n                        \"Your output:\\n\" +\n                        user_output +\n                        \"\\nRight output:\\n\" +\n                        right_output\n                    )\n                else:\n                    return CheckResult.wrong('')\n\n\nif __name__ == '__main__':\n    CoffeeMachineTest().run_tests()\n"
+            }
+          ],
+          "format_version": 12,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/index.js",
+                "placeholders": [],
+                "text": "const fs = require('fs');\n\nconst carriageReturn = '\\r'.charCodeAt(0);\nconst newLine = '\\n'.charCodeAt(0);\n\nfunction input(prompt) {\n    const fd = (process.platform === 'win32') ?\n        process.stdin.fd :\n        fs.openSync('/dev/stdin', 'rs');\n\n    const buf = Buffer.alloc(1);\n    let str = '', character, read;\n\n    if (prompt) {\n        process.stdout.write(prompt);\n    }\n\n    while (true) {\n        read = fs.readSync(fd, buf, 0, 1);\n        character = buf[0];\n\n        if (character === carriageReturn) {\n            continue\n        }\n\n        if (character === newLine) {\n            fs.closeSync(fd);\n            break;\n        }\n\n        str += String.fromCharCode(character);\n    }\n\n    return str;\n}\n\nmodule.exports = input;\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/LICENSE",
+                "placeholders": [],
+                "text": "MIT License\n\nCopyright (c) 2021 Hyperskill\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/package.json",
+                "placeholders": [],
+                "text": "{\n  \"name\": \"sync-input\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A small library that provides synchronous input function for NodeJS.\",\n  \"author\": \"Vladimir Turov\",\n  \"main\": \"index.js\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"git+https://github.com/hyperskill/sync-input.git\"\n  },\n  \"bugs\": {\n    \"url\": \"https://github.com/hyperskill/sync-input/issues\"\n  },\n  \"files\": [\n    \"index.js\"\n  ]\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/README.md",
+                "placeholders": [],
+                "text": "# sync-input\n\nA small library that provides synchronous input function for NodeJS. \n\nIt is used in educational JavaScript projects for [Hyperskill](https://hyperskill.org).\n\nThis is simplified version of [prompt-sync](https://github.com/heapwolf/prompt-sync) library and intended to be used not with an actual keyboard, but with an stdin pipe. In spite of this, it works with a keyboard input too.\n\n## Installation\n\nYou can install this library using the following command. You don't need `git` to be installed to perform this command.\n\n```shell\nnpm install https://github.com/hyperskill/sync-input/archive/v1.tar.gz\n```\n\nOr you can add the following line into your `package.json` file.\n\n```json\n\"dependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/v1.tar.gz\"\n}\n```\n\nYou can also refer to the latest changes in the `release` branch using `release.tar.gz` instead of `v1.tar.gz`.\n\n## Usage\n\nTo import the function you can use `require` function:\n\n```javascript\nconst input = require('sync-input');\n```\n\nTo use, just call this `input` function. It pretty much behaves like `Python`'s `input` built-in function. \n\n```javascript\nlet name = input();\nlet age = Number(input());\n```\n\nYou can also pass prompt that will be printed before requesting input.\n\n```javascript\nlet name = input(\"Print your name: \");\nlet age = Number(input(\"Print your age: \"));\n```\n"
+              },
+              {
+                "is_visible": true,
+                "name": "package-lock.json",
+                "placeholders": [],
+                "text": "{\n  \"name\": \"Hyperskill Python Course5\",\n  \"lockfileVersion\": 2,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"devDependencies\": {\n        \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n      }\n    },\n    \"node_modules/sync-input\": {\n      \"version\": \"1.0.0\",\n      \"resolved\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  },\n  \"dependencies\": {\n    \"sync-input\": {\n      \"version\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  }\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "package.json",
+                "placeholders": [],
+                "text": "{\n  \"devDependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n  }\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "requirements.txt",
+                "placeholders": [],
+                "text": "https://github.com/hyperskill/hs-test-python/archive/release.tar.gz\n"
+              }
+            ]
+          },
+          "language": "javascript",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage3"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "examples",
+            "title": "Examples"
+          }
+        ],
+        "text": "<h5 id=\"description\">Description</h5>\n<p>A real coffee machine doesn't have an infinite supply of water, milk, or coffee beans. And if you input a really big number, it's almost certain that a real coffee machine wouldn't have the supplies needed to make all that coffee for you.</p>\n<p>In this stage, you need to improve the previous program. Now you will check amounts of water, milk, and coffee beans available in your coffee machine at the moment.</p>\n<h5 id=\"objectives\">Objectives</h5>\n<p>Write a program that does the following:</p>\n<ol>\n<li>It requests the amounts of water, milk, and coffee beans available at the moment, and then asks for the number of cups a user needs.</li>\n<li>If the coffee machine has enough supplies to make the specified amount of coffee, the program should print <code class=\"java\">\"Yes, I can make that amount of coffee\"</code>.</li>\n<li>If the coffee machine can make more than that, the program should output <code class=\"java\">\"Yes, I can make that amount of coffee (and even N more than that)\"</code>, where <em>N</em> is the number of additional cups of coffee that the coffee machine can make.</li>\n<li>If the amount of given resources is not enough to make the specified amount of coffee, the program should output <code class=\"java\">\"No, I can make only N cups of coffee\"</code>.</li>\n</ol>\n<p>Like in the previous stage, the coffee machine needs <em>200 ml</em> of water, <em>50 ml</em> of milk, and <em>15 g</em> of coffee beans to make one cup of coffee.</p>\n<h5 id=\"examples\">Examples</h5>\n<p>The greater-than symbol followed by a space (<code class=\"java\">&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n<p><strong>Example 1:</strong></p>\n<pre><code class=\"language-no-highlight\">Write how many ml of water the coffee machine has:\n&gt; 300\nWrite how many ml of milk the coffee machine has:\n&gt; 65\nWrite how many grams of coffee beans the coffee machine has:\n&gt; 100\nWrite how many cups of coffee you will need:\n&gt; 1\nYes, I can make that amount of coffee</code></pre>\n<p><strong>Example 2:</strong></p>\n<pre><code class=\"language-no-highlight\">Write how many ml of water the coffee machine has:\n&gt; 500\nWrite how many ml of milk the coffee machine has:\n&gt; 250\nWrite how many grams of coffee beans the coffee machine has:\n&gt; 200\nWrite how many cups of coffee you will need:\n&gt; 10\nNo, I can make only 2 cups of coffee</code></pre>\n<p><strong>Example 3:</strong></p>\n<pre><code class=\"language-no-highlight\">Write how many ml of water the coffee machine has:\n&gt; 1550\nWrite how many ml of milk the coffee machine has:\n&gt; 299\nWrite how many grams of coffee beans the coffee machine has:\n&gt; 300\nWrite how many cups of coffee you will need:\n&gt; 3\nYes, I can make that amount of coffee (and even 2 more than that)</code></pre>\n<p><strong>Example 4:</strong></p>\n<pre><code class=\"language-no-highlight\">Write how many ml of water the coffee machine has:\n&gt; 0\nWrite how many ml of milk the coffee machine has:\n&gt; 0\nWrite how many grams of coffee beans the coffee machine has:\n&gt; 0\nWrite how many cups of coffee you will need:\n&gt; 1\nNo, I can make only 0 cups of coffee</code></pre>\n<p><strong>Example 5:</strong></p>\n<pre><code class=\"language-no-highlight\">Write how many ml of water the coffee machine has:\n&gt; 0\nWrite how many ml of milk the coffee machine has:\n&gt; 0\nWrite how many grams of coffee beans the coffee machine has:\n&gt; 0\nWrite how many cups of coffee you will need:\n&gt; 0\nYes, I can make that amount of coffee </code></pre>\n<p><strong>Example 6:</strong></p>\n<pre><code class=\"language-no-highlight\">Write how many ml of water the coffee machine has:\n&gt; 200\nWrite how many ml of milk the coffee machine has:\n&gt; 50\nWrite how many grams of coffee beans the coffee machine has:\n&gt; 15\nWrite how many cups of coffee you will need:\n&gt; 0\nYes, I can make that amount of coffee (and even 1 more than that)</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_node_javascript",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 32
+        },
+        {
+          "thread": "hint",
+          "total_count": 10
+        },
+        {
+          "thread": "useful link",
+          "total_count": 6
+        },
+        {
+          "thread": "solutions",
+          "total_count": 281
+        }
+      ],
+      "content_created_at": "2023-05-22T22:56:32.994000Z",
+      "content_updated_at": "2023-05-22T22:56:33.150000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 17038,
+      "is_abandoned": false,
+      "is_beta": true,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": true,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 5,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 3,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 2,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 13,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 94,
+          "value": 2
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 3,
+          "value": -1
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 1,
+          "value": 0
+        }
+      ],
+      "modes": [
+        "ide",
+        "code_editor"
+      ],
+      "popular_ide": "WebStorm",
+      "position": 3,
+      "progress_updated_at": null,
+      "project": 220,
+      "readiness": "stable",
+      "seconds_to_complete": 1051.5110940000034,
+      "solved_by": 1537,
+      "stage": 1103,
+      "success_rate": 0.204,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2023-05-31T22:53:16.038350Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": "stage4",
+          "description_format": "HTML",
+          "description_text": "<h2 style=\"text-align: center;\">Description</h2>\n\n<p>Let's take a step forward! Our coffee machine will have a limited supply of water, milk, coffee beans, and disposable cups. Also, it will charge for making coffee.</p>\n\n<p>There are several features that we want you to implement. The machine should sell coffee. It should make different types of coffee — espresso, latte, and cappuccino. Of course, each variation requires a different amount of supplies. In any case, you need only one disposable cup for every drink. Furthermore, the coffee machine must be replenished by a special person. And lastly, another special person should be able to take out the money from the coffee machine.</p>\n\n<h2 style=\"text-align: center;\">Objectives</h2>\n\n<p>Write a program that offers to buy one cup of coffee, to fill the supplies, or to take the money from the machine. Note that the program is supposed to do only one of the mentioned actions at a time. It should also calculate the amounts of the remaining ingredients and how much money is in store. Display the number of supplies before and after a purchase.</p>\n\n<ol>\n\t<li>Your program reads one option from the standard input that is either <code>buy</code>, <code>fill</code>, or <code>take</code>. If users want to buy a cup of coffee, the correct command is <code>buy</code>. If a special person thinks that it is time to top up the supplies, the command is <code>fill</code>. If another special worker decides that it is time to take the money from the coffee machine, input <code>take</code>.</li>\n\t<li>If users choose <code>buy</code>, they need to pick one of the three coffee types: an espresso, a latte, or a cappuccino. Enumerate the options as follows: <code>1 - espresso, 2 - latte, 3 - cappuccino</code>. In addition to that, take into account the amounts of supplies for each variation:\n\t<ul>\n\t\t<li>One espresso requires 250 ml of water and 16 g of coffee beans. It costs $4;</li>\n\t\t<li>One latte requires 350 ml of water, 75 ml of milk, and 20 g of coffee beans. It costs $7;</li>\n\t\t<li>One cappuccino requires 200 ml of water, 100 ml of milk, and 12 g of coffee beans. It costs $6.</li>\n\t</ul>\n\t</li>\n\t<li>If users write <code>fill</code>, the program should ask them how much water, milk, coffee, and how many disposable cups they want to add to the coffee machine.</li>\n\t<li>If users write <code>take</code>, the program should give all the money that it has earned.</li>\n</ol>\n\n<p>Name the actions as <code>buy</code>, <code>fill</code>, and <code>take</code>.</p>\n\n<p>For a start, the coffee machine has $550, 400 ml of water, 540 ml of milk, 120 g of coffee beans, and 9 disposable cups.</p>\n\n<p>[ALERT-primary]To sum up, your program should print the state of the coffee machine, process one query from the user, and print the coffee machine state afterward. Try to employ functions for implementing various features.[/ALERT]</p>\n\n<h2 style=\"text-align: center;\">Examples</h2>\n\n<p>The greater-than symbol followed by a space (<code>&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n\n<p><strong>Example 1: </strong><em>buying things</em></p>\n\n<pre><code class=\"language-no-highlight\">The coffee machine has:\n400 of water\n540 of milk\n120 of coffee beans\n9 of disposable cups\n550 of money\n\nWrite action (buy, fill, take):\n&gt; buy\nWhat do you want to buy? 1 - espresso, 2 - latte, 3 - cappuccino:\n&gt; 3\n\nThe coffee machine has:\n200 of water\n440 of milk\n108 of coffee beans\n8 of disposable cups\n556 of money</code></pre>\n\n<p><strong>Example 2: </strong><em>topping up</em></p>\n\n<pre><code class=\"language-no-highlight\">The coffee machine has:\n400 of water\n540 of milk\n120 of coffee beans\n9 of disposable cups\n550 of money\n\nWrite action (buy, fill, take):\n&gt; fill\nWrite how many ml of water you want to add:\n&gt; 2000\nWrite how many ml of milk you want to add:\n&gt; 500\nWrite how many grams of coffee beans you want to add:\n&gt; 100\nWrite how many disposable coffee cups you want to add:\n&gt; 10\n\nThe coffee machine has:\n2400 of water\n1040 of milk\n220 of coffee beans\n19 of disposable cups\n550 of money</code></pre>\n\n<p><strong>Example 3: </strong><em>taking money from the bank</em></p>\n\n<pre><code class=\"language-no-highlight\">The coffee machine has:\n400 of water\n540 of milk\n120 of coffee beans\n9 of disposable cups\n550 of money\n\nWrite action (buy, fill, take):\n&gt; take\nI gave you $550\n\nThe coffee machine has:\n400 of water\n540 of milk\n120 of coffee beans\n9 of disposable cups\n0 of money</code></pre>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "main.js",
+              "placeholders": [],
+              "text": "// Use \"input()\" to input a line from the user\n// Use \"input(str)\" to print some text before requesting input\n// You will need this in the following stages\nconst input = require('sync-input')\n\nconsole.log(\"Hello, World!\")\n"
+            },
+            {
+              "is_visible": false,
+              "name": "tests.py",
+              "placeholders": [],
+              "text": "from hstest.stage_test import *\nfrom hstest.test_case import TestCase\n\nCheckResult.correct = lambda: CheckResult(True, '')\nCheckResult.wrong = lambda feedback: CheckResult(False, feedback)\n\n\nclass CoffeeMachineTest(StageTest):\n    def generate(self) -> List[TestCase]:\n        return TestCase.from_stepik(\n            [\n                ('take\\n',) * 2,\n                ('buy\\n1\\n',) * 2,\n                ('buy\\n2\\n',) * 2,\n                ('buy\\n3\\n',) * 2,\n                ('fill\\n2001\\n510\\n101\\n21\\n',) * 2,\n            ]\n        )\n\n    def check(self, reply: str, clue: Any) -> CheckResult:\n        if len(reply.splitlines()) <= 1:\n            return CheckResult.wrong('Too few output lines')\n\n        action, *rest = clue.split()\n\n        milk = []\n        water = []\n        beans = []\n        cups = []\n        money = []\n\n        for line in reply.splitlines():\n            if len(line.split()) == 0:\n                continue\n            first_word = line.split()[0]\n            first_word = first_word.replace('$', '')\n            if not first_word.isdigit():\n                continue\n            amount = int(first_word)\n            if 'milk' in line:\n                milk += amount,\n            elif 'water' in line:\n                water += amount,\n            elif 'beans' in line:\n                beans += amount,\n            elif 'cups' in line:\n                cups += amount,\n            elif 'money' in line:\n                money += amount,\n\n        if len(milk) != 2:\n            return CheckResult.wrong(\n                \"There should be two lines with \\\"milk\\\", \" +\n                f\"found: {len(milk)}\"\n            )\n\n        if len(water) != 2:\n            return CheckResult.wrong(\n                \"There should be two lines with \\\"water\\\", \" +\n                f\"found: {len(water)}\"\n            )\n\n        if len(beans) != 2:\n            return CheckResult.wrong(\n                \"There should be two lines with \\\"beans\\\", \" +\n                f\"found: {len(beans)}\"\n            )\n\n        if len(cups) != 2:\n            return CheckResult.wrong(\n                \"There should be two lines with \\\"cups\\\", \" +\n                f\"found: {len(cups)}\"\n            )\n\n        if len(money) != 2:\n            return CheckResult.wrong(\n                \"There should be two lines with \\\"money\\\", \" +\n                f\"found: {len(money)}\"\n            )\n\n        milk = milk[0], milk[-1]\n        water = water[0], water[-1]\n        beans = beans[0], beans[-1]\n        cups = cups[0], cups[-1]\n        money = money[0], money[-1]\n\n        if water[0] != 400 or milk[0] != 540 or beans[0] != 120 or cups[0] != 9 or money[0] != 550:\n            return CheckResult.wrong(\n                \"Initial setup is wrong: \" +\n                \"coffee machine should be filled like \" +\n                \"stated in the description\"\n            )\n\n        diff = lambda item: item[1] - item[0]\n\n        if action == 'take':\n            if diff(milk) != 0:\n                return CheckResult.wrong(\n                    \"After \\\"take\\\" action milk \" +\n                    \"amount shouldn't be changed\"\n                )\n\n            if diff(water) != 0:\n                return CheckResult.wrong(\n                    \"After \\\"take\\\" action water \" +\n                    \"amount shouldn't be changed\"\n                )\n\n            if diff(beans) != 0:\n                return CheckResult.wrong(\n                    \"After \\\"take\\\" action beans \" +\n                    \"amount shouldn't be changed\"\n                )\n\n            if diff(cups) != 0:\n                return CheckResult.wrong(\n                    \"After \\\"take\\\" action cups \" +\n                    \"amount shouldn't be changed\"\n                )\n\n            if money[1] != 0:\n                return CheckResult.wrong(\n                    \"After \\\"take\\\" action money \" +\n                    \"amount should be zero\"\n                )\n\n            return CheckResult.correct()\n\n        elif action == 'buy':\n            option = rest[0]\n            if option == '1':\n\n                if diff(water) != -250:\n                    return CheckResult.wrong(\n                        \"After buying the first option \" +\n                        \"water amount should be lowered by 250\"\n                    )\n\n                if diff(milk) != 0:\n                    return CheckResult.wrong(\n                        \"After buying the first option \" +\n                        \"milk amount should not be changed\"\n                    )\n\n                if diff(beans) != -16:\n                    return CheckResult.wrong(\n                        \"After buying the first option \" +\n                        \"beans amount should be lowered by 16\"\n                    )\n\n                if diff(cups) != -1:\n                    return CheckResult.wrong(\n                        \"After buying the first option \" +\n                        \"cups amount should be lowered by 1\"\n                    )\n\n                if diff(money) != 4:\n                    return CheckResult.wrong(\n                        \"After buying the first option \" +\n                        \"money amount should be increased by 4\"\n                    )\n\n                return CheckResult.correct()\n\n            elif option == '2':\n\n                if diff(water) != -350:\n                    return CheckResult.wrong(\n                        \"After buying the second option \" +\n                        \"water amount should be lowered by 350\"\n                    )\n\n                if diff(milk) != -75:\n                    return CheckResult.wrong(\n                        \"After buying the second option \" +\n                        \"milk amount should be lowered by 75\"\n                    )\n\n                if diff(beans) != -20:\n                    return CheckResult.wrong(\n                        \"After buying the second option \" +\n                        \"beans amount should be lowered by 20\"\n                    )\n\n                if diff(cups) != -1:\n                    return CheckResult.wrong(\n                        \"After buying the second option \" +\n                        \"cups amount should be lowered by 1\"\n                    )\n\n                if diff(money) != 7:\n                    return CheckResult.wrong(\n                        \"After buying the second option \" +\n                        \"money amount should be increased by 7\"\n                    )\n\n                return CheckResult.correct()\n\n            elif option == '3':\n\n                if diff(water) != -200:\n                    return CheckResult.wrong(\n                        \"After buying the third option \" +\n                        \"water amount should be lowered by 200\"\n                    )\n\n                if diff(milk) != -100:\n                    return CheckResult.wrong(\n                        \"After buying the third option \" +\n                        \"milk amount should be lowered by 100\"\n                    )\n\n                if diff(beans) != -12:\n                    return CheckResult.wrong(\n                        \"After buying the third option \" +\n                        \"beans amount should be lowered by 12\"\n                    )\n\n                if diff(cups) != -1:\n                    return CheckResult.wrong(\n                        \"After buying the third option \" +\n                        \"cups amount should be lowered by 1\"\n                    )\n\n                if diff(money) != 6:\n                    return CheckResult.wrong(\n                        \"After buying the third option \" +\n                        \"money amount should be increased by 6\"\n                    )\n\n                return CheckResult.correct()\n\n        elif action == 'fill':\n            water_, milk_, beans_, cups_ = map(int, rest)\n\n            if diff(money) != 0:\n                return CheckResult.wrong(\n                    \"After \\\"fill\\\" action \" +\n                    \"money amount should not be changed\"\n                )\n\n            if diff(water) != water_:\n                return CheckResult.wrong(\n                    \"After \\\"fill\\\" action \" +\n                    f\"water amount expected to be increased by {water_}\" +\n                    f\" but was increased by {diff(water)}\"\n                )\n\n            if diff(milk) != milk_:\n                return CheckResult.wrong(\n                    \"After \\\"fill\\\" action \" +\n                    f\"milk amount expected to be increased by {milk_}\" +\n                    f\" but was increased by {diff(milk)}\"\n                )\n\n            if diff(beans) != beans_:\n                return CheckResult.wrong(\n                    \"After \\\"fill\\\" action \" +\n                    f\"beans amount expected to be increased by {beans_}\" +\n                    f\" but was increased by {diff(beans)}\"\n                )\n\n            if diff(cups) != cups_:\n                return CheckResult.wrong(\n                    \"After \\\"fill\\\" action \" +\n                    f\"cups amount expected to be increased by {cups_}\" +\n                    f\" but was increased by {diff(cups)}\"\n                )\n\n            return CheckResult.correct()\n\n        return CheckResult.correct()\n\n\nif __name__ == '__main__':\n    CoffeeMachineTest().run_tests()\n"
+            }
+          ],
+          "format_version": 12,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/index.js",
+                "placeholders": [],
+                "text": "const fs = require('fs');\n\nconst carriageReturn = '\\r'.charCodeAt(0);\nconst newLine = '\\n'.charCodeAt(0);\n\nfunction input(prompt) {\n    const fd = (process.platform === 'win32') ?\n        process.stdin.fd :\n        fs.openSync('/dev/stdin', 'rs');\n\n    const buf = Buffer.alloc(1);\n    let str = '', character, read;\n\n    if (prompt) {\n        process.stdout.write(prompt);\n    }\n\n    while (true) {\n        read = fs.readSync(fd, buf, 0, 1);\n        character = buf[0];\n\n        if (character === carriageReturn) {\n            continue\n        }\n\n        if (character === newLine) {\n            fs.closeSync(fd);\n            break;\n        }\n\n        str += String.fromCharCode(character);\n    }\n\n    return str;\n}\n\nmodule.exports = input;\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/LICENSE",
+                "placeholders": [],
+                "text": "MIT License\n\nCopyright (c) 2021 Hyperskill\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/package.json",
+                "placeholders": [],
+                "text": "{\n  \"name\": \"sync-input\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A small library that provides synchronous input function for NodeJS.\",\n  \"author\": \"Vladimir Turov\",\n  \"main\": \"index.js\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"git+https://github.com/hyperskill/sync-input.git\"\n  },\n  \"bugs\": {\n    \"url\": \"https://github.com/hyperskill/sync-input/issues\"\n  },\n  \"files\": [\n    \"index.js\"\n  ]\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/README.md",
+                "placeholders": [],
+                "text": "# sync-input\n\nA small library that provides synchronous input function for NodeJS. \n\nIt is used in educational JavaScript projects for [Hyperskill](https://hyperskill.org).\n\nThis is simplified version of [prompt-sync](https://github.com/heapwolf/prompt-sync) library and intended to be used not with an actual keyboard, but with an stdin pipe. In spite of this, it works with a keyboard input too.\n\n## Installation\n\nYou can install this library using the following command. You don't need `git` to be installed to perform this command.\n\n```shell\nnpm install https://github.com/hyperskill/sync-input/archive/v1.tar.gz\n```\n\nOr you can add the following line into your `package.json` file.\n\n```json\n\"dependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/v1.tar.gz\"\n}\n```\n\nYou can also refer to the latest changes in the `release` branch using `release.tar.gz` instead of `v1.tar.gz`.\n\n## Usage\n\nTo import the function you can use `require` function:\n\n```javascript\nconst input = require('sync-input');\n```\n\nTo use, just call this `input` function. It pretty much behaves like `Python`'s `input` built-in function. \n\n```javascript\nlet name = input();\nlet age = Number(input());\n```\n\nYou can also pass prompt that will be printed before requesting input.\n\n```javascript\nlet name = input(\"Print your name: \");\nlet age = Number(input(\"Print your age: \"));\n```\n"
+              },
+              {
+                "is_visible": true,
+                "name": "package-lock.json",
+                "placeholders": [],
+                "text": "{\n  \"name\": \"Hyperskill Python Course5\",\n  \"lockfileVersion\": 2,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"devDependencies\": {\n        \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n      }\n    },\n    \"node_modules/sync-input\": {\n      \"version\": \"1.0.0\",\n      \"resolved\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  },\n  \"dependencies\": {\n    \"sync-input\": {\n      \"version\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  }\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "package.json",
+                "placeholders": [],
+                "text": "{\n  \"devDependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n  }\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "requirements.txt",
+                "placeholders": [],
+                "text": "https://github.com/hyperskill/hs-test-python/archive/release.tar.gz\n"
+              }
+            ]
+          },
+          "language": "javascript",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage4"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "examples",
+            "title": "Examples"
+          }
+        ],
+        "text": "<h5 id=\"description\">Description</h5>\n<p>Let's simulate an actual coffee machine! What do we need for that? This coffee machine will have a limited supply of water, milk, coffee beans, and disposable cups. Also, it will calculate how much money it gets for selling coffee.</p>\n<p>There are several options for the coffee machine we want you to implement: first, it should sell coffee. It can make different types of coffee: espresso, latte, and cappuccino. Of course, each variety requires a different amount of supplies, however, in any case, you will need only one disposable cup for a drink. Second, the coffee machine must get replenished by a special worker. Third, another special worker should be able to take out money from the coffee machine.</p>\n<h5 id=\"objectives\">Objectives</h5>\n<p>Write a program that offers to buy one cup of coffee or to fill the supplies or to take its money out. Note that the program is supposed to do one of the mentioned actions at a time. It should also calculate the amounts of remaining ingredients and how much money is left. Display the quantity of supplies before and after purchase.</p>\n<ol>\n<li>First, your program reads one option from the standard input, which can be <code class=\"java\">\"buy\"</code>, <code class=\"java\">\"fill\"</code>, <code class=\"java\">\"take\"</code>. If a user wants to buy some coffee, the input is <code class=\"java\">\"buy\"</code>. If a special worker thinks that it is time to fill out all the supplies for the coffee machine, the input line will be <code class=\"java\">\"fill\"</code>. If another special worker decides that it is time to take out the money from the coffee machine, you'll get the input <code class=\"java\">\"take\"</code>.</li>\n<li>If the user writes <code class=\"java\">\"buy\"</code> then they must choose one of three types of coffee that the coffee machine can make: espresso, latte, or cappuccino.\n\t<ul>\n<li>For one espresso, the coffee machine needs <em>250 ml</em> of water and <em>16 g</em> of coffee beans. It costs <em>$4</em>.</li>\n<li>For a latte, the coffee machine needs <em>350 ml</em> of water, <em>75 ml</em> of milk, and <em>20 g</em> of coffee beans. It costs <em>$7</em>.</li>\n<li>And for a cappuccino, the coffee machine needs <em>200 ml</em> of water, <em>100 ml</em> of milk, and <em>12 g</em> of coffee beans. It costs <em>$6</em>.</li>\n</ul>\n</li>\n<li>If the user writes <code class=\"java\">\"fill\"</code>, the program should ask them how much water, milk, coffee and how many disposable cups they want to add into the coffee machine.</li>\n<li>If the user writes <code class=\"java\">\"take\"</code> the program should give all the money that it earned from selling coffee.</li>\n</ol>\n<p>At the moment, the coffee machine has <em>$550</em>, <em>400 ml</em> of water, <em>540 ml</em> of milk, <em>120 g</em> of coffee beans, and <em>9</em> disposable cups.</p>\n<p> </p>\n<p>To sum up, your program should print the coffee machine's state, process one query from the user, as well as print the coffee machine's state after that. Try to use functions for implementing every action that the coffee machine can do.</p>\n<p> </p>\n<h5 id=\"examples\">Examples</h5>\n<p>An espresso should be number <em>1</em> in the list, a latte number <em>2</em>, and a cappuccino number <em>3</em>.<br/>\nOptions are named as <code class=\"java\">\"buy\"</code>, <code class=\"java\">\"fill\"</code>, <code class=\"java\">\"take\"</code>.</p>\n<p>The greater-than symbol followed by a space (<code class=\"java\">&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n<p><strong>Example 1:</strong></p>\n<pre><code class=\"language-no-highlight\">The coffee machine has:\n400 ml of water\n540 ml of milk\n120 g of coffee beans\n9 disposable cups\n$550 of money\n\nWrite action (buy, fill, take): \n&gt; buy\nWhat do you want to buy? 1 - espresso, 2 - latte, 3 - cappuccino: \n&gt; 3\n\nThe coffee machine has:\n200 ml of water\n440 ml of milk\n108 g of coffee beans\n8 disposable cups\n$556 of money</code></pre>\n<p><strong>Example 2:</strong></p>\n<pre><code class=\"language-no-highlight\">The coffee machine has:\n400 ml of water\n540 ml of milk\n120 g of coffee beans\n9 disposable cups\n$550 of money\n\nWrite action (buy, fill, take): \n&gt; fill\nWrite how many ml of water you want to add: \n&gt; 2000\nWrite how many ml of milk you want to add: \n&gt; 500\nWrite how many grams of coffee beans you want to add: \n&gt; 100\nWrite how many disposable cups you want to add: \n&gt; 10\n\nThe coffee machine has:\n2400 ml of water\n1040 ml of milk\n220 g of coffee beans\n19 disposable cups\n$550 of money</code></pre>\n<p><strong>Example 3:</strong></p>\n<pre><code class=\"language-no-highlight\">The coffee machine has:\n400 ml of water\n540 ml of milk\n120 g of coffee beans\n9 disposable cups\n$550 of money\n\nWrite action (buy, fill, take): \n&gt; take\nI gave you $550\n\nThe coffee machine has:\n400 ml of water\n540 ml of milk\n120 g of coffee beans\n9 disposable cups\n$0 of money</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_node_javascript",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 26
+        },
+        {
+          "thread": "hint",
+          "total_count": 11
+        },
+        {
+          "thread": "useful link",
+          "total_count": 0
+        },
+        {
+          "thread": "solutions",
+          "total_count": 289
+        }
+      ],
+      "content_created_at": "2023-05-22T22:56:35.242000Z",
+      "content_updated_at": "2023-05-22T22:56:35.425000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 17039,
+      "is_abandoned": false,
+      "is_beta": false,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": true,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 1,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 2,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 3,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 11,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 94,
+          "value": 2
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 2,
+          "value": -1
+        }
+      ],
+      "modes": [
+        "ide",
+        "code_editor"
+      ],
+      "popular_ide": "WebStorm",
+      "position": 4,
+      "progress_updated_at": null,
+      "project": 220,
+      "readiness": "stable",
+      "seconds_to_complete": 1492.4250780000002,
+      "solved_by": 1388,
+      "stage": 1104,
+      "success_rate": 0.218,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2023-11-30T11:39:50.040926Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": "stage5",
+          "description_format": "HTML",
+          "description_text": "<h2 style=\"text-align: center;\">Description</h2>\n\n<p>We can carry on and make things more interesting, can't we? Let's improve the program so it can do multiple actions, one after another. It must repeatedly ask users what they want to do. Users can input either <code>buy</code>, <code>fill</code>, or <code>take</code>, and then the program does the same thing it did in the previous step. However, if users want to turn off the coffee machine, they should type in <code>exit</code>. The program terminates after this command. Also, when users type in <code>remaining</code>, the program should output all coffee machine resources.</p>\n\n<h2 style=\"text-align: center;\">Objectives</h2>\n\n<p>Write a program that continuously makes coffee for everyone until the shutdown command is provided. Introduce two new options: <code>remaining</code> and <code>exit</code>.</p>\n\n<p>Do not forget that you can overstretch your supplies while making coffee. If the coffee machine doesn't have enough resources to make coffee, the program should output a message saying that it can't make it anymore.</p>\n\n<p>And the last improvement to the program at this step — if users enter <code>buy</code> to buy a cup of coffee but change their mind afterward, allow them to input <code>back</code> to return to the main menu.</p>\n\n<p>Set the following initial supplies: 400 ml of water, 540 ml of milk, 120 g of coffee beans, 9 disposable cups, $550.</p>\n\n<h2 style=\"text-align: center;\">Example</h2>\n\n<p>The greater-than symbol followed by a space (<code>&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n\n<p><strong>Example 1: </strong><em>the program operations</em></p>\n\n<pre><code class=\"language-no-highlight\">Write action (buy, fill, take, remaining, exit):\n&gt; remaining\n\nThe coffee machine has:\n400 of water\n540 of milk\n120 of coffee beans\n9 of disposable cups\n$550 of money\n\nWrite action (buy, fill, take, remaining, exit):\n&gt; buy\n\nWhat do you want to buy? 1 - espresso, 2 - latte, 3 - cappuccino, back - to main menu:\n&gt; 2\nI have enough resources, making you a coffee!\n\nWrite action (buy, fill, take, remaining, exit):\n&gt; remaining\n\nThe coffee machine has:\n50 of water\n465 of milk\n100 of coffee beans\n8 of disposable cups\n$557 of money\n\nWrite action (buy, fill, take, remaining, exit):\n&gt; buy\n\nWhat do you want to buy? 1 - espresso, 2 - latte, 3 - cappuccino, back - to main menu:\n&gt; 2\nSorry, not enough water!\n\nWrite action (buy, fill, take, remaining, exit):\n&gt; fill\n\nWrite how many ml of water do you want to add:\n&gt; 1000\nWrite how many ml of milk do you want to add:\n&gt; 0\nWrite how many grams of coffee beans do you want to add:\n&gt; 0\nWrite how many disposable cups of coffee do you want to add:\n&gt; 0\n\nWrite action (buy, fill, take, remaining, exit):\n&gt; remaining\n\nThe coffee machine has:\n1050 of water\n465 of milk\n100 of coffee beans\n8 of disposable cups\n$557 of money\n\nWrite action (buy, fill, take, remaining, exit):\n&gt; buy\n\nWhat do you want to buy? 1 - espresso, 2 - latte, 3 - cappuccino, back - to main menu:\n&gt; 2\nI have enough resources, making you a coffee!\n\nWrite action (buy, fill, take, remaining, exit):\n&gt; remaining\n\nThe coffee machine has:\n700 of water\n390 of milk\n80 of coffee beans\n7 of disposable cups\n$564 of money\n\nWrite action (buy, fill, take, remaining, exit):\n&gt; take\n\nI gave you $564\n\nWrite action (buy, fill, take, remaining, exit):\n&gt; remaining\n\nThe coffee machine has:\n700 of water\n390 of milk\n80 of coffee beans\n7 of disposable cups\n0 of money\n\nWrite action (buy, fill, take, remaining, exit):\n&gt; exit</code></pre>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "main.js",
+              "placeholders": [],
+              "text": "// Use \"input()\" to input a line from the user\n// Use \"input(str)\" to print some text before requesting input\n// You will need this in the following stages\nconst input = require('sync-input')\n\nconsole.log(\"Hello, World!\")\n"
+            },
+            {
+              "is_visible": false,
+              "name": "tests.py",
+              "placeholders": [],
+              "text": "from hstest.stage_test import *\nfrom hstest.test_case import TestCase\n\nCheckResult.correct = lambda: CheckResult(True, '')\nCheckResult.wrong = lambda feedback: CheckResult(False, feedback)\n\ntest1_input = '''remaining\nbuy\n2\nbuy\n2\nfill\n1000\n0\n0\n0\nbuy\n2\ntake\nremaining\nexit\n'''\n\ntest2_input = '''remaining\nfill\n3000\n3000\n3000\n3000\nremaining\nexit\n'''\n\ntest3_input = '''remaining\nbuy\n1\nremaining\nexit\n'''\n\ntest4_input = '''remaining\nbuy\n2\nremaining\nexit\n'''\n\ntest5_input = '''remaining\nbuy\n3\nremaining\nexit\n'''\n\ntest6_input = '''remaining\ntake\nremaining\nexit\n'''\n\ntest7_input = '''remaining\nbuy\nback\nremaining\nexit\n'''\n\n\nclass CoffeeMachineTest(StageTest):\n    def generate(self) -> List[TestCase]:\n        return TestCase.from_stepik(\n            [\n                (\n                    test1_input,\n                    (\n                        700 - 400,\n                        390 - 540,\n                        80 - 120,\n                        7 - 9,\n                        0 - 550,\n                        \"This test is exactly like in the example \"\n                        \"- try to run it by yourself\"\n                    )\n                 ),\n\n                (\n                    test2_input,\n                    (\n                        3000,\n                        3000,\n                        3000,\n                        3000,\n                        0,\n                        \"This test checks \\\"fill\\\" action\"\n                    )\n                ),\n\n                (\n                    test3_input,\n                    (\n                        -250,\n                        0,\n                        -16,\n                        -1,\n                        4,\n                        \"This test checks \\\"buy\\\" \" +\n                        \"action with the first variant of coffee\"\n                    )\n                ),\n\n                (\n                    test4_input,\n                    (\n                        -350,\n                        -75,\n                        -20,\n                        -1,\n                        7,\n                        \"This test checks \\\"buy\\\" \" +\n                        \"action with the second variant of coffee\"\n                    )\n                ),\n\n                (\n                    test5_input,\n                    (\n                        -200,\n                        -100,\n                        -12,\n                        -1,\n                        6,\n                        \"This test checks \\\"buy\\\" \" +\n                        \"action with the third variant of coffee\"\n                    )\n                ),\n                (\n                    test6_input,\n                    (\n                        0,\n                        0,\n                        0,\n                        0,\n                        -550,\n                        \"This test checks \\\"take\\\" action\"\n                    )\n                ),\n\n                (\n                    test7_input,\n                    (\n                        0,\n                        0,\n                        0,\n                        0,\n                        0,\n                        \"This test checks \\\"back\\\" \" +\n                        \"action right after \\\"buy\\\" action\"\n                    )\n                ),\n            ]\n        )\n\n    def check(self, reply: str, clue: Any) -> CheckResult:\n        if len(reply.splitlines()) <= 1:\n            return CheckResult.wrong('Too few lines in output')\n\n        water_, milk_, beans_, cups_, money_, feedback = clue\n\n        milk = []\n        water = []\n        beans = []\n        cups = []\n        money = []\n\n        for line in reply.splitlines():\n            line = line.replace('$', '').strip()\n            if len(line.split()) == 0:\n                continue\n            first_word = line.split()[0]\n            if not first_word.isdigit():\n                continue\n            amount = int(first_word)\n            if 'milk' in line:\n                milk += amount,\n            elif 'water' in line:\n                water += amount,\n            elif 'beans' in line:\n                beans += amount,\n            elif 'cups' in line:\n                cups += amount,\n            elif 'money' in line or 'cash' in line:\n                money += amount,\n\n        if len(milk) != 2:\n            return CheckResult.wrong(\n                \"There should be two lines with \\\"milk\\\", \" +\n                f\"found: {len(milk)}\"\n            )\n\n        if len(water) != 2:\n            return CheckResult.wrong(\n                \"There should be two lines with \\\"water\\\", \" +\n                f\"found: {len(water)}\"\n            )\n\n        if len(beans) != 2:\n            return CheckResult.wrong(\n                \"There should be two lines with \\\"beans\\\", \" +\n                f\"found: {len(beans)}\"\n            )\n\n        if len(cups) != 2:\n            return CheckResult.wrong(\n                \"There should be two lines with \\\"cups\\\", \" +\n                f\"found: {len(cups)}\"\n            )\n\n        if len(money) != 2:\n            return CheckResult.wrong(\n                \"There should be two lines with \\\"money\\\", \" +\n                f\"found: {len(money)}\"\n            )\n\n        milk = milk[0], milk[-1]\n        water = water[0], water[-1]\n        beans = beans[0], beans[-1]\n        cups = cups[0], cups[-1]\n        money = money[0], money[-1]\n\n        diff = lambda item: item[1] - item[0]\n\n        is_correct = (\n            diff(water) == water_ and\n            diff(milk) == milk_ and\n            diff(beans) == beans_ and\n            diff(cups) == cups_ and\n            diff(money) == money_\n        )\n        return CheckResult(is_correct, feedback)\n\n\nif __name__ == '__main__':\n    CoffeeMachineTest().run_tests()\n"
+            }
+          ],
+          "format_version": 12,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/index.js",
+                "placeholders": [],
+                "text": "const fs = require('fs');\n\nconst carriageReturn = '\\r'.charCodeAt(0);\nconst newLine = '\\n'.charCodeAt(0);\n\nfunction input(prompt) {\n    const fd = (process.platform === 'win32') ?\n        process.stdin.fd :\n        fs.openSync('/dev/stdin', 'rs');\n\n    const buf = Buffer.alloc(1);\n    let str = '', character, read;\n\n    if (prompt) {\n        process.stdout.write(prompt);\n    }\n\n    while (true) {\n        read = fs.readSync(fd, buf, 0, 1);\n        character = buf[0];\n\n        if (character === carriageReturn) {\n            continue\n        }\n\n        if (character === newLine) {\n            fs.closeSync(fd);\n            break;\n        }\n\n        str += String.fromCharCode(character);\n    }\n\n    return str;\n}\n\nmodule.exports = input;\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/LICENSE",
+                "placeholders": [],
+                "text": "MIT License\n\nCopyright (c) 2021 Hyperskill\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/package.json",
+                "placeholders": [],
+                "text": "{\n  \"name\": \"sync-input\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A small library that provides synchronous input function for NodeJS.\",\n  \"author\": \"Vladimir Turov\",\n  \"main\": \"index.js\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"git+https://github.com/hyperskill/sync-input.git\"\n  },\n  \"bugs\": {\n    \"url\": \"https://github.com/hyperskill/sync-input/issues\"\n  },\n  \"files\": [\n    \"index.js\"\n  ]\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/README.md",
+                "placeholders": [],
+                "text": "# sync-input\n\nA small library that provides synchronous input function for NodeJS. \n\nIt is used in educational JavaScript projects for [Hyperskill](https://hyperskill.org).\n\nThis is simplified version of [prompt-sync](https://github.com/heapwolf/prompt-sync) library and intended to be used not with an actual keyboard, but with an stdin pipe. In spite of this, it works with a keyboard input too.\n\n## Installation\n\nYou can install this library using the following command. You don't need `git` to be installed to perform this command.\n\n```shell\nnpm install https://github.com/hyperskill/sync-input/archive/v1.tar.gz\n```\n\nOr you can add the following line into your `package.json` file.\n\n```json\n\"dependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/v1.tar.gz\"\n}\n```\n\nYou can also refer to the latest changes in the `release` branch using `release.tar.gz` instead of `v1.tar.gz`.\n\n## Usage\n\nTo import the function you can use `require` function:\n\n```javascript\nconst input = require('sync-input');\n```\n\nTo use, just call this `input` function. It pretty much behaves like `Python`'s `input` built-in function. \n\n```javascript\nlet name = input();\nlet age = Number(input());\n```\n\nYou can also pass prompt that will be printed before requesting input.\n\n```javascript\nlet name = input(\"Print your name: \");\nlet age = Number(input(\"Print your age: \"));\n```\n"
+              },
+              {
+                "is_visible": true,
+                "name": "package-lock.json",
+                "placeholders": [],
+                "text": "{\n  \"name\": \"Hyperskill Python Course5\",\n  \"lockfileVersion\": 2,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"devDependencies\": {\n        \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n      }\n    },\n    \"node_modules/sync-input\": {\n      \"version\": \"1.0.0\",\n      \"resolved\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  },\n  \"dependencies\": {\n    \"sync-input\": {\n      \"version\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  }\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "package.json",
+                "placeholders": [],
+                "text": "{\n  \"devDependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n  }\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "requirements.txt",
+                "placeholders": [],
+                "text": "https://github.com/hyperskill/hs-test-python/archive/release.tar.gz\n"
+              }
+            ]
+          },
+          "language": "javascript",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage5"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<p></p><h5 id=\"description\">Description</h5><p>Just one action is not so interesting, is it? Let's improve the program so it can do multiple actions, one after another. It should repeatedly ask a user what they want to do. If the user types <code class=\"java\">\"buy\"</code>, <code class=\"java\">\"fill\"</code> or <code class=\"java\">\"take\"</code>, then the program should do exactly the same thing it did in the previous step. However, if the user wants to switch off the coffee machine, they should type <code class=\"java\">\"exit\"</code>. The program should terminate on this command. Also, when the user types <code class=\"java\">\"remaining\"</code>, the program should output all the resources that the coffee machine has. This means that you shouldn't show the remaining stock levels at the beginning/end of the program.</p><p>Remember, that:</p><ul><li><p>For the espresso, the coffee machine needs 250 ml of water and 16 g of coffee beans. It costs $4.</p></li><li><p>For the latte, the coffee machine needs 350 ml of water, 75 ml of milk, and 20 g of coffee beans. It costs $7.</p></li><li><p>And for the cappuccino, the coffee machine needs 200 ml of water, 100 ml of milk, and 12 g of coffee. It costs $6.</p></li></ul><h5 id=\"objectives\">Objectives</h5><p>Write a program that will work endlessly to make coffee for all interested people until the shutdown signal is given. Introduce two new options: <code class=\"java\">\"remaining\"</code> and <code class=\"java\">\"exit\"</code>.</p><p>Do not forget that you can be out of resources for making coffee. If the coffee machine doesn't have enough resources to make coffee, the program should output a message that says it can't make a cup of coffee and state what is missing.</p><p>And the last improvement to the program at this step — if the user types <code class=\"java\">\"buy\"</code> to buy a cup of coffee and then changes his mind, they should be able to type <code class=\"java\">\"back\"</code> to return into the main cycle.</p><h5 id=\"example\">Example</h5><p>Your coffee machine should have the same initial resources as in the example (<em>400 ml</em> of water, <em>540 ml</em> of milk, <em>120 g</em> of coffee beans, <em>9</em> disposable cups, <em>$550</em> in cash).</p><p>The greater-than symbol followed by a space (<code class=\"java\">&gt; </code>) represents the user input. Note that it's not part of the input.</p><pre><code class=\"language-no-highlight\">Write action (buy, fill, take, remaining, exit): \n&gt; remaining\n\nThe coffee machine has:\n400 ml of water\n540 ml of milk\n120 g of coffee beans\n9 disposable cups\n$550 of money\n\nWrite action (buy, fill, take, remaining, exit): \n&gt; buy\n\nWhat do you want to buy? 1 - espresso, 2 - latte, 3 - cappuccino, back - to main menu: \n&gt; 2\nI have enough resources, making you a coffee!\n\nWrite action (buy, fill, take, remaining, exit): \n&gt; remaining\n\nThe coffee machine has:\n50 ml of water\n465 ml of milk\n100 g of coffee beans\n8 disposable cups\n$557 of money\n\nWrite action (buy, fill, take, remaining, exit): \n&gt; buy\n\nWhat do you want to buy? 1 - espresso, 2 - latte, 3 - cappuccino, back - to main menu: \n&gt; 2\nSorry, not enough water!\n\nWrite action (buy, fill, take, remaining, exit): \n&gt; fill\n\nWrite how many ml of water you want to add: \n&gt; 1000\nWrite how many ml of milk you want to add: \n&gt; 0\nWrite how many grams of coffee beans you want to add: \n&gt; 0\nWrite how many disposable cups you want to add: \n&gt; 0\n\nWrite action (buy, fill, take, remaining, exit): \n&gt; remaining\n\nThe coffee machine has:\n1050 ml of water\n465 ml of milk\n100 g of coffee beans\n8 disposable cups\n$557 of money\n\nWrite action (buy, fill, take, remaining, exit): \n&gt; buy\n\nWhat do you want to buy? 1 - espresso, 2 - latte, 3 - cappuccino, back - to main menu: \n&gt; 2\nI have enough resources, making you a coffee!\n\nWrite action (buy, fill, take, remaining, exit): \n&gt; remaining\n\nThe coffee machine has:\n700 ml of water\n390 ml of milk\n80 g of coffee beans\n7 disposable cups\n$564 of money\n\nWrite action (buy, fill, take, remaining, exit): \n&gt; take\n\nI gave you $564\n\nWrite action (buy, fill, take, remaining, exit): \n&gt; remaining\n\nThe coffee machine has:\n700 ml of water\n390 ml of milk\n80 g of coffee beans\n7 disposable cups\n$0 of money\n\nWrite action (buy, fill, take, remaining, exit): \n&gt; exit</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_node_javascript",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 45
+        },
+        {
+          "thread": "hint",
+          "total_count": 9
+        },
+        {
+          "thread": "useful link",
+          "total_count": 0
+        },
+        {
+          "thread": "solutions",
+          "total_count": 266
+        }
+      ],
+      "content_created_at": "2023-05-22T22:56:56.021000Z",
+      "content_updated_at": "2023-05-22T22:56:56.195000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 17040,
+      "is_abandoned": false,
+      "is_beta": false,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": true,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 1,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 3,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 11,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 82,
+          "value": 2
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 1,
+          "value": 0
+        }
+      ],
+      "modes": [
+        "ide",
+        "code_editor"
+      ],
+      "popular_ide": "WebStorm",
+      "position": 5,
+      "progress_updated_at": null,
+      "project": 220,
+      "readiness": "stable",
+      "seconds_to_complete": 984.656534000572,
+      "solved_by": 1256,
+      "stage": 1105,
+      "success_rate": 0.233,
+      "title": "Practice 2542347",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2024-02-07T22:16:35.072194Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": null,
+          "description_format": "HTML",
+          "description_text": "<h2>Description</h2>\n\n<p>The time goes on, and the competitors are developing their own coffee machines to attract coffee lovers with special types of coffee or interesting features. It's time to enhance your coffee machine to compete with them!</p>\n\n<p>In this stage, you are free to add anything you want to your coffee machine!</p>\n\n<h2>Objective</h2>\n\n<p>This stage will not be tested. Try to be creative and add something new to your coffee machine. It can be a new type of coffee, different milk flavors, or different volumes of disposable cups.</p>\n\n<p>Leave a comment with the link to the full source code of your coffee machine and tell us what you have implemented!</p>\n\n<p>Good luck!</p>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "main.js",
+              "placeholders": [],
+              "text": "// Use \"input()\" to input a line from the user\n// Use \"input(str)\" to print some text before requesting input\n// You will need this in the following stages\nconst input = require('sync-input')\n\nconsole.log(\"Hello, World!\")\n"
+            },
+            {
+              "is_visible": false,
+              "name": "tests.py",
+              "placeholders": [],
+              "text": "from hstest import *\n\n\nclass CoffeeMachineTest(StageTest):\n    @dynamic_test\n    def empty_test(self):\n        p = TestedProgram()\n        p.start()\n        if p.is_finished():\n            return wrong(\"Your program should not terminate \"\n                         \"immediately after starting\")\n        return correct()\n\n\nif __name__ == '__main__':\n    CoffeeMachineTest().run_tests()\n"
+            }
+          ],
+          "format_version": 12,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/index.js",
+                "placeholders": [],
+                "text": "const fs = require('fs');\n\nconst carriageReturn = '\\r'.charCodeAt(0);\nconst newLine = '\\n'.charCodeAt(0);\n\nfunction input(prompt) {\n    const fd = (process.platform === 'win32') ?\n        process.stdin.fd :\n        fs.openSync('/dev/stdin', 'rs');\n\n    const buf = Buffer.alloc(1);\n    let str = '', character, read;\n\n    if (prompt) {\n        process.stdout.write(prompt);\n    }\n\n    while (true) {\n        read = fs.readSync(fd, buf, 0, 1);\n        character = buf[0];\n\n        if (character === carriageReturn) {\n            continue\n        }\n\n        if (character === newLine) {\n            fs.closeSync(fd);\n            break;\n        }\n\n        str += String.fromCharCode(character);\n    }\n\n    return str;\n}\n\nmodule.exports = input;\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/LICENSE",
+                "placeholders": [],
+                "text": "MIT License\n\nCopyright (c) 2021 Hyperskill\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/package.json",
+                "placeholders": [],
+                "text": "{\n  \"name\": \"sync-input\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A small library that provides synchronous input function for NodeJS.\",\n  \"author\": \"Vladimir Turov\",\n  \"main\": \"index.js\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"git+https://github.com/hyperskill/sync-input.git\"\n  },\n  \"bugs\": {\n    \"url\": \"https://github.com/hyperskill/sync-input/issues\"\n  },\n  \"files\": [\n    \"index.js\"\n  ]\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "node_modules/sync-input/README.md",
+                "placeholders": [],
+                "text": "# sync-input\n\nA small library that provides synchronous input function for NodeJS. \n\nIt is used in educational JavaScript projects for [Hyperskill](https://hyperskill.org).\n\nThis is simplified version of [prompt-sync](https://github.com/heapwolf/prompt-sync) library and intended to be used not with an actual keyboard, but with an stdin pipe. In spite of this, it works with a keyboard input too.\n\n## Installation\n\nYou can install this library using the following command. You don't need `git` to be installed to perform this command.\n\n```shell\nnpm install https://github.com/hyperskill/sync-input/archive/v1.tar.gz\n```\n\nOr you can add the following line into your `package.json` file.\n\n```json\n\"dependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/v1.tar.gz\"\n}\n```\n\nYou can also refer to the latest changes in the `release` branch using `release.tar.gz` instead of `v1.tar.gz`.\n\n## Usage\n\nTo import the function you can use `require` function:\n\n```javascript\nconst input = require('sync-input');\n```\n\nTo use, just call this `input` function. It pretty much behaves like `Python`'s `input` built-in function. \n\n```javascript\nlet name = input();\nlet age = Number(input());\n```\n\nYou can also pass prompt that will be printed before requesting input.\n\n```javascript\nlet name = input(\"Print your name: \");\nlet age = Number(input(\"Print your age: \"));\n```\n"
+              },
+              {
+                "is_visible": true,
+                "name": "package-lock.json",
+                "placeholders": [],
+                "text": "{\n  \"name\": \"Hyperskill Python Course5\",\n  \"lockfileVersion\": 2,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"devDependencies\": {\n        \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n      }\n    },\n    \"node_modules/sync-input\": {\n      \"version\": \"1.0.0\",\n      \"resolved\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  },\n  \"dependencies\": {\n    \"sync-input\": {\n      \"version\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  }\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "package.json",
+                "placeholders": [],
+                "text": "{\n  \"devDependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n  }\n}\n"
+              },
+              {
+                "is_visible": true,
+                "name": "requirements.txt",
+                "placeholders": [],
+                "text": "https://github.com/hyperskill/hs-test-python/archive/release.tar.gz\n"
+              }
+            ]
+          },
+          "language": "javascript",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage6"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objective",
+            "title": "Objective"
+          }
+        ],
+        "text": "<h5 id=\"description\">Description</h5>\n<p>The time goes on, and the competitors are developing their own coffee machines to attract coffee lovers with special types of coffee or interesting features. It's time to enhance your coffee machine to compete with them!</p>\n<p>In this stage, you are free to add anything you want to your coffee machine!</p>\n<h5 id=\"objective\">Objective</h5>\n<p>This stage will not be tested. Try to be creative and add something new to your coffee machine. It can be a new type of coffee, different milk flavors, or different volumes of disposable cups.</p>\n<p>Leave a comment with the link to the full source code of your coffee machine and tell us what you have implemented!</p>\n<p>Good luck!</p>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_node_javascript",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 38
+        },
+        {
+          "thread": "hint",
+          "total_count": 1
+        },
+        {
+          "thread": "useful link",
+          "total_count": 1
+        },
+        {
+          "thread": "solutions",
+          "total_count": 154
+        }
+      ],
+      "content_created_at": "2023-05-22T22:56:59.598000Z",
+      "content_updated_at": "2023-05-22T22:56:59.746000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 17041,
+      "is_abandoned": false,
+      "is_beta": false,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": true,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 2,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 4,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 51,
+          "value": 2
+        }
+      ],
+      "modes": [
+        "ide",
+        "code_editor"
+      ],
+      "popular_ide": "WebStorm",
+      "position": 6,
+      "progress_updated_at": null,
+      "project": 220,
+      "readiness": "stable",
+      "seconds_to_complete": 77.07599900001789,
+      "solved_by": 1321,
+      "stage": 1106,
+      "success_rate": 0.907,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2025-01-25T22:36:56.132192Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    }
+  ]
+}

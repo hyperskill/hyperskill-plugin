@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "has_next": false,
+    "has_previous": false,
+    "page": 1
+  },
+  "projects": [
+    {
+      "content_group": 73,
+      "default_score": 48.0,
+      "description": "<p>Begin grasping coding fundamentals by creating a simple console chat bot from scratch. This bot will be able to engage in basic conversation with you and perform simple arithmetic. During this journey, you will play some word and number games that you are going to implement on your own. Pack up and let’s hit the road!</p>",
+      "environment": "",
+      "first_publish_at": "2020-06-23T20:48:07.454952Z",
+      "id": 113,
+      "ide_files": "https://hyperskill.org/api/projects/113/additional-files/additional_files.json",
+      "illustration": "https://hs.azureedge.net/media/projects/57cef30b5b7d4c3a847e7260556728d6/113_simple_chat_bot_java-min.png",
+      "is_beta": false,
+      "is_deprecated": false,
+      "is_free": false,
+      "is_ide_required": true,
+      "is_lti": false,
+      "is_public": true,
+      "is_template_based": true,
+      "language": "java",
+      "match_percent": 0,
+      "n_first_prerequisites": 4,
+      "n_last_prerequisites": 26,
+      "preview_step": null,
+      "progress_id": "29-113",
+      "provider_id": 2,
+      "rating": 4.243333333333333,
+      "readiness": 4,
+      "results": "<p>Practice Java basics by building a tool that can assist you in your daily tasks.</p>",
+      "stages_count": 5,
+      "stages_ids": [
+        614,
+        615,
+        616,
+        617,
+        618
+      ],
+      "title": "Simple Chat Bot with Java",
+      "tracks": {
+        "12": {
+          "kind": "auto",
+          "level": "easy"
+        },
+        "15": {
+          "kind": "auto",
+          "level": "easy"
+        },
+        "17": {
+          "kind": "auto",
+          "level": "easy"
+        },
+        "35": {
+          "kind": "auto",
+          "level": "easy"
+        },
+        "38": {
+          "kind": "auto",
+          "level": "easy"
+        },
+        "39": {
+          "kind": "auto",
+          "level": "easy"
+        },
+        "70": {
+          "kind": "auto",
+          "level": "easy"
+        },
+        "8": {
+          "kind": "auto",
+          "level": "easy"
+        },
+        "9": {
+          "kind": "auto",
+          "level": "easy"
+        }
+      },
+      "use_ide": true
+    }
+  ]
+}

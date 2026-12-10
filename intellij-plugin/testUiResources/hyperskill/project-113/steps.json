@@ -1,0 +1,834 @@
+{
+  "meta": {
+    "has_next": false,
+    "has_previous": false,
+    "page": 1
+  },
+  "steps": [
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": null,
+          "description_format": "HTML",
+          "description_text": "<h2 style=\"text-align: center;\">Description</h2>\n\n<p>Digital personal assistants help people to drive cars, plan their day, buy something online. In a sense, they are simplified versions of artificial intelligence with whom you can talk.</p>\n\n<p>In this project, you will develop step by step a simple bot that will help you study programming.</p>\n\n<h2 style=\"text-align: center;\">Objective</h2>\n\n<p>For the first stage, you will write a bot that displays a greeting, its name, and the date of its creation. First impressions count!</p>\n\n<p>Your program should print the following lines:</p>\n\n<pre><code class=\"language-no-highlight\">Hello! My name is {botName}.\nI was created in {birthYear}.</code></pre>\n\n<p>Instead of <code>{botName}</code>, print any name you choose and replace <code>{birthYear}</code> with the current year (four digits).</p>\n\n<h2 style=\"text-align: center;\">Example</h2>\n\n<p>Output:</p>\n\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2020.</code></pre>\n\n<p>You can change the text if you want but print exactly two lines.</p>\n\n<p>Next, we will use <strong>Aid</strong> and <strong>2020</strong> as your bot's name and its birth year, but you can change it if you need to.</p>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "src/bot/SimpleBot.java",
+              "placeholders": [],
+              "text": "package bot;\n\npublic class SimpleBot {\n    public static void main(String[] args) {\n        // write your code here\n    }\n}\n"
+            },
+            {
+              "is_visible": false,
+              "name": "test/Tests.java",
+              "placeholders": [],
+              "text": "import org.hyperskill.hstest.testcase.CheckResult;\nimport org.hyperskill.hstest.stage.StageTest;\nimport org.hyperskill.hstest.testcase.TestCase;\n\nimport java.util.List;\n\n\npublic class Tests extends StageTest {\n\n    @Override\n    public List<TestCase> generate() {\n        return List.of(\n            new TestCase<>()\n        );\n    }\n\n    @Override\n    public CheckResult check(String reply, Object clue) {\n\n        String[] lines = reply.trim().split(\"\\n\");\n\n        if (lines.length != 2) {\n            return CheckResult.wrong(\n                \"You should output exactly 2 lines!\\n\" +\n                    \"Lines found: \" + lines.length\n            );\n        }\n\n        String secondLine = lines[1];\n\n        if (!secondLine.matches(\".*\\\\d.*\")) {\n            return CheckResult.wrong(\n                \"The second line should contain a year!\\n\" +\n                    \"Your second line: \\\"\" + secondLine + \"\\\"\"\n            );\n        }\n\n        return CheckResult.correct();\n    }\n}\n"
+            }
+          ],
+          "format_version": 12,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "build.gradle",
+                "placeholders": [],
+                "text": "apply plugin: 'hyperskill'\n\nsubprojects {\n    apply plugin: 'application'\n    apply plugin: 'java'\n\n    def userJava = Integer.parseInt(JavaVersion.current().getMajorVersion())\n    def hsJava = Integer.parseInt(hs.java.version)\n    def testJava = Math.max(userJava, hsJava)\n\n    java.toolchain.languageVersion = JavaLanguageVersion.of(testJava)\n\n    compileJava {\n        javaCompiler = javaToolchains.compilerFor {\n            languageVersion = JavaLanguageVersion.of(userJava)\n        }\n    }\n\n    compileTestJava {\n        javaCompiler = javaToolchains.compilerFor {\n            languageVersion = JavaLanguageVersion.of(testJava)\n        }\n    }\n\n    repositories {\n        mavenCentral()\n        maven { url \"https://packages.jetbrains.team/maven/p/hyperskill-hs-test/maven\" }\n        maven { url \"https://jitpack.io\" }\n    }\n\n    dependencies {\n        testImplementation 'com.github.hyperskill:hs-test:release-SNAPSHOT'\n    }\n\n    configurations.all {\n        resolutionStrategy.cacheChangingModulesFor 0, 'seconds'\n    }\n\n    sourceSets {\n        main.java.srcDir 'src'\n        test.java.srcDir 'test'\n    }\n\n    test {\n        systemProperty \"file.encoding\", \"utf-8\"\n        outputs.upToDateWhen { false }\n    }\n\n    compileJava.options.encoding = 'utf-8'\n    tasks.withType(JavaCompile) {\n        options.encoding = 'utf-8'\n    }\n}\n\nproject(':util') {\n    dependencies {\n        implementation 'com.github.hyperskill:hs-test:release-SNAPSHOT'\n    }\n}\n\ndef utilProject = rootProject.project(':util')\n\nconfigure(subprojects.findAll { it.name != 'util' }) {\n    dependencies {\n        testImplementation utilProject.sourceSets.main.output\n        testImplementation utilProject.sourceSets.test.output\n    }\n}\n\nwrapper {\n    gradleVersion = hs.gradle.version\n}"
+              },
+              {
+                "is_visible": true,
+                "name": "settings.gradle",
+                "placeholders": [],
+                "text": "buildscript {\n    repositories {\n        maven { url \"https://packages.jetbrains.team/maven/p/hyperskill-hs-test/maven\" }\n        maven { url \"https://jitpack.io\" }\n    }\n\n    dependencies {\n        classpath \"com.github.hyperskill:hs-gradle-plugin:release-SNAPSHOT\"\n    }\n\n    configurations.all {\n        resolutionStrategy.cacheChangingModulesFor 0, 'seconds'\n    }\n}\n\nplugins {\n    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'\n}\n\nstatic String sanitizeName(String name) {\n    return name.replaceAll(\"[ /\\\\\\\\:<>\\\"?*|()]\", \"_\").replaceAll(\"(^[.]+)|([.]+\\$)\", \"\")\n}\n\nrootProject.projectDir.eachDirRecurse {\n    if (!isTaskDir(it) || it.path.contains(\".idea\")) {\n        return\n    }\n    def taskRelativePath = rootDir.toPath().relativize(it.toPath())\n    def parts = []\n    for (name in taskRelativePath) {\n        parts.add(sanitizeName(name.toString()))\n    }\n    def moduleName =  parts.join(\"-\")\n    include \"$moduleName\"\n    project(\":$moduleName\").projectDir = it\n}\n\ndef isTaskDir(File dir) {\n    return new File(dir, \"src\").exists() || new File(dir, \"test\").exists()\n}\n\ninclude 'util'"
+              }
+            ]
+          },
+          "language": "java",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage1"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objective",
+            "title": "Objective"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<p></p>\n<h5 id=\"description\">Description</h5>\n<p>Digital personal assistants help people drive cars, plan their day, and buy something online. In a sense, they are simplified versions of artificial intelligence with whom you can talk.</p>\n<p>In this project, you will develop, step by step, a simple bot that will help you study programming.</p>\n<p style=\"text-align: center;\"><picture><source media=\"(max-width: 480px)\" srcset=\"https://ucarecdn.com/c92fbdec-1165-40d4-bc5e-656e9cc5a90c/-/stretch/off/-/resize/480x/-/format/webp/ 1x,https://ucarecdn.com/c92fbdec-1165-40d4-bc5e-656e9cc5a90c/-/stretch/off/-/resize/960x/-/format/webp/ 2x,https://ucarecdn.com/c92fbdec-1165-40d4-bc5e-656e9cc5a90c/-/stretch/off/-/resize/1440x/-/format/webp/ 3x\" type=\"image/webp\"/><source media=\"(max-width: 800px)\" srcset=\"https://ucarecdn.com/c92fbdec-1165-40d4-bc5e-656e9cc5a90c/-/stretch/off/-/resize/800x/-/format/webp/ 1x,https://ucarecdn.com/c92fbdec-1165-40d4-bc5e-656e9cc5a90c/-/stretch/off/-/resize/1600x/-/format/webp/ 2x,https://ucarecdn.com/c92fbdec-1165-40d4-bc5e-656e9cc5a90c/-/stretch/off/-/resize/2400x/-/format/webp/ 3x\" type=\"image/webp\"/><source srcset=\"https://ucarecdn.com/c92fbdec-1165-40d4-bc5e-656e9cc5a90c/-/stretch/off/-/resize/1100x/-/format/webp/ 1x,https://ucarecdn.com/c92fbdec-1165-40d4-bc5e-656e9cc5a90c/-/stretch/off/-/resize/2200x/-/format/webp/ 2x,https://ucarecdn.com/c92fbdec-1165-40d4-bc5e-656e9cc5a90c/-/stretch/off/-/resize/3000x/-/format/webp/ 3x\" type=\"image/webp\"/><img alt=\"A picture of a chat bot on the screen\" height=\"343\" name=\"DALL·E 2023-12-26 13.17.09 - Recreate the first illustration for the 'Meet your chat bot' programming project, but this time without any words on the picture. The image should sti.png\" src=\"https://ucarecdn.com/c92fbdec-1165-40d4-bc5e-656e9cc5a90c/\" width=\"600\"/></picture></p>\n<h5 id=\"objective\">Objective</h5>\n<p>For the first stage, you will write a bot that displays a greeting, its name, and the year it was created. First impressions count!</p>\n<p>Your program should print the following lines:</p>\n<pre><code class=\"language-no-highlight\">Hello! My name is {botName}.\nI was created in {birthYear}.</code></pre>\n<p>Instead of <code class=\"java\">{botName}</code>, print any name you choose and replace <code class=\"java\">{birthYear}</code> with the current year (four digits). You don't need to take any input at this stage.</p>\n<h5 id=\"example\">Example</h5>\n<p>Output:</p>\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2023.</code></pre>\n<p>Here's the result with your bot named <strong>Aid</strong> and <strong>2023</strong> as its birth year. Feel free to modify the values, but make sure to print exactly two lines.</p>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_java",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 15
+        },
+        {
+          "thread": "hint",
+          "total_count": 8
+        },
+        {
+          "thread": "useful link",
+          "total_count": 3
+        },
+        {
+          "thread": "solutions",
+          "total_count": 457
+        }
+      ],
+      "content_created_at": "2023-05-22T21:42:13.035000Z",
+      "content_updated_at": "2024-01-04T09:20:32.469000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 9925,
+      "is_abandoned": false,
+      "is_beta": false,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": false,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 18,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 6,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 23,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 131,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 760,
+          "value": 2
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 2,
+          "value": -1
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 2,
+          "value": 0
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 3,
+          "value": 1
+        }
+      ],
+      "modes": [
+        "code_editor",
+        "ide"
+      ],
+      "popular_ide": "idea",
+      "position": 1,
+      "progress_updated_at": null,
+      "project": 113,
+      "readiness": "stable",
+      "seconds_to_complete": 184.72392,
+      "solved_by": 36964,
+      "stage": 614,
+      "success_rate": 0.464,
+      "title": "Practice 30878",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2026-08-26T21:05:35.585807Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": null,
+          "description_format": "HTML",
+          "description_text": "<h2 style=\"text-align: center;\">Description</h2>\n\n<p>The greeting part is great, but chatbots are also supposed to interact with a user. It's time to implement this functionality.</p>\n\n<h2 style=\"text-align: center;\">Objective</h2>\n\n<p>In this stage, you will introduce yourself to the bot so that it can greet you by your name.</p>\n\n<p>Your program should print the following lines:</p>\n\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2020.\nPlease, remind me your name.\nWhat a great name you have, {yourName}!</code></pre>\n\n<p>You may change the name and the creation year of your bot if you want.</p>\n\n<p>Instead of <code>{yourName}</code>, the bot must print your name entered from the standard input.</p>\n\n<h2 style=\"text-align: center;\">Example</h2>\n\n<p>The greater-than symbol followed by a space (<code>&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n\n<p><strong>Example 1:</strong> <em>a dialogue with the bot</em></p>\n\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2020.\nPlease, remind me your name.\n&gt; Max\nWhat a great name you have, Max!</code></pre>\n\n<p>Use the provided template to simplify your work. You can change the text but not the number of printed lines.</p>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "src/bot/SimpleBot.java",
+              "placeholders": [],
+              "text": "package bot;\n\nimport java.util.Scanner;\n\npublic class SimpleBot {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n\n        System.out.println(\"Hello! My name is Aid.\");\n        System.out.println(\"I was created in 2018.\");\n        System.out.println(\"Please, remind me your name.\");\n\n        // reading a name\n\n        System.out.println(\"What a great name you have, {yourName}!\");\n    }\n}\n"
+            },
+            {
+              "is_visible": false,
+              "name": "test/Tests.java",
+              "placeholders": [],
+              "text": "import org.hyperskill.hstest.stage.StageTest;\nimport org.hyperskill.hstest.testcase.CheckResult;\nimport org.hyperskill.hstest.testcase.TestCase;\n\nimport java.util.List;\n\npublic class Tests extends StageTest<String> {\n\n    @Override\n    public List<TestCase<String>> generate() {\n        return List.of(\n            new TestCase<String>()\n                .setInput(\"John\")\n                .setAttach(\"John\"),\n\n            new TestCase<String>()\n                .setInput(\"Nick\")\n                .setAttach(\"Nick\")\n        );\n    }\n\n    @Override\n    public CheckResult check(String reply, String clue) {\n\n        String[] lines = reply.trim().split(\"\\n\");\n\n        if (lines.length != 4) {\n            return CheckResult.wrong(\n                \"You should output 4 lines. \" +\n                    \"Lines found: \" + lines.length + \"\\n\" +\n                    \"Your output:\\n\" +\n                    reply\n            );\n        }\n\n        String lineWithName = lines[3].toLowerCase();\n        String name = clue.toLowerCase();\n\n        if (!lineWithName.contains(name)) {\n            return CheckResult.wrong(\n                \"The name was \" + clue + \"\\n\" +\n                    \"But the 4-th line was:\\n\" +\n                    \"\\\"\" + lines[3] + \"\\\"\\n\\n\" +\n                    \"4-th line should contain a name of the user\"\n            );\n        }\n\n        return CheckResult.correct();\n    }\n\n}\n"
+            }
+          ],
+          "format_version": 12,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "build.gradle",
+                "placeholders": [],
+                "text": "apply plugin: 'hyperskill'\n\nsubprojects {\n    apply plugin: 'application'\n    apply plugin: 'java'\n\n    def userJava = Integer.parseInt(JavaVersion.current().getMajorVersion())\n    def hsJava = Integer.parseInt(hs.java.version)\n    def testJava = Math.max(userJava, hsJava)\n\n    java.toolchain.languageVersion = JavaLanguageVersion.of(testJava)\n\n    compileJava {\n        javaCompiler = javaToolchains.compilerFor {\n            languageVersion = JavaLanguageVersion.of(userJava)\n        }\n    }\n\n    compileTestJava {\n        javaCompiler = javaToolchains.compilerFor {\n            languageVersion = JavaLanguageVersion.of(testJava)\n        }\n    }\n\n    repositories {\n        mavenCentral()\n        maven { url \"https://packages.jetbrains.team/maven/p/hyperskill-hs-test/maven\" }\n        maven { url \"https://jitpack.io\" }\n    }\n\n    dependencies {\n        testImplementation 'com.github.hyperskill:hs-test:release-SNAPSHOT'\n    }\n\n    configurations.all {\n        resolutionStrategy.cacheChangingModulesFor 0, 'seconds'\n    }\n\n    sourceSets {\n        main.java.srcDir 'src'\n        test.java.srcDir 'test'\n    }\n\n    test {\n        systemProperty \"file.encoding\", \"utf-8\"\n        outputs.upToDateWhen { false }\n    }\n\n    compileJava.options.encoding = 'utf-8'\n    tasks.withType(JavaCompile) {\n        options.encoding = 'utf-8'\n    }\n}\n\nproject(':util') {\n    dependencies {\n        implementation 'com.github.hyperskill:hs-test:release-SNAPSHOT'\n    }\n}\n\ndef utilProject = rootProject.project(':util')\n\nconfigure(subprojects.findAll { it.name != 'util' }) {\n    dependencies {\n        testImplementation utilProject.sourceSets.main.output\n        testImplementation utilProject.sourceSets.test.output\n    }\n}\n\nwrapper {\n    gradleVersion = hs.gradle.version\n}"
+              },
+              {
+                "is_visible": true,
+                "name": "settings.gradle",
+                "placeholders": [],
+                "text": "buildscript {\n    repositories {\n        maven { url \"https://packages.jetbrains.team/maven/p/hyperskill-hs-test/maven\" }\n        maven { url \"https://jitpack.io\" }\n    }\n\n    dependencies {\n        classpath \"com.github.hyperskill:hs-gradle-plugin:release-SNAPSHOT\"\n    }\n\n    configurations.all {\n        resolutionStrategy.cacheChangingModulesFor 0, 'seconds'\n    }\n}\n\nplugins {\n    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'\n}\n\nstatic String sanitizeName(String name) {\n    return name.replaceAll(\"[ /\\\\\\\\:<>\\\"?*|()]\", \"_\").replaceAll(\"(^[.]+)|([.]+\\$)\", \"\")\n}\n\nrootProject.projectDir.eachDirRecurse {\n    if (!isTaskDir(it) || it.path.contains(\".idea\")) {\n        return\n    }\n    def taskRelativePath = rootDir.toPath().relativize(it.toPath())\n    def parts = []\n    for (name in taskRelativePath) {\n        parts.add(sanitizeName(name.toString()))\n    }\n    def moduleName =  parts.join(\"-\")\n    include \"$moduleName\"\n    project(\":$moduleName\").projectDir = it\n}\n\ndef isTaskDir(File dir) {\n    return new File(dir, \"src\").exists() || new File(dir, \"test\").exists()\n}\n\ninclude 'util'"
+              }
+            ]
+          },
+          "language": "java",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage2"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objective",
+            "title": "Objective"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<h5 id=\"description\" style=\"text-align: center;\">Description</h5>\n<p>The greeting part is great, but chatbots are also supposed to interact with a user. It's time to implement this functionality.</p>\n<h5 id=\"objective\" style=\"text-align: center;\">Objective</h5>\n<p>In this stage, you will introduce yourself to the bot so that it can greet you by your name.</p>\n<p>Your program should print the following lines:</p>\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2023.\nPlease, remind me your name.\nWhat a great name you have, {yourName}!</code></pre>\n<p>You may change the name and the creation year of your bot if you want.</p>\n<p>Instead of <code class=\"java\">{yourName}</code>, the bot must print your name entered from the standard input.</p>\n<h5 id=\"example\" style=\"text-align: center;\">Example</h5>\n<p>The greater-than symbol followed by a space (<code class=\"java\">&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n<p><strong>Example 1:</strong> <em>a dialogue with the bot</em></p>\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2023.\nPlease, remind me your name.\n&gt; Max\nWhat a great name you have, Max!</code></pre>\n<p>Use the provided template to simplify your work. You can change the text but not the number of printed lines.</p>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_java",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 114
+        },
+        {
+          "thread": "hint",
+          "total_count": 20
+        },
+        {
+          "thread": "useful link",
+          "total_count": 5
+        },
+        {
+          "thread": "solutions",
+          "total_count": 577
+        }
+      ],
+      "content_created_at": "2023-05-22T21:42:15.825000Z",
+      "content_updated_at": "2023-08-31T18:14:30.884000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 9926,
+      "is_abandoned": false,
+      "is_beta": false,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": false,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 52,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 14,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 29,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 90,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 620,
+          "value": 2
+        }
+      ],
+      "modes": [
+        "code_editor",
+        "ide"
+      ],
+      "popular_ide": "idea",
+      "position": 2,
+      "progress_updated_at": null,
+      "project": 113,
+      "readiness": "stable",
+      "seconds_to_complete": 136.794622,
+      "solved_by": 26721,
+      "stage": 615,
+      "success_rate": 0.509,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2026-08-26T21:05:36.252380Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": null,
+          "description_format": "HTML",
+          "description_text": "<h2 style=\"text-align: center;\">Description</h2>\n\n<p>Keep improving your bot by developing new skills for it. We suggest a simple guessing game that will predict the age of a user.</p>\n\n<p>It's based on a simple math trick. First, take a look at this formula:</p>\n\n<pre><code>age = (remainder3 * 70 + remainder5 * 21 + remainder7 * 15) % 105</code></pre>\n\n<p>The numbers <code>remainder3</code>, <code>remainder5</code>, and <code>remainder7</code> are the remainders of the division of <code>age</code> by 3, 5, and 7 respectively.</p>\n\n<p>It turns out that for each number ranging from <em>0</em> to <em>104,</em> the calculation will result in the number itself. This perfectly fits the ordinary age range, doesn't it? Ask the user for the remainders and use them to guess the age!</p>\n\n<h2 style=\"text-align: center;\">Objective</h2>\n\n<p>In this stage, you will introduce yourself to the bot. It will greet you by your name and then try to guess your age using arithmetic operations.</p>\n\n<p>Your program should print the following lines:</p>\n\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2020.\nPlease, remind me your name.\nWhat a great name you have, Max!\nLet me guess your age.\nEnter remainders of dividing your age by 3, 5 and 7.\nYour age is {yourAge}; that's a good time to start programming!</code></pre>\n\n<p>Read three numbers from the standard input. Assume that all the numbers will be given on separate lines.</p>\n\n<p>Instead of <code>{yourAge}</code>, the bot will print the age determined according to the special formula discussed above.</p>\n\n<h2 style=\"text-align: center;\">Example</h2>\n\n<p>The greater-than symbol followed by a space (<code>&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n\n<p><strong>Example 1:</strong> <em>a dialogue with the bot</em></p>\n\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2020.\nPlease, remind me your name.\n&gt; Max\nWhat a great name you have, Max!\nLet me guess your age.\nEnter remainders of dividing your age by 3, 5 and 7.\n&gt; 1\n&gt; 2\n&gt; 1\nYour age is 22; that's a good time to start programming!</code></pre>\n\n<p>Use the provided template to simplify your work. You can change the text but not the number of printed lines.</p>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "src/bot/SimpleBot.java",
+              "placeholders": [],
+              "text": "package bot;\n\nimport java.util.Scanner;\n\npublic class SimpleBot {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n\n        System.out.println(\"Hello! My name is Aid.\");\n        System.out.println(\"I was created in 2018.\");\n        System.out.println(\"Please, remind me your name.\");\n\n        String name = scanner.nextLine();\n\n        System.out.println(\"What a great name you have, \" + name + \"!\");\n        System.out.println(\"Let me guess your age.\");\n        System.out.println(\"Enter remainders of dividing your age by 3, 5 and 7.\");\n\n        // reading all remainders\n\n        System.out.println(\"Your age is {yourAge}; that's a good time to start programming!\");\n    }\n}\n"
+            },
+            {
+              "is_visible": false,
+              "name": "test/Tests.java",
+              "placeholders": [],
+              "text": "import org.hyperskill.hstest.stage.StageTest;\nimport org.hyperskill.hstest.testcase.CheckResult;\nimport org.hyperskill.hstest.testcase.TestCase;\n\nimport java.util.List;\n\n\nclass Clue {\n    int age;\n    String name;\n\n    Clue(String name, int age) {\n        this.age = age;\n        this.name = name;\n    }\n}\n\n\npublic class Tests extends StageTest<Clue> {\n\n    @Override\n    public List<TestCase<Clue>> generate() {\n        return List.of(\n            new TestCase<Clue>()\n                .setInput(\"John\\n1\\n2\\n1\")\n                .setAttach(new Clue(\"John\", 22)),\n\n            new TestCase<Clue>()\n                .setInput(\"Nick\\n2\\n0\\n0\")\n                .setAttach(new Clue(\"Nick\", 35))\n        );\n    }\n\n    @Override\n    public CheckResult check(String reply, Clue clue) {\n\n        String[] lines = reply.trim().split(\"\\n\");\n\n        if (lines.length != 7) {\n            return CheckResult.wrong(\n                \"You should output 7 lines. Lines found: \" + lines.length + \"\\n\" +\n                    \"Your output:\\n\" +\n                    reply\n            );\n        }\n\n        String lineWithName = lines[3].toLowerCase();\n        String name = clue.name.toLowerCase();\n\n        if (!lineWithName.contains(name)) {\n            return CheckResult.wrong(\n                \"The name was \" + clue.name + \"\\n\" +\n                    \"But the 4-th line was:\\n\" +\n                    \"\\\"\" + lines[3] + \"\\\"\\n\\n\" +\n                    \"4-th line should contain a name of the user\"\n            );\n        }\n\n        String lineWithAge = lines[6].toLowerCase();\n        String age = Integer.toString(clue.age);\n\n        if (!lineWithAge.contains(age)) {\n            return CheckResult.wrong(\n                \"Can't find a correct age \" +\n                    \"in the last line of output! \" +\n                    \"Maybe you calculated the age wrong?\\n\\n\" +\n                    \"Your last line: \\n\" + \"\\\"\" + lines[6] + \"\\\"\"\n            );\n        }\n\n        return CheckResult.correct();\n    }\n\n}\n"
+            }
+          ],
+          "format_version": 12,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "build.gradle",
+                "placeholders": [],
+                "text": "apply plugin: 'hyperskill'\n\nsubprojects {\n    apply plugin: 'application'\n    apply plugin: 'java'\n\n    def userJava = Integer.parseInt(JavaVersion.current().getMajorVersion())\n    def hsJava = Integer.parseInt(hs.java.version)\n    def testJava = Math.max(userJava, hsJava)\n\n    java.toolchain.languageVersion = JavaLanguageVersion.of(testJava)\n\n    compileJava {\n        javaCompiler = javaToolchains.compilerFor {\n            languageVersion = JavaLanguageVersion.of(userJava)\n        }\n    }\n\n    compileTestJava {\n        javaCompiler = javaToolchains.compilerFor {\n            languageVersion = JavaLanguageVersion.of(testJava)\n        }\n    }\n\n    repositories {\n        mavenCentral()\n        maven { url \"https://packages.jetbrains.team/maven/p/hyperskill-hs-test/maven\" }\n        maven { url \"https://jitpack.io\" }\n    }\n\n    dependencies {\n        testImplementation 'com.github.hyperskill:hs-test:release-SNAPSHOT'\n    }\n\n    configurations.all {\n        resolutionStrategy.cacheChangingModulesFor 0, 'seconds'\n    }\n\n    sourceSets {\n        main.java.srcDir 'src'\n        test.java.srcDir 'test'\n    }\n\n    test {\n        systemProperty \"file.encoding\", \"utf-8\"\n        outputs.upToDateWhen { false }\n    }\n\n    compileJava.options.encoding = 'utf-8'\n    tasks.withType(JavaCompile) {\n        options.encoding = 'utf-8'\n    }\n}\n\nproject(':util') {\n    dependencies {\n        implementation 'com.github.hyperskill:hs-test:release-SNAPSHOT'\n    }\n}\n\ndef utilProject = rootProject.project(':util')\n\nconfigure(subprojects.findAll { it.name != 'util' }) {\n    dependencies {\n        testImplementation utilProject.sourceSets.main.output\n        testImplementation utilProject.sourceSets.test.output\n    }\n}\n\nwrapper {\n    gradleVersion = hs.gradle.version\n}"
+              },
+              {
+                "is_visible": true,
+                "name": "settings.gradle",
+                "placeholders": [],
+                "text": "buildscript {\n    repositories {\n        maven { url \"https://packages.jetbrains.team/maven/p/hyperskill-hs-test/maven\" }\n        maven { url \"https://jitpack.io\" }\n    }\n\n    dependencies {\n        classpath \"com.github.hyperskill:hs-gradle-plugin:release-SNAPSHOT\"\n    }\n\n    configurations.all {\n        resolutionStrategy.cacheChangingModulesFor 0, 'seconds'\n    }\n}\n\nplugins {\n    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'\n}\n\nstatic String sanitizeName(String name) {\n    return name.replaceAll(\"[ /\\\\\\\\:<>\\\"?*|()]\", \"_\").replaceAll(\"(^[.]+)|([.]+\\$)\", \"\")\n}\n\nrootProject.projectDir.eachDirRecurse {\n    if (!isTaskDir(it) || it.path.contains(\".idea\")) {\n        return\n    }\n    def taskRelativePath = rootDir.toPath().relativize(it.toPath())\n    def parts = []\n    for (name in taskRelativePath) {\n        parts.add(sanitizeName(name.toString()))\n    }\n    def moduleName =  parts.join(\"-\")\n    include \"$moduleName\"\n    project(\":$moduleName\").projectDir = it\n}\n\ndef isTaskDir(File dir) {\n    return new File(dir, \"src\").exists() || new File(dir, \"test\").exists()\n}\n\ninclude 'util'"
+              }
+            ]
+          },
+          "language": "java",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage3"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objective",
+            "title": "Objective"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<h5 id=\"description\" style=\"text-align: center;\">Description</h5>\n<p>Keep improving your bot by developing new skills for it. We suggest a simple guessing game that will predict the age of a user.</p>\n<p>It's based on a simple math trick. First, take a look at this formula:</p>\n<pre><code class=\"java\">age = (remainder3 * 70 + remainder5 * 21 + remainder7 * 15) % 105</code></pre>\n<p>The numbers <code class=\"java\">remainder3</code>, <code class=\"java\">remainder5</code>, and <code class=\"java\">remainder7</code> are the remainders of the division of <code class=\"java\">age</code> by 3, 5, and 7 respectively.</p>\n<p>It turns out that for each number ranging from <em>0</em> to <em>104,</em> the calculation will result in the number itself. This perfectly fits the ordinary age range, doesn't it? Ask the user for the remainders and use them to guess the age!</p>\n<h5 id=\"objective\" style=\"text-align: center;\">Objective</h5>\n<p>In this stage, you will introduce yourself to the bot. It will greet you by your name and then try to guess your age using arithmetic operations.</p>\n<p>Your program should print the following lines:</p>\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2023.\nPlease, remind me your name.\nWhat a great name you have, Max!\nLet me guess your age.\nEnter remainders of dividing your age by 3, 5 and 7.\nYour age is {yourAge}; that's a good time to start programming!</code></pre>\n<p>Read three numbers from the standard input. Assume that all the numbers will be given on separate lines.</p>\n<p>Instead of <code class=\"java\">{yourAge}</code>, the bot will print the age determined according to the special formula discussed above.</p>\n<h5 id=\"example\" style=\"text-align: center;\">Example</h5>\n<p>The greater-than symbol followed by a space (<code class=\"java\">&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n<p><strong>Example 1:</strong> <em>a dialogue with the bot</em></p>\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2023.\nPlease, remind me your name.\n&gt; Max\nWhat a great name you have, Max!\nLet me guess your age.\nEnter remainders of dividing your age by 3, 5 and 7.\n&gt; 1\n&gt; 2\n&gt; 1\nYour age is 22; that's a good time to start programming!</code></pre>\n<p>Use the provided template to simplify your work. You can change the text but not the number of printed lines.</p>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_java",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 73
+        },
+        {
+          "thread": "hint",
+          "total_count": 20
+        },
+        {
+          "thread": "useful link",
+          "total_count": 3
+        },
+        {
+          "thread": "solutions",
+          "total_count": 646
+        }
+      ],
+      "content_created_at": "2023-05-22T21:42:18.562000Z",
+      "content_updated_at": "2023-08-31T18:14:31.182000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 9927,
+      "is_abandoned": false,
+      "is_beta": false,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": false,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 15,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 3,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 16,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 82,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 603,
+          "value": 2
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 1,
+          "value": 1
+        }
+      ],
+      "modes": [
+        "code_editor",
+        "ide"
+      ],
+      "popular_ide": "idea",
+      "position": 3,
+      "progress_updated_at": null,
+      "project": 113,
+      "readiness": "stable",
+      "seconds_to_complete": 239.68746299999702,
+      "solved_by": 21338,
+      "stage": 616,
+      "success_rate": 0.534,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2026-08-26T21:05:36.648931Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": null,
+          "description_format": "HTML",
+          "description_text": "<h2 style=\"text-align: center;\">Description</h2>\n\n<p>Now you will teach your bot to count. It's going to become an expert in numbers!</p>\n\n<h2 style=\"text-align: center;\">Objective</h2>\n\n<p>In this stage, you will program the bot to count from 0 to any positive number users enter.</p>\n\n<h2 style=\"text-align: center;\">Example</h2>\n\n<p>The greater-than symbol followed by a space (<code>&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n\n<p><strong>Example 1:</strong> <em>a dialogue with the new version of the bot</em></p>\n\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2020.\nPlease, remind me your name.\n&gt; Max\nWhat a great name you have, Max!\nLet me guess your age.\nEnter remainders of dividing your age by 3, 5 and 7.\n&gt; 1\n&gt; 2\n&gt; 1\nYour age is 22; that's a good time to start programming!\nNow I will prove to you that I can count to any number you want.\n&gt; 5\n0!\n1!\n2!\n3!\n4!\n5!\nCompleted, have a nice day!</code></pre>\n\n<p><strong>Note: </strong>each number starts with a new line, and after a number, the bot should print the exclamation mark.</p>\n\n<p>Use the provided template to simplify your work. You can change the text if you want, but be especially careful when counting numbers.</p>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "src/bot/SimpleBot.java",
+              "placeholders": [],
+              "text": "package bot;\n\nimport java.util.Scanner;\n\npublic class SimpleBot {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n\n        System.out.println(\"Hello! My name is Aid.\");\n        System.out.println(\"I was created in 2018.\");\n        System.out.println(\"Please, remind me your name.\");\n\n        String name = scanner.nextLine();\n\n        System.out.println(\"What a great name you have, \" + name + \"!\");\n        System.out.println(\"Let me guess your age.\");\n        System.out.println(\"Enter remainders of dividing your age by 3, 5 and 7.\");\n\n        int rem3 = scanner.nextInt();\n        int rem5 = scanner.nextInt();\n        int rem7 = scanner.nextInt();\n\n        int age = (rem3 * 70 + rem5 * 21 + rem7 * 15) % 105;\n\n        System.out.println(\"Your age is \" + age + \"; that's a good time to start programming!\");\n        System.out.println(\"Now I will prove to you that I can count to any number you want.\");\n\n        // read a number and count to it here\n\n        System.out.println(\"Completed, have a nice day!\");\n    }\n}\n"
+            },
+            {
+              "is_visible": false,
+              "name": "test/Tests.java",
+              "placeholders": [],
+              "text": "import org.hyperskill.hstest.stage.StageTest;\nimport org.hyperskill.hstest.testcase.CheckResult;\nimport org.hyperskill.hstest.testcase.TestCase;\n\nimport java.util.List;\n\n\nclass Clue {\n    int age;\n    String name;\n    int count;\n\n    Clue(String name, int age, int count) {\n        this.age = age;\n        this.name = name;\n        this.count = count;\n    }\n}\n\n\npublic class Tests extends StageTest<Clue> {\n\n    @Override\n    public List<TestCase<Clue>> generate() {\n        return List.of(\n            new TestCase<Clue>()\n                .setInput(\"Marry\\n1\\n0\\n5\\n10\")\n                .setAttach(new Clue(\"Marry\", 40, 10))\n        );\n    }\n\n    @Override\n    public CheckResult check(String reply, Clue clue) {\n\n        String[] lines = reply.trim().split(\"\\n\");\n\n        int length = 9 + clue.count + 1;\n\n        if (lines.length != length) {\n            return CheckResult.wrong(\n                \"You should output \" + length + \" lines \" +\n                    \"(for the count number \" + clue.count +\").\\n\" +\n                    \"Lines found: \" + lines.length + \"\\n\" +\n                    \"Your output:\\n\" +\n                    reply\n            );\n        }\n\n        String lineWithName = lines[3].toLowerCase();\n        String name = clue.name.toLowerCase();\n\n        if (!lineWithName.contains(name)) {\n            return CheckResult.wrong(\n                \"The name was \" + clue.name + \"\\n\" +\n                    \"But the 4-th line was:\\n\" +\n                    \"\\\"\" + lines[3] + \"\\\"\\n\\n\" +\n                    \"4-th line should contain a name of the user\"\n            );\n        }\n\n        String lineWithAge = lines[6].toLowerCase();\n        String age = Integer.toString(clue.age);\n\n        if (!lineWithAge.contains(age)) {\n            return CheckResult.wrong(\n                \"Can't find a correct age \" +\n                    \"in the last line of output! \" +\n                    \"Maybe you calculated the age wrong?\\n\\n\" +\n                    \"Your last line: \\n\" + \"\\\"\" + lines[6] + \"\\\"\"\n            );\n        }\n\n        for (int i = 0; i < clue.count + 1; i++) {\n            String numLine = lines[i + 8];\n            String actualNum = i + \"!\";\n\n            if (!numLine.equals(actualNum)) {\n                return CheckResult.wrong(\n                    \"Expected \" + (i+8) + \"-th line: \\n\" +\n                        \"\\\"\" + actualNum + \"\\\"\\n\" +\n                        \"Your \"+ (i+8) + \"-th line: \\n\" +\n                        \"\\\"\" + numLine + \"\\\"\"\n                );\n            }\n        }\n\n        return CheckResult.correct();\n    }\n\n}\n"
+            }
+          ],
+          "format_version": 12,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "build.gradle",
+                "placeholders": [],
+                "text": "apply plugin: 'hyperskill'\n\nsubprojects {\n    apply plugin: 'application'\n    apply plugin: 'java'\n\n    def userJava = Integer.parseInt(JavaVersion.current().getMajorVersion())\n    def hsJava = Integer.parseInt(hs.java.version)\n    def testJava = Math.max(userJava, hsJava)\n\n    java.toolchain.languageVersion = JavaLanguageVersion.of(testJava)\n\n    compileJava {\n        javaCompiler = javaToolchains.compilerFor {\n            languageVersion = JavaLanguageVersion.of(userJava)\n        }\n    }\n\n    compileTestJava {\n        javaCompiler = javaToolchains.compilerFor {\n            languageVersion = JavaLanguageVersion.of(testJava)\n        }\n    }\n\n    repositories {\n        mavenCentral()\n        maven { url \"https://packages.jetbrains.team/maven/p/hyperskill-hs-test/maven\" }\n        maven { url \"https://jitpack.io\" }\n    }\n\n    dependencies {\n        testImplementation 'com.github.hyperskill:hs-test:release-SNAPSHOT'\n    }\n\n    configurations.all {\n        resolutionStrategy.cacheChangingModulesFor 0, 'seconds'\n    }\n\n    sourceSets {\n        main.java.srcDir 'src'\n        test.java.srcDir 'test'\n    }\n\n    test {\n        systemProperty \"file.encoding\", \"utf-8\"\n        outputs.upToDateWhen { false }\n    }\n\n    compileJava.options.encoding = 'utf-8'\n    tasks.withType(JavaCompile) {\n        options.encoding = 'utf-8'\n    }\n}\n\nproject(':util') {\n    dependencies {\n        implementation 'com.github.hyperskill:hs-test:release-SNAPSHOT'\n    }\n}\n\ndef utilProject = rootProject.project(':util')\n\nconfigure(subprojects.findAll { it.name != 'util' }) {\n    dependencies {\n        testImplementation utilProject.sourceSets.main.output\n        testImplementation utilProject.sourceSets.test.output\n    }\n}\n\nwrapper {\n    gradleVersion = hs.gradle.version\n}"
+              },
+              {
+                "is_visible": true,
+                "name": "settings.gradle",
+                "placeholders": [],
+                "text": "buildscript {\n    repositories {\n        maven { url \"https://packages.jetbrains.team/maven/p/hyperskill-hs-test/maven\" }\n        maven { url \"https://jitpack.io\" }\n    }\n\n    dependencies {\n        classpath \"com.github.hyperskill:hs-gradle-plugin:release-SNAPSHOT\"\n    }\n\n    configurations.all {\n        resolutionStrategy.cacheChangingModulesFor 0, 'seconds'\n    }\n}\n\nplugins {\n    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'\n}\n\nstatic String sanitizeName(String name) {\n    return name.replaceAll(\"[ /\\\\\\\\:<>\\\"?*|()]\", \"_\").replaceAll(\"(^[.]+)|([.]+\\$)\", \"\")\n}\n\nrootProject.projectDir.eachDirRecurse {\n    if (!isTaskDir(it) || it.path.contains(\".idea\")) {\n        return\n    }\n    def taskRelativePath = rootDir.toPath().relativize(it.toPath())\n    def parts = []\n    for (name in taskRelativePath) {\n        parts.add(sanitizeName(name.toString()))\n    }\n    def moduleName =  parts.join(\"-\")\n    include \"$moduleName\"\n    project(\":$moduleName\").projectDir = it\n}\n\ndef isTaskDir(File dir) {\n    return new File(dir, \"src\").exists() || new File(dir, \"test\").exists()\n}\n\ninclude 'util'"
+              }
+            ]
+          },
+          "language": "java",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage4"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objective",
+            "title": "Objective"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<h5 id=\"description\" style=\"text-align: center;\">Description</h5>\n<p>Now you will teach your bot to count. It's going to become an expert in numbers!</p>\n<h5 id=\"objective\" style=\"text-align: center;\">Objective</h5>\n<p>In this stage, you will program the bot to count from 0 to any positive number users enter.</p>\n<h5 id=\"example\" style=\"text-align: center;\">Example</h5>\n<p>The greater-than symbol followed by a space (<code class=\"java\">&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n<p><strong>Example 1:</strong> <em>a dialogue with the new version of the bot</em></p>\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2023.\nPlease, remind me your name.\n&gt; Max\nWhat a great name you have, Max!\nLet me guess your age.\nEnter remainders of dividing your age by 3, 5 and 7.\n&gt; 1\n&gt; 2\n&gt; 1\nYour age is 22; that's a good time to start programming!\nNow I will prove to you that I can count to any number you want.\n&gt; 5\n0!\n1!\n2!\n3!\n4!\n5!\nCompleted, have a nice day!</code></pre>\n<p><strong>Note: </strong>each number starts with a new line, and after a number, the bot should print the exclamation mark.</p>\n<p>Use the provided template to simplify your work. You can change the text if you want, but be especially careful when counting numbers.</p>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_java",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 60
+        },
+        {
+          "thread": "hint",
+          "total_count": 21
+        },
+        {
+          "thread": "useful link",
+          "total_count": 1
+        },
+        {
+          "thread": "solutions",
+          "total_count": 502
+        }
+      ],
+      "content_created_at": "2023-05-22T21:42:22.204000Z",
+      "content_updated_at": "2023-08-31T18:14:31.081000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 9928,
+      "is_abandoned": false,
+      "is_beta": false,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": false,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 13,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 11,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 19,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 55,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 477,
+          "value": 2
+        }
+      ],
+      "modes": [
+        "code_editor",
+        "ide"
+      ],
+      "popular_ide": "idea",
+      "position": 4,
+      "progress_updated_at": null,
+      "project": 113,
+      "readiness": "stable",
+      "seconds_to_complete": 162.53988000000038,
+      "solved_by": 19082,
+      "stage": 617,
+      "success_rate": 0.511,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2026-08-26T21:05:37.018402Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": null,
+          "description_format": "HTML",
+          "description_text": "<h2 style=\"text-align: center;\">Description</h2>\n\n<p>At the final stage, you will improve your simple bot so that it can give you a test and check your answers. The test should be a multiple-choice quiz about programming. Your bot has to repeat the test until you answer correctly and congratulate you upon completion.</p>\n\n<h2 style=\"text-align: center;\">Objective</h2>\n\n<p>Your bot can ask anything you want, but there are two rules for your output:</p>\n\n<ul>\n\t<li>the line with the test should end with the question mark character;</li>\n\t<li>an option starts with a digit followed by the dot (<code>1.</code>, <code>2.</code>, <code>3.</code>, <code>4.</code>)</li>\n</ul>\n\n<p>If a user enters an incorrect answer, the bot may print a message:</p>\n\n<pre><code class=\"language-no-highlight\">Please, try again.</code></pre>\n\n<p>The program should stop on the correct answer and print <code>Congratulations, have a nice day!</code><strong> </strong>at the end.</p>\n\n<h2 style=\"text-align: center;\">Example</h2>\n\n<p>The greater-than symbol followed by a space (<code>&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n\n<p><strong>Example 1:</strong> <em>a dialogue with the final version of your bot</em></p>\n\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2020.\nPlease, remind me your name.\n&gt; Max\nWhat a great name you have, Max!\nLet me guess your age.\nEnter the remainders of dividing your age by 3, 5 and 7.\n&gt; 1\n&gt; 2\n&gt; 1\nYour age is 22: that's a good time to start programming!\nNow I will prove to you that I can count to any number you want.\n&gt; 3\n0!\n1!\n2!\n3!\nLet's test your programming knowledge.\nWhy do we use methods?\n1. To repeat a statement multiple times.\n2. To decompose a program into several small subroutines.\n3. To determine the execution time of a program.\n4. To interrupt the execution of a program.\n&gt; 4\nPlease, try again.\n&gt; 2\nCongratulations, have a nice day!</code></pre>\n\n<p>The program must end with the <code>Congratulations, have a nice day!</code> message.</p>\n\n<p>Use the provided template to simplify your work. You can change the text if you want. Please note that we use functions to make it easy to understand the program and add new code to it or edit later.</p>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "src/bot/SimpleBot.java",
+              "placeholders": [],
+              "text": "package bot;\n\nimport java.util.Scanner;\n\npublic class SimpleBot {\n    final static Scanner scanner = new Scanner(System.in); // Do not change this line\n\n    public static void main(String[] args) {\n        greet(\"Aid\", \"2018\"); // change it as you need\n        remindName();\n        guessAge();\n        count();\n        // ...\n        end();\n    }\n\n    static void greet(String assistantName, String birthYear) {\n        System.out.println(\"Hello! My name is \" + assistantName + \".\");\n        System.out.println(\"I was created in \" + birthYear + \".\");\n        System.out.println(\"Please, remind me your name.\");\n    }\n\n    static void remindName() {\n        String name = scanner.nextLine();\n        System.out.println(\"What a great name you have, \" + name + \"!\");\n    }\n\n    static void guessAge() {\n        System.out.println(\"Let me guess your age.\");\n        System.out.println(\"Enter remainders of dividing your age by 3, 5 and 7.\");\n        int rem3 = scanner.nextInt();\n        int rem5 = scanner.nextInt();\n        int rem7 = scanner.nextInt();\n        int age = (rem3 * 70 + rem5 * 21 + rem7 * 15) % 105;\n        System.out.println(\"Your age is \" + age + \"; that's a good time to start programming!\");\n    }\n\n    static void count() {\n        System.out.println(\"Now I will prove to you that I can count to any number you want.\");\n        int num = scanner.nextInt();\n        for (int i = 0; i <= num; i++) {\n            System.out.printf(\"%d!\\n\", i);\n        }\n    }\n\n    static void test() {\n        System.out.println(\"Let's test your programming knowledge.\");\n        // write your code here\n    }\n\n    static void end() {\n        System.out.println(\"Congratulations, have a nice day!\"); // Do not change this text\n    }\n}\n"
+            },
+            {
+              "is_visible": false,
+              "name": "test/Tests.java",
+              "placeholders": [],
+              "text": "import org.hyperskill.hstest.stage.StageTest;\nimport org.hyperskill.hstest.testcase.CheckResult;\nimport org.hyperskill.hstest.testcase.TestCase;\n\nimport java.util.List;\n\n\nclass Clue {\n    int age;\n    String name;\n    int count;\n\n    Clue(String name, int age, int count) {\n        this.age = age;\n        this.name = name;\n        this.count = count;\n    }\n}\n\n\npublic class Tests extends StageTest<Clue> {\n\n    @Override\n    public List<TestCase<Clue>> generate() {\n        String input = \"Marry\\n1\\n0\\n5\\n10\";\n\n        for (int i = 1; i < 9; i++) {\n            input += \"\\n\" + i;\n        }\n\n        return List.of(\n            new TestCase<Clue>()\n                .setInput(input)\n                .setAttach(new Clue(\"Marry\", 40, 10))\n        );\n    }\n\n    @Override\n    public CheckResult check(String reply, Clue clue) {\n\n        String[] lines = reply.trim().split(\"\\n\");\n\n        int length = 9 + clue.count + 1;\n\n        if (lines.length <= length) {\n            return CheckResult.wrong(\n                \"You should output at least \" + (length + 1) + \" lines \" +\n                    \"(for the count number \" + clue.count +\").\\n\" +\n                    \"Lines found: \" + lines.length + \"\\n\" +\n                    \"Your output:\\n\" +\n                    reply\n            );\n        }\n\n        String lineWithName = lines[3].toLowerCase();\n        String name = clue.name.toLowerCase();\n\n        if (!lineWithName.contains(name)) {\n            return CheckResult.wrong(\n                \"The name was \" + clue.name + \"\\n\" +\n                    \"But the 4-th line was:\\n\" +\n                    \"\\\"\" + lines[3] + \"\\\"\\n\\n\" +\n                    \"4-th line should contain a name of the user\"\n            );\n        }\n\n        String lineWithAge = lines[6].toLowerCase();\n        String age = Integer.toString(clue.age);\n\n        if (!lineWithAge.contains(age)) {\n            return CheckResult.wrong(\n                \"Can't find a correct age \" +\n                    \"in the last line of output! \" +\n                    \"Maybe you calculated the age wrong?\\n\\n\" +\n                    \"Your last line: \\n\" + \"\\\"\" + lines[6] + \"\\\"\"\n            );\n        }\n\n        for (int i = 0; i < clue.count + 1; i++) {\n            String numLine = lines[i + 8];\n            String actualNum = i + \"!\";\n\n            if (!numLine.equals(actualNum)) {\n                return CheckResult.wrong(\n                    \"Expected \" + (i+8) + \"-th line: \\n\" +\n                        \"\\\"\" + actualNum + \"\\\"\\n\" +\n                        \"Your \"+ (i+8) + \"-th line: \\n\" +\n                        \"\\\"\" + numLine + \"\\\"\"\n                );\n            }\n        }\n\n        String lastLine = lines[lines.length - 1];\n\n        if (!lastLine.equals(\"Congratulations, have a nice day!\")) {\n            return CheckResult.wrong(\n                \"Your last line should be:\\n\" +\n                    \"\\\"Congratulations, have a nice day!\\\"\\n\" +\n                    \"Found:\\n\" +\n                    \"\\\"\" + lastLine + \"\\\"\"\n            );\n        }\n\n        return CheckResult.correct();\n    }\n\n}\n"
+            }
+          ],
+          "format_version": 12,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "build.gradle",
+                "placeholders": [],
+                "text": "apply plugin: 'hyperskill'\n\nsubprojects {\n    apply plugin: 'application'\n    apply plugin: 'java'\n\n    def userJava = Integer.parseInt(JavaVersion.current().getMajorVersion())\n    def hsJava = Integer.parseInt(hs.java.version)\n    def testJava = Math.max(userJava, hsJava)\n\n    java.toolchain.languageVersion = JavaLanguageVersion.of(testJava)\n\n    compileJava {\n        javaCompiler = javaToolchains.compilerFor {\n            languageVersion = JavaLanguageVersion.of(userJava)\n        }\n    }\n\n    compileTestJava {\n        javaCompiler = javaToolchains.compilerFor {\n            languageVersion = JavaLanguageVersion.of(testJava)\n        }\n    }\n\n    repositories {\n        mavenCentral()\n        maven { url \"https://packages.jetbrains.team/maven/p/hyperskill-hs-test/maven\" }\n        maven { url \"https://jitpack.io\" }\n    }\n\n    dependencies {\n        testImplementation 'com.github.hyperskill:hs-test:release-SNAPSHOT'\n    }\n\n    configurations.all {\n        resolutionStrategy.cacheChangingModulesFor 0, 'seconds'\n    }\n\n    sourceSets {\n        main.java.srcDir 'src'\n        test.java.srcDir 'test'\n    }\n\n    test {\n        systemProperty \"file.encoding\", \"utf-8\"\n        outputs.upToDateWhen { false }\n    }\n\n    compileJava.options.encoding = 'utf-8'\n    tasks.withType(JavaCompile) {\n        options.encoding = 'utf-8'\n    }\n}\n\nproject(':util') {\n    dependencies {\n        implementation 'com.github.hyperskill:hs-test:release-SNAPSHOT'\n    }\n}\n\ndef utilProject = rootProject.project(':util')\n\nconfigure(subprojects.findAll { it.name != 'util' }) {\n    dependencies {\n        testImplementation utilProject.sourceSets.main.output\n        testImplementation utilProject.sourceSets.test.output\n    }\n}\n\nwrapper {\n    gradleVersion = hs.gradle.version\n}"
+              },
+              {
+                "is_visible": true,
+                "name": "settings.gradle",
+                "placeholders": [],
+                "text": "buildscript {\n    repositories {\n        maven { url \"https://packages.jetbrains.team/maven/p/hyperskill-hs-test/maven\" }\n        maven { url \"https://jitpack.io\" }\n    }\n\n    dependencies {\n        classpath \"com.github.hyperskill:hs-gradle-plugin:release-SNAPSHOT\"\n    }\n\n    configurations.all {\n        resolutionStrategy.cacheChangingModulesFor 0, 'seconds'\n    }\n}\n\nplugins {\n    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'\n}\n\nstatic String sanitizeName(String name) {\n    return name.replaceAll(\"[ /\\\\\\\\:<>\\\"?*|()]\", \"_\").replaceAll(\"(^[.]+)|([.]+\\$)\", \"\")\n}\n\nrootProject.projectDir.eachDirRecurse {\n    if (!isTaskDir(it) || it.path.contains(\".idea\")) {\n        return\n    }\n    def taskRelativePath = rootDir.toPath().relativize(it.toPath())\n    def parts = []\n    for (name in taskRelativePath) {\n        parts.add(sanitizeName(name.toString()))\n    }\n    def moduleName =  parts.join(\"-\")\n    include \"$moduleName\"\n    project(\":$moduleName\").projectDir = it\n}\n\ndef isTaskDir(File dir) {\n    return new File(dir, \"src\").exists() || new File(dir, \"test\").exists()\n}\n\ninclude 'util'"
+              }
+            ]
+          },
+          "language": "java",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage5"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objective",
+            "title": "Objective"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<h5 id=\"description\" style=\"text-align: center;\">Description</h5>\n<p>At the final stage, you will improve your simple bot so that it can give you a test and check your answers. The test should be a multiple-choice quiz about programming with any number of options. Your bot has to repeat the test until you answer correctly and congratulate you upon completion.</p>\n<h5 id=\"objective\" style=\"text-align: center;\">Objective</h5>\n<p>Your bot can ask anything you want, but there are two rules for your output:</p>\n<ul>\n<li>the line with the test should end with the question mark character;</li>\n<li>an option starts with a digit followed by the dot (<code class=\"java\">1.</code>, <code class=\"java\">2.</code>, <code class=\"java\">3.</code>, <code class=\"java\">4.</code>)</li>\n</ul>\n<p>If a user enters an incorrect answer, the bot may print a message:</p>\n<pre><code class=\"language-no-highlight\">Please, try again.</code></pre>\n<p>The program should stop on the correct answer and print <code class=\"java\">Congratulations, have a nice day!</code><strong> </strong>at the end.</p>\n<h5 id=\"example\" style=\"text-align: center;\">Example</h5>\n<p>The greater-than symbol followed by a space (<code class=\"java\">&gt; </code>) represents the user input. Note that it's not part of the input.</p>\n<p><strong>Example 1:</strong> <em>a dialogue with the final version of your bot</em></p>\n<pre><code class=\"language-no-highlight\">Hello! My name is Aid.\nI was created in 2023.\nPlease, remind me your name.\n&gt; Max\nWhat a great name you have, Max!\nLet me guess your age.\nEnter the remainders of dividing your age by 3, 5 and 7.\n&gt; 1\n&gt; 2\n&gt; 1\nYour age is 22: that's a good time to start programming!\nNow I will prove to you that I can count to any number you want.\n&gt; 3\n0!\n1!\n2!\n3!\nLet's test your programming knowledge.\nWhy do we use methods?\n1. To repeat a statement multiple times.\n2. To decompose a program into several small subroutines.\n3. To determine the execution time of a program.\n4. To interrupt the execution of a program.\n&gt; 4\nPlease, try again.\n&gt; 2\nCongratulations, have a nice day!</code></pre>\n<p>The program must end with the <code class=\"java\">Congratulations, have a nice day!</code> message.</p>\n<p>Use the provided template to simplify your work. You can change the text if you want. Please note that we use functions to make it easy to understand the program and add new code to it or edit later.</p>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_java",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 118
+        },
+        {
+          "thread": "hint",
+          "total_count": 22
+        },
+        {
+          "thread": "useful link",
+          "total_count": 1
+        },
+        {
+          "thread": "solutions",
+          "total_count": 809
+        }
+      ],
+      "content_created_at": "2023-05-22T21:42:24.980000Z",
+      "content_updated_at": "2023-08-31T18:14:31.354000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 9929,
+      "is_abandoned": false,
+      "is_beta": false,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": false,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 29,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 17,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 18,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 84,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 504,
+          "value": 2
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 19,
+          "value": -1
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 8,
+          "value": 0
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 8,
+          "value": 1
+        }
+      ],
+      "modes": [
+        "code_editor",
+        "ide"
+      ],
+      "popular_ide": "idea",
+      "position": 5,
+      "progress_updated_at": null,
+      "project": 113,
+      "readiness": "stable",
+      "seconds_to_complete": 344.97862000000055,
+      "solved_by": 18536,
+      "stage": 618,
+      "success_rate": 0.488,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2026-08-26T21:05:37.421189Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    }
+  ]
+}
