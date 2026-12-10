@@ -2,6 +2,7 @@ package org.hyperskill.academy.learning.authUtils
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.intellij.openapi.application.ApplicationInfo
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.wm.IdeFrame
@@ -21,16 +22,19 @@ import org.jetbrains.io.send
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 
-fun hasOpenDialogs(platformName: String): Boolean = getInEdt(modalityState = ModalityState.any()) {
-  if (ModalityState.current() != ModalityState.nonModal()) {
-    requestFocus()
-    Messages.showInfoMessage(
-      EduCoreBundle.message("rest.service.modal.dialogs.message", platformName),
-      EduCoreBundle.message("rest.service.modal.dialogs.title", platformName)
-    )
-    return@getInEdt true
+fun hasOpenDialogs(platformName: String): Boolean {
+  val hasOpenDialogs = getInEdt(modalityState = ModalityState.any()) { ModalityState.current() != ModalityState.nonModal() }
+  if (hasOpenDialogs) {
+    // Not waited for: the request would wait until the learner closes the message, and the browser with it
+    ApplicationManager.getApplication().invokeLater({
+      requestFocus()
+      Messages.showInfoMessage(
+        EduCoreBundle.message("rest.service.modal.dialogs.message", platformName),
+        EduCoreBundle.message("rest.service.modal.dialogs.title", platformName)
+      )
+    }, ModalityState.any())
   }
-  false
+  return hasOpenDialogs
 }
 
 // We have to use visible frame here because project is not yet created
