@@ -17,9 +17,11 @@ import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL_PROJECTS_URL
 import org.hyperskill.academy.learning.courseFormat.ext.getDir
+import org.hyperskill.academy.learning.courseFormat.ext.getVirtualFile
 import org.hyperskill.academy.learning.courseFormat.ext.updateDescriptionTextAndFormat
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseGeneration.GeneratorUtils
+import org.hyperskill.academy.learning.framework.FrameworkLessonManager
 import org.hyperskill.academy.learning.invokeLater
 import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector
@@ -91,7 +93,6 @@ object YamlDeepLoader {
           // set parent to correctly obtain dirs in deserializeContent method
           deserializedItem.parent = deserializedCourse
           deserializedItem.items = deserializedItem.deserializeContent(project, deserializedItem.taskList, mapper)
-          addNonEditableFilesToCourse(deserializedItem, deserializedCourse, project)
           deserializedItem.removeNonExistingTaskFiles(project)
         }
       }
@@ -112,6 +113,8 @@ object YamlDeepLoader {
     // to obtain description/remote config file to set info from
     deserializedCourse.init(true)
     deserializedCourse.loadRemoteInfoRecursively(project)
+    // after the remote info: the framework storage refers to tasks by their ids and Hyperskill stages
+    deserializedCourse.addNonEditableFilesToCourse(project)
 
     if (deserializedCourse is HyperskillCourse && deserializedCourse.hyperskillProject == null) {
       deserializedCourse.reconnectHyperskillProject()
@@ -120,20 +123,33 @@ object YamlDeepLoader {
     return deserializedCourse
   }
 
-  private fun addNonEditableFilesToCourse(taskContainer: Lesson, course: Course, project: Project) {
-    val nonEditableFile = taskContainer.taskList.flatMap { task ->
-      task.taskFiles.values.mapNotNull { taskFile ->
-        if (taskFile.isEditable) return@mapNotNull null
-        project.courseDir
-          .findChild(taskContainer.name)
-          ?.findChild(task.name)
-          ?.findFileByRelativePath(taskFile.name)
+  /**
+   * Makes the files listed with `editable: false` non-editable, in every lesson, sections included.
+   *
+   * All tasks of a framework lesson share one directory, so there only the files of the task that is on disk are marked.
+   * That task is the one the framework storage HEAD points to: `currentTaskIndex` is no longer stored in the YAML, so it
+   * is not known yet. Without a HEAD nothing is marked here, and the navigation to the selected stage on project opening
+   * marks the files after it syncs `currentTaskIndex` with the storage (see `NavigationUtils.prepareFilesForTargetTask`).
+   */
+  private fun Course.addNonEditableFilesToCourse(project: Project) {
+    val nonEditableFiles = mutableListOf<VirtualFile>()
+    visitLessons { lesson ->
+      val tasksOnDisk = if (lesson is FrameworkLesson) {
+        listOfNotNull(FrameworkLessonManager.getInstance(project).findTaskAtStorageHead(lesson))
+      }
+      else {
+        lesson.taskList
+      }
+      for (task in tasksOnDisk) {
+        task.taskFiles.values.filter { !it.isEditable }.mapNotNullTo(nonEditableFiles) { it.getVirtualFile(project) }
       }
     }
+    if (nonEditableFiles.isEmpty()) return
+
     project.invokeLater {
       runWriteAction {
-        for (virtualFile in nonEditableFile) {
-          GeneratorUtils.addNonEditableFileToCourse(course, virtualFile)
+        for (virtualFile in nonEditableFiles) {
+          GeneratorUtils.addNonEditableFileToCourse(this, virtualFile)
         }
       }
     }
