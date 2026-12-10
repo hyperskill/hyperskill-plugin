@@ -24,7 +24,7 @@ class EducationalCoreIconsTest(
 ) : EduTestCase() {
   @Test
   fun `test icon path is correct`() {
-    val mappings = getMappings(project)
+    val mappings = loadIconMappings(project)
 
     val iconPath = icon.originalPath ?: error("Can't get original path of icon")
     doTest(iconPath)
@@ -44,31 +44,38 @@ class EducationalCoreIconsTest(
       error("Path should end with .svg or .png : $path")
     }
 
-    val iconUrl = (IconLoader.getIcon(path, aClass) as CachedImageIcon).url
-    Assert.assertNotNull("$path doesn't exist in resources folder", iconUrl)
-  }
-
-  private fun getMappings(project: Project): Map<String, String> {
-    // Find plugin by checking for either "org.hyperskill.academy.core" (module name)
-    // or "org.hyperskill.academy" (main plugin when running tests from main project)
-    val pluginClassLoader = IconMapperBean.EP_NAME.filterableLazySequence()
-      .firstOrNull { it.pluginDescriptor.name == "org.hyperskill.academy.core" }
-      ?.pluginDescriptor
-      ?.pluginClassLoader
-      ?: IconMapperBean.EP_NAME.filterableLazySequence()
-        .firstOrNull { it.pluginDescriptor.pluginId?.idString == "org.hyperskill.academy" }
-        ?.pluginDescriptor
-        ?.pluginClassLoader
-      ?: aClass.classLoader  // Fallback to the icons class's classloader
-
-    @Suppress("SSBasedInspection")
-    val mappings = runBlocking { project.service<IconMapLoader>().doLoadIconMapping() }[pluginClassLoader]
-                   ?: emptyMap()  // Return empty map if no mappings found instead of error
-    return mappings
+    Assert.assertTrue("$path doesn't exist in resources folder", iconExists(path))
   }
 
   companion object {
     private val aClass = EducationalCoreIcons::class.java
+
+    /**
+     * Loads the icon mappings the platform has for this plugin's classloader, `EduToolsIconMappings.json` among them,
+     * as a map from an old UI icon path to its new UI icon path.
+     * An entry that maps one new UI icon to several old UI icons becomes several entries.
+     * In tests, the mappings of other plugins that share the classloader are in the map too.
+     */
+    internal fun loadIconMappings(project: Project): Map<String, String> {
+      // Find plugin by checking for either "org.hyperskill.academy.core" (module name)
+      // or "org.hyperskill.academy" (main plugin when running tests from main project)
+      val pluginClassLoader = IconMapperBean.EP_NAME.filterableLazySequence()
+        .firstOrNull { it.pluginDescriptor.name == "org.hyperskill.academy.core" }
+        ?.pluginDescriptor
+        ?.pluginClassLoader
+        ?: IconMapperBean.EP_NAME.filterableLazySequence()
+          .firstOrNull { it.pluginDescriptor.pluginId?.idString == "org.hyperskill.academy" }
+          ?.pluginDescriptor
+          ?.pluginClassLoader
+        ?: aClass.classLoader  // Fallback to the icons class's classloader
+
+      @Suppress("SSBasedInspection")
+      val mappings = runBlocking { project.service<IconMapLoader>().doLoadIconMapping() }[pluginClassLoader]
+                     ?: emptyMap()  // Return empty map if no mappings found instead of error
+      return mappings
+    }
+
+    internal fun iconExists(path: String): Boolean = (IconLoader.getIcon(path, aClass) as CachedImageIcon).url != null
 
     @JvmStatic
     @Parameterized.Parameters(name = "{1}")
@@ -81,7 +88,6 @@ class EducationalCoreIconsTest(
     private val excludedFromMappings = listOf(
       EducationalCoreIcons.Actions.IgnoreSyncFile,
       EducationalCoreIcons.Actions.Hint,
-      EducationalCoreIcons.Actions.SyncChanges,
       EducationalCoreIcons.CourseCreator.GuidedProject,
       EducationalCoreIcons.CourseCreator.GuidedProjectSelected,
       EducationalCoreIcons.CourseCreator.SimpleLesson,
