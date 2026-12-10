@@ -31,7 +31,8 @@ abstract class RemoteCourseYamlMixin : CourseYamlMixin()
 class RemoteCourseBuilder(
   @JsonProperty(TYPE) courseType: String?,
   @JsonProperty(TITLE) title: String,
-  @JsonProperty(SUMMARY) summary: String,
+  // An empty summary is left out of the YAML, so a missing one must read as empty
+  @JsonProperty(SUMMARY) summary: String?,
   @JsonProperty(PROGRAMMING_LANGUAGE) displayProgrammingLanguageName: String,
   @JsonProperty(PROGRAMMING_LANGUAGE_VERSION) programmingLanguageVersion: String?,
   @JsonProperty(LANGUAGE) language: String,

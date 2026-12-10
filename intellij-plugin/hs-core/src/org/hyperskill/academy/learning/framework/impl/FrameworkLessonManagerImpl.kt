@@ -1820,6 +1820,11 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
     originalTemplateFilesCache.clear()
   }
 
+  override fun findTaskAtStorageHead(lesson: FrameworkLesson): Task? {
+    val head = storage.head ?: return null
+    return lesson.taskList.firstOrNull { it.storageRef() == head }
+  }
+
   override fun syncCurrentTaskIndexFromStorage(lesson: FrameworkLesson): Boolean {
     val head = storage.head
 

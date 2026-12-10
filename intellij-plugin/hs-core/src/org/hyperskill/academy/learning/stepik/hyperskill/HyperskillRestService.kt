@@ -1,6 +1,7 @@
 package org.hyperskill.academy.learning.stepik.hyperskill
 
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
+import com.intellij.openapi.application.runInEdt
 import com.intellij.openapi.ui.Messages
 import com.intellij.util.io.origin
 import io.netty.channel.ChannelHandlerContext
@@ -227,14 +228,18 @@ open class HyperskillRestService : OAuthRestService(HYPERSKILL) {
         val validationResult = result.error
         val message = validationResult.message
         LOG.warn(message)
-        showError(validationResult)
         // For PluginsRequired, return OK so Hyperskill doesn't show error in browser.
-        // The user will see a notification in IDE with "Install and Enable" action.
+        // The user will see a dialog in IDE that installs and enables the plugins.
         if (validationResult is PluginsRequired) {
-          requestFocus()
           sendOk(request, context)
+          // This is a Netty thread: the window calls and the dialog's modal progress need the EDT
+          runInEdt {
+            requestFocus()
+            showError(validationResult)
+          }
         }
         else {
+          showError(validationResult)
           sendStatus(HttpResponseStatus.NOT_FOUND, false, context.channel())
         }
         message

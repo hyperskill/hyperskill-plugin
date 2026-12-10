@@ -58,6 +58,32 @@ class YamlSerializationTest : YamlTestCase() {
   }
 
   @Test
+  fun `test hidden task file`() {
+    val task = course {
+      lesson {
+        eduTask {
+          taskFile("Task.txt")
+          taskFile("test/Test.txt", visible = false)
+        }
+      }
+    }.findTask("lesson1", "task1")
+    doTest(
+      task, """
+    |type: edu
+    |files:
+    |- name: Task.txt
+    |  visible: true
+    |  learner_created: false
+    |- name: test/Test.txt
+    |  visible: false
+    |  learner_created: false
+    |status: Unchecked
+    |record: -1
+    |""".trimMargin()
+    )
+  }
+
+  @Test
   fun `test lesson`() {
     val lesson = course {
       lesson {

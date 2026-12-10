@@ -1,8 +1,8 @@
 package org.hyperskill.academy.learning.stepik.hyperskill.metrics
 
+import com.intellij.ide.plugins.IdeaPluginDescriptorImpl
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.application.ApplicationActivationListener
-import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.extensions.PluginId
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.JDOMUtil
@@ -130,6 +130,12 @@ class HyperskillMetricsTest : EduTestCase() {
   fun `test time spent events with frame activation`() {
     createHyperskillCourse()
     val id = findTask(0, 0).id
+    // The listener is called directly: publishing the fake frame on the app-wide `ApplicationActivationListener.TOPIC`
+    // would also reach platform listeners that expect a real frame. On Windows, `AppIcon` subscribes one that casts
+    // the frame to `ProjectFrameHelper` as soon as any earlier test in the JVM has called `AppIcon.getInstance()`.
+    // The registration on the topic is checked by `test frame activation listener is registered`
+    val activationListener = HyperskillMetricsApplicationActivationListener()
+    val frame = MockIdeFrame()
 
     // start solving a task
     val file = findFileInTask(0, 0, "src/Task.kt")
@@ -137,17 +143,28 @@ class HyperskillMetricsTest : EduTestCase() {
     metricsService.taskStarted(id)
 
     // mock leaving the IDE -> stopping work on the task, time spent event must have appeared
-    ApplicationManager.getApplication().messageBus.syncPublisher(ApplicationActivationListener.TOPIC).applicationDeactivated(MockIdeFrame())
+    activationListener.applicationDeactivated(frame)
     val timeSpentEvent = metricsService.allTimeSpentEvents(reset = false).find { it.step == id } ?: error("No time spent event for $id")
     val oldDuration = timeSpentEvent.duration
 
     // mock return to the IDE -> wait for some time -> stop working on the task
-    ApplicationManager.getApplication().messageBus.syncPublisher(ApplicationActivationListener.TOPIC).applicationActivated(MockIdeFrame())
+    activationListener.applicationActivated(frame)
     metricsService.taskStopped()
 
     // since we worked on the task more, time spent duration must have been increased
     val newTimeSpentEvent = metricsService.allTimeSpentEvents(reset = false).find { it.step == id } ?: error("No time spent event for $id")
     assertTrue(newTimeSpentEvent.duration > oldDuration)
+  }
+
+  @Test
+  fun `test frame activation listener is registered`() {
+    val plugin = PluginManagerCore.getPlugin(PluginId.getId(EduNames.PLUGIN_ID)) as? IdeaPluginDescriptorImpl
+                 ?: error("No Hyperskill plugin descriptor")
+    val registered = plugin.appContainerDescriptor.listeners.any {
+      it.listenerClassName == HyperskillMetricsApplicationActivationListener::class.java.name &&
+      it.topicClassName == ApplicationActivationListener::class.java.name
+    }
+    assertTrue("${HyperskillMetricsApplicationActivationListener::class.java.simpleName} must listen to ApplicationActivationListener.TOPIC", registered)
   }
 
   @Test

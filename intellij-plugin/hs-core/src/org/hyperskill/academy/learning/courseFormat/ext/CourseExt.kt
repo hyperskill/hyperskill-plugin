@@ -2,6 +2,7 @@
 
 package org.hyperskill.academy.learning.courseFormat.ext
 
+import com.intellij.ide.plugins.IdeaPluginDescriptor
 import com.intellij.ide.plugins.InstalledPluginsState
 import com.intellij.ide.plugins.PluginManager
 import com.intellij.ide.plugins.PluginManagerCore
@@ -95,9 +96,25 @@ val Course.compatibility: CourseCompatibility
 // projectLanguage parameter should be passed only for hyperskill courses because for Hyperskill
 // it can differ from the course.programmingLanguage
 fun Course.validateLanguage(projectLanguage: String = languageId): Result<Unit, CourseValidationResult> {
-  val pluginCompatibility = pluginCompatibility()
-  if (pluginCompatibility is CourseCompatibility.PluginsRequired) {
-    return Err(PluginsRequired(pluginCompatibility.toInstallOrEnable))
+  when (val pluginCompatibility = pluginCompatibility()) {
+    is CourseCompatibility.PluginsBlocked -> {
+      val message = EduCoreBundle.message(
+        "validation.plugins.blocked",
+        pluginCompatibility.plugins.joinToString(),
+        pluginCompatibility.disabledDependencies.joinToString()
+      )
+      return Err(ValidationErrorMessage(message))
+    }
+
+    is CourseCompatibility.PluginsRequired -> {
+      // Nothing to install or enable: the plugins are there and load after a restart
+      if (pluginCompatibility.toInstallOrEnable.isEmpty()) {
+        return Err(ValidationErrorMessage(EduCoreBundle.message("validation.plugins.restart.to.load")))
+      }
+      return Err(PluginsRequired(pluginCompatibility.toInstallOrEnable))
+    }
+
+    else -> {}
   }
 
   if (configurator == null) {
@@ -152,8 +169,26 @@ private fun Course.pluginCompatibility(): CourseCompatibility? {
     pluginDescriptor != null && PluginManagerCore.isDisabled(pluginId)
   }
 
+  // A plugin that is enabled but needs a turned-off one isn't loaded, and enabling or installing it changes nothing.
+  // The course's own required plugins are left out: they are among those to install or enable
+  val requiredPluginIds = requiredPlugins.mapTo(HashSet()) { it.stringId }
+  val blockedPlugins = notLoadedPlugins.mapNotNull { (_, pluginDescriptor) ->
+    if (pluginDescriptor == null || PluginManagerCore.isDisabled(pluginDescriptor.pluginId)) return@mapNotNull null
+    val disabledDependencies = pluginDescriptor.disabledDependencies().filter { it.pluginId.idString !in requiredPluginIds }
+    if (disabledDependencies.isEmpty()) null else pluginDescriptor to disabledDependencies
+  }
+  if (blockedPlugins.isNotEmpty()) {
+    val disabledDependencies = blockedPlugins.flatMap { (_, dependencies) -> dependencies }.map { it.name }.distinct()
+    return CourseCompatibility.PluginsBlocked(blockedPlugins.map { (plugin, _) -> plugin.name }, disabledDependencies)
+  }
+
   return if (notLoadedPlugins.isNotEmpty()) CourseCompatibility.PluginsRequired(toInstallOrEnable.map { it.first }) else null
 }
+
+private fun IdeaPluginDescriptor.disabledDependencies(): List<IdeaPluginDescriptor> =
+  dependencies
+    .filter { !it.isOptional && PluginManagerCore.isDisabled(it.pluginId) }
+    .mapNotNull { PluginManagerCore.getPlugin(it.pluginId) }
 
 private fun Course.configuratorCompatibility(): CourseCompatibility? {
   return if (configurator == null) CourseCompatibility.Unsupported else null
