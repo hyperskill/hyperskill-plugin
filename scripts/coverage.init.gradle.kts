@@ -4,15 +4,19 @@
 //
 //   ./gradlew -I scripts/coverage.init.gradle.kts :intellij-plugin:runIdea   # collect: use the IDE, then exit it via File | Exit
 //   ./gradlew -I scripts/coverage.init.gradle.kts coverageReport             # report on everything collected so far
+//   ./gradlew -I scripts/coverage.init.gradle.kts :intellij-plugin:testUi uiTestCoverageReport   # the same for the UI tests
 //
 // Everything goes to build/coverage/<environmentName>/:
 //   runtime/*.exec   one file per IDE session (run* tasks of :intellij-plugin)
 //   tests/*.exec     one file per Test task run with this script
+//   ui-tests/*.exec  one file per IDE the UI tests (`:intellij-plugin:testUi`) start
 //   classes/         the exact class files the last IDE session ran, so a later rebuild can't skew the report
 //   tests-classes/   the class files testCoverageReport read (the current build output)
-// and the reports to build/reports/coverage/<environmentName>/{runtime,tests}/ (index.html, coverage.xml, coverage.csv).
+//   ui-tests-classes/ the class files of the plugin the last UI test run installed
+// and the reports to build/reports/coverage/<environmentName>/{runtime,tests,ui-tests}/ (index.html, coverage.xml, coverage.csv).
 
 val jacocoVersion = "0.8.16"
+val UI_TESTS_TASK = "testUi"
 val includes = "org.hyperskill.academy.*"
 
 gradle.projectsEvaluated {
@@ -24,6 +28,8 @@ gradle.projectsEvaluated {
   val runtimeDir = coverageDir.resolve("runtime")
   val testsDir = coverageDir.resolve("tests")
   val classesSnapshotDir = coverageDir.resolve("classes")
+  val uiTestsDir = coverageDir.resolve("ui-tests")
+  val uiTestsClassesDir = coverageDir.resolve("ui-tests-classes")
   val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
 
   // Gradle resolves a configuration only from tasks of the project that owns it, so each project gets its own
@@ -69,8 +75,20 @@ gradle.projectsEvaluated {
       }
     }
 
+  // UI tests start the IDE themselves: the agent goes to that IDE, not to the test JVM (see UiTestIde in intellij-plugin/testUi)
+  pluginProject.tasks.withType(Test::class.java).matching { it.name == UI_TESTS_TASK }.configureEach {
+    val agentJar = pluginProject.jacocoJar("org.jacoco:org.jacoco.agent:$jacocoVersion:runtime")
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+      listOf("-Dui.test.coverage.agent=${agentJar.singleFile.absolutePath}", "-Dui.test.coverage.dir=${uiTestsDir.absolutePath}")
+    })
+    doFirst {
+      // The plugin under test is built from the current build output
+      snapshotClasses(uiTestsClassesDir)
+    }
+  }
+
   for (module in modules) {
-    module.tasks.withType(Test::class.java).configureEach {
+    module.tasks.withType(Test::class.java).matching { it.name != UI_TESTS_TASK }.configureEach {
       val destFile = testsDir.resolve("${snapshotName(module)}-$name-$stamp.exec")
       jvmArgumentProviders.add(module.agentArgProvider(destFile))
     }
@@ -113,5 +131,9 @@ gradle.projectsEvaluated {
   // Tests run against the current build output, so this report reads it
   registerReport("testCoverageReport", testsDir, reportsDir.resolve("tests")) {
     coverageDir.resolve("tests-classes").also { snapshotClasses(it) }
+  }
+  registerReport("uiTestCoverageReport", uiTestsDir, reportsDir.resolve("ui-tests")) {
+    uiTestsClassesDir.takeIf { it.isDirectory }
+      ?: throw GradleException("No class snapshot in $uiTestsClassesDir: the UI tests were not run with this script")
   }
 }

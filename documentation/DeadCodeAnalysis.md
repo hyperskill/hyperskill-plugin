@@ -73,6 +73,22 @@ Before removing something, search for its name once more. The inspection does no
 "Tests ran it" is `yes` when a test executed the flagged code. For code nothing references, find out how it ran:
 reflection or a framework call means it is used, a static initializer of its class means nothing.
 
+## Against the plugin at work
+
+The report is static: what the inspection sees, and what the unit tests run. Coverage of the plugin at work, from the
+[UI tests](UiTests.md#coverage) or a [manual session](RuntimeCoverage.md), adds what neither sees:
+
+```shell
+python scripts/dead-code/compare_runtime.py --static build/reports/dead-code \
+    --runtime build/reports/coverage/263/ui-tests/coverage.xml --out build/reports/dead-code/runtime-comparison.md
+```
+
+- a finding that ran is used, by reflection, an extension point or serialization, and is not removable;
+- a file no test runs that ran in the IDE is used, and is worth a test;
+- what ran in neither stays a candidate: the scenarios cover only part of the plugin.
+
+Both reports must be built from the same sources, since lines are matched by number.
+
 ## When it fails
 
 - `logs/idea-*.log` is the sandbox IDE's log of each step; `logs/warmup.log` and `logs/inspect-*.log` are Gradle's.

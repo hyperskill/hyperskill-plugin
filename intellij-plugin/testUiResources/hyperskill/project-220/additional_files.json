@@ -1,0 +1,46 @@
+{
+  "additional_files": [
+    {
+      "is_visible": true,
+      "name": "node_modules/sync-input/LICENSE",
+      "placeholders": [],
+      "text": "MIT License\n\nCopyright (c) 2021 Hyperskill\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+    },
+    {
+      "is_visible": true,
+      "name": "node_modules/sync-input/index.js",
+      "placeholders": [],
+      "text": "const fs = require('fs');\n\nconst carriageReturn = '\\r'.charCodeAt(0);\nconst newLine = '\\n'.charCodeAt(0);\n\nfunction input(prompt) {\n    const fd = (process.platform === 'win32') ?\n        process.stdin.fd :\n        fs.openSync('/dev/stdin', 'rs');\n\n    const buf = Buffer.alloc(1);\n    let str = '', character, read;\n\n    if (prompt) {\n        process.stdout.write(prompt);\n    }\n\n    while (true) {\n        read = fs.readSync(fd, buf, 0, 1);\n        character = buf[0];\n\n        if (character === carriageReturn) {\n            continue\n        }\n\n        if (character === newLine) {\n            fs.closeSync(fd);\n            break;\n        }\n\n        str += String.fromCharCode(character);\n    }\n\n    return str;\n}\n\nmodule.exports = input;\n"
+    },
+    {
+      "is_visible": true,
+      "name": "node_modules/sync-input/README.md",
+      "placeholders": [],
+      "text": "# sync-input\n\nA small library that provides synchronous input function for NodeJS. \n\nIt is used in educational JavaScript projects for [Hyperskill](https://hyperskill.org).\n\nThis is simplified version of [prompt-sync](https://github.com/heapwolf/prompt-sync) library and intended to be used not with an actual keyboard, but with an stdin pipe. In spite of this, it works with a keyboard input too.\n\n## Installation\n\nYou can install this library using the following command. You don't need `git` to be installed to perform this command.\n\n```shell\nnpm install https://github.com/hyperskill/sync-input/archive/v1.tar.gz\n```\n\nOr you can add the following line into your `package.json` file.\n\n```json\n\"dependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/v1.tar.gz\"\n}\n```\n\nYou can also refer to the latest changes in the `release` branch using `release.tar.gz` instead of `v1.tar.gz`.\n\n## Usage\n\nTo import the function you can use `require` function:\n\n```javascript\nconst input = require('sync-input');\n```\n\nTo use, just call this `input` function. It pretty much behaves like `Python`'s `input` built-in function. \n\n```javascript\nlet name = input();\nlet age = Number(input());\n```\n\nYou can also pass prompt that will be printed before requesting input.\n\n```javascript\nlet name = input(\"Print your name: \");\nlet age = Number(input(\"Print your age: \"));\n```\n"
+    },
+    {
+      "is_visible": true,
+      "name": "node_modules/sync-input/package.json",
+      "placeholders": [],
+      "text": "{\n  \"name\": \"sync-input\",\n  \"version\": \"1.0.0\",\n  \"description\": \"A small library that provides synchronous input function for NodeJS.\",\n  \"author\": \"Vladimir Turov\",\n  \"main\": \"index.js\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"git+https://github.com/hyperskill/sync-input.git\"\n  },\n  \"bugs\": {\n    \"url\": \"https://github.com/hyperskill/sync-input/issues\"\n  },\n  \"files\": [\n    \"index.js\"\n  ]\n}\n"
+    },
+    {
+      "is_visible": true,
+      "name": "package.json",
+      "placeholders": [],
+      "text": "{\n  \"devDependencies\": {\n    \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n  }\n}\n"
+    },
+    {
+      "is_visible": true,
+      "name": "requirements.txt",
+      "placeholders": [],
+      "text": "https://github.com/hyperskill/hs-test-python/archive/release.tar.gz\n"
+    },
+    {
+      "is_visible": true,
+      "name": "package-lock.json",
+      "placeholders": [],
+      "text": "{\n  \"name\": \"Hyperskill Python Course5\",\n  \"lockfileVersion\": 2,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"devDependencies\": {\n        \"sync-input\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\"\n      }\n    },\n    \"node_modules/sync-input\": {\n      \"version\": \"1.0.0\",\n      \"resolved\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  },\n  \"dependencies\": {\n    \"sync-input\": {\n      \"version\": \"https://github.com/hyperskill/sync-input/archive/release.tar.gz\",\n      \"integrity\": \"sha512-xwvUQthWMf3XhXXMQX+LU+GqAYL8o36fBhj3M+VTynxFf8LQs1xEU4lME337g0Bwrh10TxLCvvCNLDmVXa8POg==\",\n      \"dev\": true\n    }\n  }\n}\n"
+    }
+  ]
+}

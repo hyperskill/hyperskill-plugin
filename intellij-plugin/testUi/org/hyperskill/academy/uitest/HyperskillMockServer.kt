@@ -1,0 +1,256 @@
+package org.hyperskill.academy.uitest
+
+import com.sun.net.httpserver.HttpExchange
+import com.sun.net.httpserver.HttpServer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.URLDecoder
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * A local stand-in for the Hyperskill API, for the IDE under test.
+ *
+ * It serves the projects recorded by `scripts/ui-tests/record_hyperskill_fixtures.py` and keeps the attempts and
+ * submissions the IDE posts in memory, the way the server does:
+ * - a submission of a locally checked stage carries the score the IDE has determined, and is accepted with it;
+ * - a submission of a remotely checked stage is `evaluation` first, and [remoteCheck] decides it when the IDE asks again.
+ *
+ * Every request is logged in [requests]. Requests it doesn't know get 404 and are also listed in [unhandledRequests],
+ * so a test can tell an endpoint missing here from a bug in the plugin.
+ */
+class HyperskillMockServer(projectIds: List<Int>) : AutoCloseable {
+  private val server: HttpServer = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+  private val fixtures: Map<Int, ProjectFixture> = projectIds.associateWith { ProjectFixture.load(it) }
+  private val steps: Map<Int, JsonObject> = fixtures.values.flatMap { it.steps }.associateBy { it.int("id") }
+
+  private val ids = AtomicInteger(1000)
+  private val attemptSteps = ConcurrentHashMap<Int, Int>()
+  private val submissions = ConcurrentHashMap<Int, JsonObject>()
+
+  val requests: MutableList<String> = CopyOnWriteArrayList()
+  val unhandledRequests: MutableList<String> = CopyOnWriteArrayList()
+
+  /** Decides a remotely checked submission from its step and files (name to text). `true` is a correct solution */
+  @Volatile
+  var remoteCheck: (step: Int, files: Map<String, String>) -> Boolean = { _, _ -> true }
+
+  val url: String get() = "http://127.0.0.1:${server.address.port}"
+
+  init {
+    server.createContext("/") { exchange ->
+      try {
+        handle(exchange)
+      }
+      catch (e: Throwable) {
+        unhandledRequests += "${exchange.requestMethod} ${exchange.requestURI}: $e"
+        respond(exchange, 500, buildJsonObject { put("detail", e.toString()) })
+      }
+      finally {
+        exchange.close()
+      }
+    }
+    server.start()
+  }
+
+  /** Submissions the IDE has posted for [step], newest first */
+  fun submissionsOf(step: Int): List<JsonObject> =
+    submissions.values.filter { it.int("step") == step }.sortedByDescending { it.int("id") }
+
+  private fun handle(exchange: HttpExchange) {
+    val method = exchange.requestMethod
+    val path = exchange.requestURI.rawPath.trimEnd('/')
+    val query = parseQuery(exchange.requestURI.rawQuery)
+    val body = exchange.requestBody.readBytes().decodeToString()
+    requests += "$method ${exchange.requestURI}"
+
+    val segments = path.removePrefix("/api/").split('/')
+    val response: JsonElement? = when {
+      method == "GET" && path == "/api/profiles/current" -> list("profiles", profile())
+      method == "GET" && segments.size == 2 && segments[0] == "users" -> list("users", profile())
+      method == "GET" && segments.size == 2 && segments[0] == "projects" -> fixtures[segments[1].toInt()]?.project
+      method == "GET" && segments.size == 4 && segments[0] == "projects" && segments[2] == "additional-files" ->
+        fixtures[segments[1].toInt()]?.additionalFiles
+      method == "GET" && path == "/api/stages" -> fixtures[query.getValue("project").toInt()]?.stages
+      method == "GET" && path == "/api/steps" && "ids" in query -> {
+        val requested = query.getValue("ids").split(',').map { it.trim().toInt() }
+        list("steps", *requested.mapNotNull { steps[it] }.toTypedArray())
+      }
+      method == "GET" && path == "/api/topics" -> list("topics")
+      method == "GET" && path == "/api/submissions" -> {
+        val requested = query["step"].orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
+        list("submissions", *requested.flatMap { submissionsOf(it) }.toTypedArray())
+      }
+      method == "GET" && segments.size == 2 && segments[0] == "submissions" -> {
+        val submission = submissions[segments[1].toInt()] ?: return respond(exchange, 404, list("submissions"))
+        list("submissions", decide(submission))
+      }
+      method == "GET" && path == "/api/attempts" -> list("attempts")
+      method == "POST" && path == "/api/attempts" -> list("attempts", newAttempt(Json.parseToJsonElement(body).jsonObject))
+      method == "POST" && path == "/api/submissions" -> list("submissions", newSubmission(Json.parseToJsonElement(body).jsonObject))
+      method == "POST" && (path == "/api/frontend-events" || path == "/api/time-spent-events") -> JsonObject(emptyMap())
+      else -> null
+    }
+    if (response == null) {
+      unhandledRequests += "$method ${exchange.requestURI}"
+      respond(exchange, 404, buildJsonObject { put("detail", "Not found") })
+      return
+    }
+    respond(exchange, if (method == "POST") 201 else 200, response)
+  }
+
+  private fun profile(): JsonObject = buildJsonObject {
+    put("id", USER_ID)
+    put("email", "")
+    put("fullname", USER_NAME)
+    put("is_guest", false)
+    put("project", fixtures.keys.first())
+  }
+
+  private fun newAttempt(request: JsonObject): JsonObject {
+    val id = ids.incrementAndGet()
+    val step = request.int("step")
+    attemptSteps[id] = step
+    return buildJsonObject {
+      put("id", id)
+      put("step", step)
+      put("dataset", "")
+      put("status", "active")
+      put("time", Instant.now().toString())
+      put("user", USER_ID.toString())
+    }
+  }
+
+  private fun newSubmission(request: JsonObject): JsonObject {
+    val id = ids.incrementAndGet()
+    val attempt = request.int("attempt")
+    val step = attemptSteps[attempt] ?: error("Submission for unknown attempt $attempt")
+    val reply = request["reply"]?.jsonObject ?: JsonObject(emptyMap())
+    val score = reply["score"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
+    val status = when {
+      isRemotelyChecked(step) -> EVALUATION
+      score == null -> error("Submission of a locally checked step $step without a score")
+      score.toDouble() >= 1.0 -> CORRECT
+      else -> WRONG
+    }
+    val submission = buildJsonObject {
+      put("id", id)
+      put("attempt", attempt)
+      put("step", step)
+      put("status", status)
+      put("hint", "")
+      put("feedback", "")
+      put("time", Instant.now().toString())
+      put("reply", reply)
+    }
+    submissions[id] = submission
+    return submission
+  }
+
+  /** A remotely checked submission gets its verdict when the IDE asks for it the first time */
+  private fun decide(submission: JsonObject): JsonObject {
+    if (submission.string("status") != EVALUATION) return submission
+    val files = submission["reply"]?.jsonObject?.get("solution")?.jsonArray.orEmpty()
+      .associate { it.jsonObject.string("name") to it.jsonObject.string("text") }
+    val correct = remoteCheck(submission.int("step"), files)
+    val decided = JsonObject(submission + mapOf(
+      "status" to JsonPrimitive(if (correct) CORRECT else WRONG),
+      "hint" to JsonPrimitive(if (correct) "" else "Wrong answer in test #1"),
+    ))
+    submissions[submission.int("id")] = decided
+    return decided
+  }
+
+  private fun isRemotelyChecked(step: Int): Boolean =
+    steps[step]?.get("is_remote_tested")?.jsonPrimitive?.content == "true"
+
+  override fun close() {
+    server.stop(0)
+  }
+
+  /** What one project's recording holds, see `scripts/ui-tests/record_hyperskill_fixtures.py` */
+  class ProjectFixture(
+    val project: JsonObject,
+    val stages: JsonObject,
+    val steps: List<JsonObject>,
+    val additionalFiles: JsonObject,
+  ) {
+    /** Step ids of the stages, in stage order */
+    val stageSteps: List<Int> get() = stages["stages"]!!.jsonArray.map { it.jsonObject.int("step") }
+    val stageIds: List<Int> get() = stages["stages"]!!.jsonArray.map { it.jsonObject.int("id") }
+
+    companion object {
+      fun load(projectId: Int): ProjectFixture {
+        fun read(name: String): JsonObject {
+          val resource = "/hyperskill/project-$projectId/$name"
+          val text = ProjectFixture::class.java.getResource(resource)?.readText()
+                     ?: error("No recording $resource: run scripts/ui-tests/record_hyperskill_fixtures.py $projectId")
+          return Json.parseToJsonElement(text).jsonObject
+        }
+        return ProjectFixture(
+          project = read("project.json"),
+          stages = read("stages.json"),
+          steps = read("steps.json")["steps"]!!.jsonArray.map { it.jsonObject },
+          additionalFiles = read("additional_files.json"),
+        )
+      }
+    }
+  }
+
+  companion object {
+    const val USER_ID: Int = 1
+    const val USER_NAME: String = "UI Test"
+
+    private const val EVALUATION = "evaluation"
+    private const val CORRECT = "correct"
+    private const val WRONG = "wrong"
+
+    private fun list(key: String, vararg items: JsonObject): JsonObject = buildJsonObject {
+      put("meta", buildJsonObject {
+        put("page", 1)
+        put("has_next", false)
+        put("has_previous", false)
+      })
+      put(key, buildJsonArray { items.forEach { add(it) } })
+    }
+
+    private fun respond(exchange: HttpExchange, code: Int, body: JsonElement) {
+      val bytes = body.toString().encodeToByteArray()
+      exchange.responseHeaders.add("Content-Type", "application/json; charset=utf-8")
+      exchange.sendResponseHeaders(code, bytes.size.toLong())
+      exchange.responseBody.use { it.write(bytes) }
+    }
+
+    private fun parseQuery(rawQuery: String?): Map<String, String> =
+      rawQuery.orEmpty().split('&').filter { it.isNotEmpty() }.associate {
+        val name = it.substringBefore('=')
+        val value = it.substringAfter('=', "")
+        URLDecoder.decode(name, Charsets.UTF_8) to URLDecoder.decode(value, Charsets.UTF_8)
+      }
+
+    private fun JsonObject.int(key: String): Int = getValue(key).jsonPrimitive.int
+    private fun JsonObject.string(key: String): String = get(key)?.takeIf { it !is JsonNull }?.jsonPrimitive?.content.orEmpty()
+
+    @Suppress("unused")
+    private fun JsonObject.intOrNull(key: String): Int? = get(key)?.takeIf { it !is JsonNull }?.jsonPrimitive?.intOrNull
+
+    @Suppress("unused")
+    private val emptyArray = JsonArray(emptyList())
+  }
+}
