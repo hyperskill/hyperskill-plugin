@@ -143,10 +143,6 @@ class SubmissionsManager(private val project: Project) : EduTestAware {
     return SubmissionsProvider.getSubmissionsProviderForCourse(this)
   }
 
-  fun getLastSubmission(): Submission? {
-    return submissions.values.flatten().sortedByDescending { it.time }.firstOrNull()
-  }
-
   @TestOnly
   override fun cleanUpState() {
     submissions.clear()
@@ -165,8 +161,4 @@ class SubmissionsManager(private val project: Project) : EduTestAware {
 
 fun interface SubmissionsListener {
   fun submissionsChanged()
-}
-
-fun interface SharedSolutionsListener {
-  fun sharedSolutionsUnchanged()
 }

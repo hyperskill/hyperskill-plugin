@@ -28,9 +28,7 @@ object OAuthUtils {
   private val LOG: Logger = logger<OAuthUtils>()
 
   private const val SERVICE_DISPLAY_NAME_PREFIX = "EduTools"
-  private const val OAUTH_OK_PAGE = "/oauthResponsePages/okPage.html"
   private const val OAUTH_ERROR_PAGE = "/oauthResponsePages/errorPage.html"
-  private const val IDE_NAME = "%IDE_NAME"
   private const val PLATFORM_NAME = "%PLATFORM_NAME"
   private const val ERROR_MESSAGE = "%ERROR_MESSAGE"
 

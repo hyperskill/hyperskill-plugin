@@ -9,11 +9,6 @@ import com.intellij.openapi.extensions.ExtensionPointName
 interface RemoteEnvHelper {
   fun isRemoteServer(): Boolean
 
-  /**
-   * This token identifies the user logged into JBA and is used for authorization in the Submission service
-   */
-  fun getUserUidToken(): String?
-
   companion object {
     val EP_NAME: ExtensionPointName<RemoteEnvHelper> = ExtensionPointName.create("HyperskillEducational.remoteEnvHelper")
 

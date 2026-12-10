@@ -89,6 +89,4 @@ object EduFormatNames {
   const val TROUBLESHOOTING_GUIDE_URL = "https://support.hyperskill.org/hc/en-us/sections/20682551792404-IDE-Troubleshooting"
   const val NO_TESTS_URL = "https://support.hyperskill.org/hc/en-us/articles/28831366886932-Error-No-test-have-run-in-PyCharm"
   const val FAILED_TO_CHECK_URL = TROUBLESHOOTING_GUIDE_URL
-
-  val LOGIN_NEEDED_MESSAGE = message("check.error.login.needed")
 }

@@ -1,8 +1,6 @@
 package org.hyperskill.academy.learning
 
 import com.intellij.facet.ui.FacetDependentToolWindow
-import com.intellij.openapi.actionSystem.AnActionEvent
-import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.application.*
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.editor.Document
@@ -205,15 +203,6 @@ fun Project.guessCourseDir(): VirtualFile? {
 val Project.selectedVirtualFile: VirtualFile? get() = FileEditorManager.getInstance(this)?.selectedFiles?.firstOrNull()
 
 val Project.selectedTaskFile: TaskFile? get() = selectedVirtualFile?.getTaskFile(this)
-
-val AnActionEvent.eduState: EduState?
-  get() {
-    val project = getData(CommonDataKeys.PROJECT) ?: return null
-    val editor = getData(CommonDataKeys.HOST_EDITOR) ?: return null
-    val virtualFile = getData(CommonDataKeys.VIRTUAL_FILE) ?: return null
-    val taskFile = virtualFile.getTaskFile(project) ?: return null
-    return EduState(project, virtualFile, editor, taskFile)
-  }
 
 val Project.eduState: EduState?
   get() {

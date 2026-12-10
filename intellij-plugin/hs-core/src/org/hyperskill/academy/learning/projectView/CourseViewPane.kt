@@ -118,11 +118,6 @@ class CourseViewPane(project: Project) : AbstractProjectViewPaneWithAsyncSupport
     }
   }
 
-  private fun createHeaderRightToolbar(): ActionToolbar {
-    val group = ActionManager.getInstance().getAction("HyperskillEducational.CourseView.Header.Right") as ActionGroup
-    return ActionManager.getInstance().createActionToolbar(ActionPlaces.PROJECT_VIEW_TOOLBAR, group, true)
-  }
-
   private fun updateCourseProgress() {
     val course = StudyTaskManager.getInstance(myProject).course
     if (course == null) {

@@ -61,15 +61,6 @@ class CoursesSearchComponent(
     programmingLanguagesFilterDropdown.resetSelection()
   }
 
-  fun hideFilters() {
-    humanLanguagesFilterDropdown.isVisible = false
-    programmingLanguagesFilterDropdown.isVisible = false
-  }
-
-  fun selectAllHumanLanguageItems() {
-    humanLanguagesFilterDropdown.selectedItems = humanLanguagesFilterDropdown.allItems
-  }
-
   private fun humanLanguages(courses: List<Course>): Set<String> = courses.map { it.humanLanguage }.toSet()
 
   private fun programmingLanguages(courses: List<Course>): Set<String> = courses.map { it.supportedTechnologies }.flatten().toSet()

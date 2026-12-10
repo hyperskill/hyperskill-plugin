@@ -19,7 +19,3 @@ fun getDefaultLearningObjectsStorageType(): LearningObjectStorageType {
 
   return typeFromRegistry ?: LearningObjectStorageType.YAML
 }
-
-fun setDefaultLearningObjectsStorageType(value: LearningObjectStorageType) {
-  Registry.get(REGISTRY_KEY).selectedOption = value.toString()
-}

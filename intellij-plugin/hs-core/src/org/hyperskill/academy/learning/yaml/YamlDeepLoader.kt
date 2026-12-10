@@ -18,7 +18,6 @@ import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL_PROJECTS_URL
 import org.hyperskill.academy.learning.courseFormat.ext.getDir
 import org.hyperskill.academy.learning.courseFormat.ext.getVirtualFile
-import org.hyperskill.academy.learning.courseFormat.ext.updateDescriptionTextAndFormat
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseGeneration.GeneratorUtils
 import org.hyperskill.academy.learning.framework.FrameworkLessonManager
@@ -259,14 +258,6 @@ object YamlDeepLoader {
     val itemRemoteInfo = YamlDeserializer.deserializeRemoteItem(remoteConfigFile.name, VfsUtil.loadText(remoteConfigFile))
     if (itemRemoteInfo.id > 0 || itemRemoteInfo is HyperskillCourse) {
       getRemoteChangeApplierForItem(itemRemoteInfo).applyChanges(this, itemRemoteInfo)
-    }
-  }
-
-  private fun Course.setDescriptionInfo(project: Project) {
-    visitLessons { lesson ->
-      lesson.visitTasks {
-        it.updateDescriptionTextAndFormat(project)
-      }
     }
   }
 
