@@ -100,7 +100,7 @@ fun Course.validateLanguage(projectLanguage: String = languageId): Result<Unit, 
     is CourseCompatibility.PluginsBlocked -> {
       val message = EduCoreBundle.message(
         "validation.plugins.blocked",
-        pluginCompatibility.plugins.joinToString { it.displayName ?: it.stringId },
+        pluginCompatibility.plugins.joinToString(),
         pluginCompatibility.disabledDependencies.joinToString()
       )
       return Err(ValidationErrorMessage(message))
@@ -172,14 +172,14 @@ private fun Course.pluginCompatibility(): CourseCompatibility? {
   // A plugin that is enabled but needs a turned-off one isn't loaded, and enabling or installing it changes nothing.
   // The course's own required plugins are left out: they are among those to install or enable
   val requiredPluginIds = requiredPlugins.mapTo(HashSet()) { it.stringId }
-  val blockedPlugins = notLoadedPlugins.mapNotNull { (info, pluginDescriptor) ->
+  val blockedPlugins = notLoadedPlugins.mapNotNull { (_, pluginDescriptor) ->
     if (pluginDescriptor == null || PluginManagerCore.isDisabled(pluginDescriptor.pluginId)) return@mapNotNull null
     val disabledDependencies = pluginDescriptor.disabledDependencies().filter { it.pluginId.idString !in requiredPluginIds }
-    if (disabledDependencies.isEmpty()) null else info to disabledDependencies
+    if (disabledDependencies.isEmpty()) null else pluginDescriptor to disabledDependencies
   }
   if (blockedPlugins.isNotEmpty()) {
     val disabledDependencies = blockedPlugins.flatMap { (_, dependencies) -> dependencies }.map { it.name }.distinct()
-    return CourseCompatibility.PluginsBlocked(blockedPlugins.map { it.first }, disabledDependencies)
+    return CourseCompatibility.PluginsBlocked(blockedPlugins.map { (plugin, _) -> plugin.name }, disabledDependencies)
   }
 
   return if (notLoadedPlugins.isNotEmpty()) CourseCompatibility.PluginsRequired(toInstallOrEnable.map { it.first }) else null
