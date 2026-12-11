@@ -19,6 +19,13 @@ import org.jetbrains.annotations.TestOnly
  */
 val YAML_VERSION_MAPPER_KEY = InjectableValueKey<Int>("yaml_version")
 
+/**
+ * The YAML version of a course written by a newer plugin, as it was before [YamlMigrator.migrateCourse] downgraded it.
+ * [YAML_VERSION_MAPPER_KEY] then holds the downgraded version, so this key is the only record that the course is newer.
+ * It is not set for a course the plugin supports.
+ */
+val NEWER_COURSE_YAML_VERSION_MAPPER_KEY = InjectableValueKey<Int>("newer_course_yaml_version")
+
 class YamlMigrator(private val mapper: ObjectMapper) {
 
   init {
@@ -51,6 +58,7 @@ class YamlMigrator(private val mapper: ObjectMapper) {
       // This is safe because Jackson is configured with FAIL_ON_UNKNOWN_PROPERTIES = false
       configTree.put(YAML_VERSION, currentYamlVersion)
       mapper.setEduValue(YAML_VERSION_MAPPER_KEY, currentYamlVersion)
+      mapper.setEduValue(NEWER_COURSE_YAML_VERSION_MAPPER_KEY, yamlVersion)
 
       // No migration steps needed - just use the current version
       return configTree

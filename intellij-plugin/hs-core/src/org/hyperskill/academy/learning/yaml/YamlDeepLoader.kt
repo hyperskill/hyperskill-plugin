@@ -23,6 +23,7 @@ import org.hyperskill.academy.learning.courseGeneration.GeneratorUtils
 import org.hyperskill.academy.learning.framework.FrameworkLessonManager
 import org.hyperskill.academy.learning.invokeLater
 import org.hyperskill.academy.learning.messages.EduCoreBundle
+import org.hyperskill.academy.learning.notification.EduNotificationManager
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector
 import org.hyperskill.academy.learning.yaml.YamlConfigSettings.configFileName
 import org.hyperskill.academy.learning.yaml.YamlFormatSynchronizer.mapper
@@ -31,6 +32,7 @@ import org.hyperskill.academy.learning.yaml.errorHandling.RemoteYamlLoadingExcep
 import org.hyperskill.academy.learning.yaml.errorHandling.loadingError
 import org.hyperskill.academy.learning.yaml.format.getRemoteChangeApplierForItem
 import org.hyperskill.academy.learning.yaml.migrate.ADDITIONAL_FILES_COLLECTOR_MAPPER_KEY
+import org.hyperskill.academy.learning.yaml.migrate.NEWER_COURSE_YAML_VERSION_MAPPER_KEY
 import org.hyperskill.academy.learning.yaml.migrate.YAML_VERSION_MAPPER_KEY
 import org.hyperskill.academy.learning.yaml.migrate.YamlMigrator
 import org.jetbrains.annotations.NonNls
@@ -64,10 +66,11 @@ object YamlDeepLoader {
     val migrator = YamlMigrator(initialMapper)
     val needMigration = migrator.needMigration()
 
-    // Check if course YAML version is newer than supported and show notification
-    val courseYamlVersion = initialMapper.getEduValue(YAML_VERSION_MAPPER_KEY)
-    if (courseYamlVersion != null && courseYamlVersion > YamlMapper.CURRENT_YAML_VERSION) {
-      showYamlVersionCompatibilityNotification(project, courseYamlVersion, YamlMapper.CURRENT_YAML_VERSION)
+    // A course written by a newer plugin has already been downgraded to the supported version by `YamlMigrator.migrateCourse`,
+    // so its original version is read from a separate key, not from `YAML_VERSION_MAPPER_KEY`
+    val newerCourseYamlVersion = initialMapper.getEduValue(NEWER_COURSE_YAML_VERSION_MAPPER_KEY)
+    if (newerCourseYamlVersion != null) {
+      showYamlVersionCompatibilityNotification(project, newerCourseYamlVersion, YamlMapper.CURRENT_YAML_VERSION)
     }
 
     // this mapper already respects course mode, it will be used to deserialize all other course items
@@ -264,11 +267,7 @@ object YamlDeepLoader {
   private fun showYamlVersionCompatibilityNotification(project: Project, courseYamlVersion: Int, currentYamlVersion: Int) {
     val title = EduCoreBundle.message("yaml.version.compatibility.title")
     val message = EduCoreBundle.message("yaml.version.compatibility.message", courseYamlVersion, currentYamlVersion)
-
-    com.intellij.notification.NotificationGroupManager.getInstance()
-      .getNotificationGroup("Hyperskill.Academy")
-      .createNotification(title, message, com.intellij.notification.NotificationType.WARNING)
-      .notify(project)
+    EduNotificationManager.showWarningNotification(project, title, message)
   }
 
   /**

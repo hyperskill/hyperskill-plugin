@@ -7,9 +7,8 @@
             "actions" : {
               "applyCode.svg" : "icons/org/hyperskill/academy/learning/applyCode.svg",
               "commentTask.svg" : "icons/org/hyperskill/academy/learning/commentTask.svg",
-              "loggedInUser.svg" : "icons/org/hyperskill/academy/learning/loggedInUser.svg",
               "resetTask.svg" : "icons/org/hyperskill/academy/learning/resetTask.svg",
-              "syncChanges.svg" : "icons/org/hyperskill/academy/syncFiles.svg"
+              "syncChanges.svg" : "icons/org/hyperskill/academy/actions/syncFiles.svg"
             },
             "checkPanel" : {
               "checkDetails.svg" : "icons/org/hyperskill/academy/learning/checkDetailsToolWindow.svg",
