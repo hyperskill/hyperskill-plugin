@@ -32,7 +32,6 @@
     <configurator implementationClass="org.hyperskill.academy.csharp.hyperskill.CSharpHyperskillConfigurator" language="C#"
                   courseType="Hyperskill" os="windows"/>
     <courseViewPaneCustomization implementation="org.hyperskill.academy.csharp.CSharpCourseViewPaneCustomization"/>
-    <studyItemRefactoringHandler implementation="org.hyperskill.academy.csharp.refactoring.CSharpStudyItemRefactoringHandler"/>
     <hyperskillCourseCreator implementation="org.hyperskill.academy.csharp.hyperskill.UnityHyperskillCourseCreator"/>
   </extensions>
 
