@@ -28,7 +28,6 @@ object CourseViewUtils {
     project: Project,
     childNode: AbstractTreeNode<*>,
     task: Task?,
-    fileNodeFactory: (AbstractTreeNode<*>, PsiFile) -> AbstractTreeNode<*>,
     directoryNodeFactory: (PsiDirectory) -> AbstractTreeNode<*>,
   ): AbstractTreeNode<*>? {
     val value = childNode.value
@@ -45,7 +44,7 @@ object CourseViewUtils {
         val path = virtualFile.pathRelativeToTask(project)
         val visibleFile = task?.getTaskFile(path)
         val isTestFile = task?.let { isTestFile(it, path) } ?: false
-        if (visibleFile?.isVisible == true && !isTestFile) fileNodeFactory(childNode, psiFile) else null
+        if (visibleFile?.isVisible == true && !isTestFile) childNode else null
       }
 
       else -> null
