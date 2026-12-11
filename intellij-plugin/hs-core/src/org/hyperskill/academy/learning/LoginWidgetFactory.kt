@@ -7,7 +7,6 @@ import com.intellij.openapi.wm.StatusBar
 import com.intellij.openapi.wm.StatusBarWidget
 import com.intellij.openapi.wm.StatusBarWidgetFactory
 import com.intellij.openapi.wm.impl.status.widget.StatusBarWidgetsManager
-import org.hyperskill.academy.coursecreator.CCUtils.isLocalCourse
 import org.hyperskill.academy.learning.EduUtilsKt.isEduProject
 import org.hyperskill.academy.learning.courseFormat.Course
 
@@ -32,7 +31,7 @@ abstract class LoginWidgetFactory : StatusBarWidgetFactory {
       return false
     }
 
-    return !project.isLocalCourse && isWidgetAvailable(course)
+    return isWidgetAvailable(course)
   }
 
   override fun disposeWidget(widget: StatusBarWidget) = Disposer.dispose(widget)
