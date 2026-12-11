@@ -27,7 +27,6 @@ include(
   "intellij-plugin:hs-Cpp:CLion-Classic", // specific support for CLion classic
   "intellij-plugin:hs-Cpp:CLion-Nova",    // specific support for CLion Nova
   "intellij-plugin:hs-Go",
-  "intellij-plugin:hs-Php",
   "intellij-plugin:hs-Shell",
   "intellij-plugin:hs-CSharp",
   "intellij-plugin:hs-sql",

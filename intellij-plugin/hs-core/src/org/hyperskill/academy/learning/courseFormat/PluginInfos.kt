@@ -24,8 +24,6 @@ object PluginInfos {
 
   val GO: PluginInfo = PluginInfo("org.jetbrains.plugins.go", "Go")
 
-  val PHP: PluginInfo = PluginInfo("com.jetbrains.php", "PHP")
-
   val SQL: PluginInfo = PluginInfo("com.intellij.database", "Database Tools and SQL")
 
   val SHELL: PluginInfo = PluginInfo("com.jetbrains.sh", "Shell Script")

@@ -483,13 +483,6 @@ class TaskBuilder(val lesson: Lesson, val task: Task) {
     buildTaskFile: TaskFileBuilder.() -> Unit = {}
   ) = taskFile(name, InMemoryTextualContents(text), visible, buildTaskFile = buildTaskFile)
 
-  fun phpTaskFile(
-    name: String,
-    @Language("PHP") text: String = "",
-    visible: Boolean? = null,
-    buildTaskFile: TaskFileBuilder.() -> Unit = {}
-  ) = taskFile(name, InMemoryTextualContents(text), visible, buildTaskFile = buildTaskFile)
-
   fun dir(dirName: String, buildTask: TaskBuilder.() -> Unit) {
     val tmpTask = EduTask()
     val innerBuilder = TaskBuilder(lesson, tmpTask)

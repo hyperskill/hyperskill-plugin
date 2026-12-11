@@ -351,8 +351,6 @@
                            implementationClass="org.hyperskill.academy.learning.compatibility.JsCourseCompatibilityProvider"/>
     <compatibilityProvider language="go"
                            implementationClass="org.hyperskill.academy.learning.compatibility.GoCourseCompatibilityProvider"/>
-    <compatibilityProvider language="PHP"
-                           implementationClass="org.hyperskill.academy.learning.compatibility.PhpCourseCompatibilityProvider"/>
     <compatibilityProvider language="SQL"
                            implementationClass="org.hyperskill.academy.learning.compatibility.SqlGradleCourseCompatibilityProvider"/>
     <compatibilityProvider language="Shell Script"
