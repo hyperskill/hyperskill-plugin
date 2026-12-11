@@ -89,7 +89,6 @@ public final class EducationalCoreIcons {
     public static final Icon Kotlin = load("/icons/org/hyperskill/academy/learning/KotlinLogo.svg");
     public static final Icon Php = load("/icons/org/hyperskill/academy/learning/PhpLogo.svg");
     public static final Icon Python = load("/icons/org/hyperskill/academy/learning/PythonLogo.svg");
-    public static final Icon Rust = load("/icons/org/hyperskill/academy/learning/RustLogo.svg");
     public static final Icon Scala = load("/icons/org/hyperskill/academy/learning/ScalaLogo.svg");
     public static final Icon Shell = load("/icons/org/hyperskill/academy/learning/ShellLogo.svg");
   }

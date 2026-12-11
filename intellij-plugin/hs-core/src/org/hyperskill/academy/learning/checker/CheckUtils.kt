@@ -208,8 +208,7 @@ object CheckUtils {
 
     @Suppress("UnstableApiUsage")
     env.callback = ProgramRunner.Callback { descriptor ->
-      // Descriptor can be null in some cases.
-      // For example, IntelliJ Rust's test runner provides null here if compilation fails
+      // Descriptor can be null in some cases, for example, when a test runner fails to compile the code
       if (descriptor == null) {
         context.latch.countDown()
         return@Callback

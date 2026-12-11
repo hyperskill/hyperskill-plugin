@@ -30,7 +30,7 @@ from pathlib import Path, PurePosixPath
 PLUGIN_NAME = "Hyperskill Academy"
 PLUGIN_PACKAGE = "org.hyperskill.academy"
 # Other plugins whose version matters when reading a failure.
-RELATED_PLUGINS = ("JetBrains Academy", "Python", "Python Community Edition", "Go", "Rust", "PHP", "Scala",
+RELATED_PLUGINS = ("JetBrains Academy", "Python", "Python Community Edition", "Go", "PHP", "Scala",
                    "Kotlin", "Java", "Gradle", "JavaScript and TypeScript", "C/C++", "Database Tools and SQL")
 
 LINE = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3}) \[\s*(\d+)\]\s+(\w+) - (\S+) - ?(.*)$")
