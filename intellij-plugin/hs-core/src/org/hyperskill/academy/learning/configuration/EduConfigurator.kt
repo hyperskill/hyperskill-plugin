@@ -94,12 +94,6 @@ private val ROOT_COURSE_ATTRIBUTES_EVALUATOR = AttributesEvaluator {
 /**
  * The main interface provides courses support for some language and course type.
  *
- * IdeDefaultCourseTypes.kt provides default CourseTypeData. When creating new course, default course type will be suggested first,
- * or, if default course type is not specified, course types will be shown in alphabetic order.
- *
- * @see org.hyperskill.academy.coursecreator.ui.CCNewCoursePanel
- * @see org.hyperskill.academy.coursecreator.IdeDefaultCourseTypes
- *
  * To get configurator instance for some language use {@link EduConfiguratorManager}
  * and {@link EduConfiguratorManager} supports the corresponding filtering.
  *
@@ -203,13 +197,9 @@ interface EduConfigurator<Settings : EduProjectSettings> {
    * @return 16x16 icon
    *
    * @see org.hyperskill.academy.learning.newproject.ui.CoursesPanel
-   * @see org.hyperskill.academy.coursecreator.ui.CCNewCoursePanel
    */
   val logo: Icon
     get() = EmptyIcon.ICON_16
-
-  val defaultPlaceholderText: String
-    get() = CCUtils.DEFAULT_PLACEHOLDER_TEXT
 
   fun getCodeTaskFile(project: Project, task: Task): TaskFile? = task.getCodeTaskFile(project)
 

@@ -41,9 +41,6 @@ class GoConfigurator : EduConfigurator<GoProjectSettings> {
       override fun getEduTaskChecker(task: EduTask, project: Project): TaskChecker<EduTask> = GoEduTaskChecker(project, envChecker, task)
     }
 
-  override val defaultPlaceholderText: String
-    get() = "/* TODO */"
-
   companion object {
     const val TEST_GO = "task_test.go"
     const val TASK_GO = "task.go"

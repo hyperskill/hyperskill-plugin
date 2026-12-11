@@ -26,9 +26,6 @@ class KtConfigurator : GradleConfiguratorBase() {
   override val logo: Icon
     get() = EducationalCoreIcons.Language.Kotlin
 
-  override val defaultPlaceholderText: String
-    get() = "TODO()"
-
   companion object {
     const val TESTS_KT = "Tests.kt"
     const val TASK_KT = "Task.kt"
