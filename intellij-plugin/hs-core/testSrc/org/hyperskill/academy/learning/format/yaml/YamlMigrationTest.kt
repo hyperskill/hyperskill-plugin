@@ -2,13 +2,21 @@ package org.hyperskill.academy.learning.format.yaml
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.node.ObjectNode
+import com.intellij.notification.Notification
+import com.intellij.notification.NotificationType
+import com.intellij.notification.Notifications
+import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.diagnostic.logger
+import com.intellij.openapi.vfs.VfsUtil
 import org.hyperskill.academy.learning.EduTestCase
 import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.ext.allTasks
 import org.hyperskill.academy.learning.courseFormat.ext.getDir
+import org.hyperskill.academy.learning.messages.EduCoreBundle
+import org.hyperskill.academy.learning.notification.EduNotificationManager
 import org.hyperskill.academy.learning.yaml.InjectableValueKey
+import org.hyperskill.academy.learning.yaml.YamlConfigSettings
 import org.hyperskill.academy.learning.yaml.YamlDeepLoader.loadCourse
 import org.hyperskill.academy.learning.yaml.YamlMapper.CURRENT_YAML_VERSION
 import org.hyperskill.academy.learning.yaml.format.YamlMixinNames
@@ -221,6 +229,62 @@ class YamlMigrationTest : EduTestCase() {
 
       LOG.info("Future version test passed: successfully handled yaml_version=$futureVersion")
     }
+  }
+
+  @Test
+  fun `course with a newer yaml version loads and shows a compatibility warning`() {
+    courseWithFiles(createYamlConfigs = true) {
+      lesson("Test Lesson") {
+        eduTask("Test Task")
+      }
+    }
+    val newerVersion = CURRENT_YAML_VERSION + 1
+    setCourseYamlVersion(newerVersion)
+
+    val notifications = collectNotifications()
+    val loadedCourse = loadCourse(project) ?: kotlin.test.fail("failed to load course")
+
+    assertEquals("Test Lesson", loadedCourse.items.single().name)
+    val notification = notifications.singleOrNull() ?: kotlin.test.fail("Expected one notification, got: $notifications")
+    assertEquals(EduNotificationManager.JETBRAINS_ACADEMY_GROUP_ID, notification.groupId)
+    assertEquals(NotificationType.WARNING, notification.type)
+    assertEquals(EduCoreBundle.message("yaml.version.compatibility.title"), notification.title)
+    assertEquals(EduCoreBundle.message("yaml.version.compatibility.message", newerVersion, CURRENT_YAML_VERSION), notification.content)
+  }
+
+  @Test
+  fun `course with the current yaml version shows no compatibility warning`() {
+    courseWithFiles(createYamlConfigs = true) {
+      lesson {
+        eduTask()
+      }
+    }
+    setCourseYamlVersion(CURRENT_YAML_VERSION)
+
+    val notifications = collectNotifications()
+    loadCourse(project) ?: kotlin.test.fail("failed to load course")
+
+    assertEmpty(notifications)
+  }
+
+  private fun setCourseYamlVersion(version: Int) {
+    val courseConfig = project.courseDir.findChild(YamlConfigSettings.COURSE_CONFIG) ?: kotlin.test.fail("Failed to find course config")
+    val configText = VfsUtil.loadText(courseConfig)
+    val versionLine = Regex("^${YamlMixinNames.YAML_VERSION}: \\d+$", RegexOption.MULTILINE)
+    assertTrue("No `${YamlMixinNames.YAML_VERSION}` in the course config:\n$configText", versionLine.containsMatchIn(configText))
+    runWriteAction {
+      VfsUtil.saveText(courseConfig, configText.replace(versionLine, "${YamlMixinNames.YAML_VERSION}: $version"))
+    }
+  }
+
+  private fun collectNotifications(): List<Notification> {
+    val notifications = mutableListOf<Notification>()
+    project.messageBus.connect(testRootDisposable).subscribe(Notifications.TOPIC, object : Notifications {
+      override fun notify(notification: Notification) {
+        notifications += notification
+      }
+    })
+    return notifications
   }
 
   private fun findTaskFiles(lesson: Lesson, taskFolder: String): List<String> {
