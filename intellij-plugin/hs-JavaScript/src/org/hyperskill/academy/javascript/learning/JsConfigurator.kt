@@ -57,6 +57,5 @@ open class JsConfigurator : EduConfigurator<JsNewProjectSettings> {
   companion object {
     const val MAIN_JS = "main.js"
     const val TASK_JS = "task.js"
-    const val TEST_JS = "test.js"
   }
 }

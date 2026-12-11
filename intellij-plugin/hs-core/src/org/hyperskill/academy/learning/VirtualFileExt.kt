@@ -34,7 +34,6 @@ import com.intellij.util.ui.UIUtil
 import org.apache.commons.codec.binary.Base64
 import org.hyperskill.academy.learning.BinaryContentsFromDisk
 import org.hyperskill.academy.learning.EduDocumentListener.Companion.runWithListener
-import org.hyperskill.academy.learning.configuration.excludeFromArchive
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.TASK
 import org.hyperskill.academy.learning.courseFormat.ext.configurator
@@ -102,10 +101,6 @@ fun VirtualFile.getSection(holder: CourseInfoHolder<out Course?>): Section? {
   return if (holder.courseDir.findFileByRelativePathOrSelf(course.customContentPath).isSameFileAs(parent)) course.getSection(name) else null
 }
 
-fun VirtualFile.isSectionDirectory(project: Project): Boolean {
-  return getSection(project) != null
-}
-
 fun VirtualFile.getLesson(project: Project): Lesson? {
   return getLesson(project.toCourseInfoHolder())
 }
@@ -120,10 +115,6 @@ fun VirtualFile.getLesson(holder: CourseInfoHolder<out Course?>): Lesson? {
     return section.getLesson(name)
   }
   return if (holder.courseDir.findFileByRelativePathOrSelf(course.customContentPath).isSameFileAs(parent)) course.getLesson(name) else null
-}
-
-fun VirtualFile.isLessonDirectory(project: Project): Boolean {
-  return getLesson(project) != null
 }
 
 fun VirtualFile.getContainingTask(project: Project): Task? {
@@ -177,28 +168,6 @@ fun VirtualFile.getStudyItem(project: Project): StudyItem? {
   if (section != null) return section
   val lesson = getLesson(project)
   return lesson ?: getTask(project)
-}
-
-/**
- * @return true, if file doesn't belong to task (in terms of course structure)
- * but can be added to it as task, test or additional file.
- * Otherwise, returns false
- */
-fun VirtualFile.canBeAddedToTask(project: Project): Boolean {
-  if (isDirectory) return false
-  val course = getContainingTask(project)?.course ?: return false
-  val configurator = course.configurator ?: return false
-  return if (configurator.excludeFromArchive(project, this)) false else !belongsToTask(project)
-}
-
-/**
- * @return true, if some task contains given `file` as task, test or additional file.
- * Otherwise, returns false
- */
-fun VirtualFile.belongsToTask(project: Project): Boolean {
-  val task = getContainingTask(project) ?: return false
-  val relativePath = pathRelativeToTask(project)
-  return task.getTaskFile(relativePath) != null
 }
 
 fun VirtualFile.pathRelativeToTask(project: Project): String {

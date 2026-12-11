@@ -54,13 +54,5 @@ val StudyItem.courseOrNull: Course?
     return null
   }
 
-fun StudyItem.visitTasks(action: (Task) -> Unit) {
-  when (this) {
-    is LessonContainer -> visitTasks(action)
-    is Lesson -> visitTasks(action)
-    is Task -> action(this)
-  }
-}
-
 fun StudyItem.getPathToChildren(customContentPath: String = ""): String =
   if (this is Course) customContentPath.ifBlank { course.customContentPath } else ""
