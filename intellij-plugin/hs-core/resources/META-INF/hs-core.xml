@@ -202,8 +202,6 @@
                         serviceImplementation="org.hyperskill.academy.learning.EduBrowser"
                         testServiceImplementation="org.hyperskill.academy.learning.MockEduBrowser"/>
 
-    <applicationService serviceImplementation="org.hyperskill.academy.coursecreator.settings.CCSettings"/>
-
     <applicationService serviceInterface="org.hyperskill.academy.learning.courseGeneration.ProjectOpener"
                         serviceImplementation="org.hyperskill.academy.learning.courseGeneration.ProjectOpenerImpl"
                         testServiceImplementation="org.hyperskill.academy.learning.MockProjectOpener"/>

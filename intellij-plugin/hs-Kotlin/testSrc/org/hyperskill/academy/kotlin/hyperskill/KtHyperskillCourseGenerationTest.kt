@@ -1,6 +1,5 @@
 package org.hyperskill.academy.kotlin.hyperskill
 
-import com.intellij.util.ThrowableRunnable
 import org.hyperskill.academy.jvm.gradle.GradleCourseBuilderBase.Companion.HYPERSKILL_SETTINGS_GRADLE_TEMPLATE_NAME
 import org.hyperskill.academy.jvm.gradle.GradleCourseBuilderBase.Companion.getKotlinTemplateVariables
 import org.hyperskill.academy.kotlin.hyperskill.KtHyperskillConfigurator.Companion.KOTLIN_HYPERSKILL_BUILD_GRADLE_TEMPLATE_NAME
@@ -14,11 +13,6 @@ import org.jetbrains.plugins.gradle.util.GradleConstants.SETTINGS_FILE_NAME
 import org.junit.Test
 
 class KtHyperskillCourseGenerationTest : EduTestCase() {
-  override fun runTestRunnable(context: ThrowableRunnable<Throwable>) {
-    withDefaultHtmlTaskDescription {
-      super.runTestRunnable(context)
-    }
-  }
 
   @Test
   fun `test build gradle file`() {
