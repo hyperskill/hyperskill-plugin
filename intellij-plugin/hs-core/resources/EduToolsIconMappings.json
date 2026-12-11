@@ -7,8 +7,6 @@
             "actions" : {
               "applyCode.svg" : "icons/org/hyperskill/academy/learning/applyCode.svg",
               "commentTask.svg" : "icons/org/hyperskill/academy/learning/commentTask.svg",
-              "eduCourse.svg" : "icons/org/hyperskill/academy/eduCourseAction.svg",
-              "rateCourse.svg" : "icons/org/hyperskill/academy/learning/rateCourse.svg",
               "resetTask.svg" : "icons/org/hyperskill/academy/learning/resetTask.svg",
               "syncChanges.svg" : "icons/org/hyperskill/academy/actions/syncFiles.svg"
             },
@@ -32,8 +30,7 @@
                 "icons/org/hyperskill/academy/eduTaskTheoryDefault.svg",
                 "icons/org/hyperskill/academy/eduNavigationMapTheoryTask.svg"
               ],
-              "eduTaskTheoryDone.svg" : "icons/org/hyperskill/academy/eduTaskTheoryDone.svg",
-              "usersNumber.svg" : "icons/org/hyperskill/academy/usersNumber.svg"
+              "eduTaskTheoryDone.svg" : "icons/org/hyperskill/academy/eduTaskTheoryDone.svg"
             },
             "language" : {
               "logoAndroid.svg" : "icons/org/hyperskill/academy/learning/AndroidLogo.svg",
@@ -53,7 +50,6 @@
               "hyperskill.svg" : "icons/org/hyperskill/academy/learning/JB_academy.svg"
             },
             "taskToolWindow" : {
-              "clock.svg" : "icons/org/hyperskill/academy/learning/clock.svg",
               "courseToolWindow.svg" : "icons/org/hyperskill/academy/eduCourseTask.svg",
               "moveDown.svg" : "icons/org/hyperskill/academy/learning/moveDown.svg",
               "moveUp.svg" : "icons/org/hyperskill/academy/learning/moveUp.svg"

@@ -84,22 +84,6 @@ class FrameworkStorage(private val storagePath: Path) : Disposable {
   }
 
   /**
-   * Get the snapshot that HEAD points to.
-   * Returns null if HEAD is not set.
-   */
-  @Throws(IOException::class)
-  fun getHeadSnapshot(): Map<String, FileEntry>? {
-    return if (hasFileBasedStorage()) getFileBasedStorage().getHeadSnapshot() else null
-  }
-
-  /**
-   * Get all ref names in the storage.
-   */
-  fun getAllRefNames(): List<String> {
-    return if (hasFileBasedStorage()) getFileBasedStorage().getAllRefNames() else emptyList()
-  }
-
-  /**
    * Get information about all refs in the storage.
    */
   fun getAllRefs(): List<FileBasedFrameworkStorage.RefInfo> {
@@ -311,21 +295,6 @@ class FrameworkStorage(private val storagePath: Path) : Disposable {
 
     // Save merged state as new snapshot (convert to FileEntry with default metadata)
     saveSnapshot(ref, mergedState.toFileEntries(), parentRef)
-  }
-
-  /**
-   * Mark legacy storage as migrated by deleting it.
-   * Call this after all legacy changes have been applied.
-   */
-  fun deleteLegacyStorage() {
-    if (!hasLegacyStorage()) return
-    LOG.info("Deleting legacy storage at: $storagePath")
-    try {
-      AbstractStorage.deleteFiles(storagePath.toString())
-      FileUtil.delete(storagePath.toFile())
-    } catch (e: Exception) {
-      LOG.warn("Failed to delete legacy storage", e)
-    }
   }
 
   override fun dispose() {

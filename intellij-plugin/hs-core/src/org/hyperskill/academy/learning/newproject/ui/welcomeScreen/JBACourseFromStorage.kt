@@ -85,9 +85,6 @@ class JBACourseFromStorage() {
       field = null
     }
 
-  val isStudy: Boolean
-    get() = this.courseMode == CourseMode.STUDENT
-
   /**
    * Checks if the course directory exists on disk.
    * Returns false if the location is empty or the directory was deleted.

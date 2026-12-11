@@ -6,7 +6,6 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.ui.EditorNotifications
 import com.intellij.util.ui.update.Update
 import org.hyperskill.academy.learning.FileInfo
 import org.hyperskill.academy.learning.courseFormat.Lesson
@@ -64,12 +63,6 @@ class SyncChangesStateManager(private val project: Project) : Disposable.Default
 
   fun updateSyncChangesState(task: Task) = queueUpdate(task)
 
-  private fun collectSyncChangesState(lesson: Lesson) {
-    val state = collectState(lesson.taskList) { taskStateStorage[it] }
-    if (state != null) lessonStateStorage[lesson] = state
-    else lessonStateStorage.remove(lesson)
-  }
-
   private fun collectSyncChangesState(task: Task) {
     val state = collectState(task.taskFiles.values.toList()) {
       if (shouldUpdateSyncChangesState(it)) {
@@ -97,11 +90,6 @@ class SyncChangesStateManager(private val project: Project) : Disposable.Default
     return resultState
   }
 
-  private fun refreshUI() {
-    ProjectView.getInstance(project).refresh()
-    EditorNotifications.updateAll()
-  }
-
   // In addition/deletion of files, framework lesson structure might break/restore,
   // so we need to recalculate the state for corresponding task files from a previous task
   // in case when a warning state is added/removed
@@ -119,28 +107,6 @@ class SyncChangesStateManager(private val project: Project) : Disposable.Default
 
   private fun queueUpdate(lesson: Lesson) {
     return
-  }
-
-  // Process a batch of taskFiles in a certain task at once to minimize the number of accesses to the storage
-  private fun recalcSyncChangesState(task: Task, taskFiles: List<TaskFile>) {
-    for (taskFile in taskFiles) {
-      taskFileStateStorage.remove(taskFile)
-    }
-
-    val updatableTaskFiles = taskFiles.filter { shouldUpdateSyncChangesState(it) }
-
-    val (warningTaskFiles, otherTaskFiles) = updatableTaskFiles.partition { checkForAbsenceInNextTask(it) }
-
-    for (taskFile in warningTaskFiles) {
-      taskFileStateStorage[taskFile] = SyncChangesTaskFileState.WARNING
-    }
-
-    val changedTaskFiles = CCFrameworkLessonManager.getInstance(project).getChangedFiles(task)
-    val infoTaskFiles = otherTaskFiles.intersect(changedTaskFiles.toSet())
-
-    for (taskFile in infoTaskFiles) {
-      taskFileStateStorage[taskFile] = SyncChangesTaskFileState.INFO
-    }
   }
 
   // do not update state for the last framework lesson task and for non-propagatable files (invisible files)
@@ -178,21 +144,6 @@ class SyncChangesStateManager(private val project: Project) : Disposable.Default
    * Lower priority, since all task files updates must be executed earlier than study item state updates
    */
   private sealed class StudyItemSyncChangesUpdate<T : StudyItem>(priority: Int, val item: T) : SyncChangesUpdate(priority)
-
-  /**
-   * Class for updating state for a given task
-   */
-  private inner class TaskSyncChangesUpdate(task: Task) : StudyItemSyncChangesUpdate<Task>(LOW_PRIORITY, task) {
-    override fun canEat(update: Update): Boolean {
-      if (super.canEat(update)) return true
-      if (update !is TaskSyncChangesUpdate) return false
-      return item == update.item
-    }
-
-    override fun run() {
-      collectSyncChangesState(item)
-    }
-  }
 
   companion object {
     fun getInstance(project: Project): SyncChangesStateManager = project.service()

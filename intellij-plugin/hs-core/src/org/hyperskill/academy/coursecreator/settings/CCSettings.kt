@@ -14,18 +14,6 @@ class CCSettings : SimplePersistentStateComponent<CCSettings.State>(State()) {
       state.isHtmlDefault = value
     }
 
-  var showSplitEditor: Boolean
-    get() = state.showSplitEditor
-    set(value) {
-      state.showSplitEditor = value
-    }
-
-  var copyTestsInFrameworkLessons: Boolean
-    get() = state.copyTestsInFrameworkLessons
-    set(value) {
-      state.copyTestsInFrameworkLessons = value
-    }
-
   companion object {
     fun getInstance(): CCSettings = service()
   }

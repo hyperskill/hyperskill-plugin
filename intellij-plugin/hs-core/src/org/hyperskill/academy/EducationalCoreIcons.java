@@ -27,10 +27,8 @@ public final class EducationalCoreIcons {
   public static final class Actions {
     public static final Icon ApplyCode = load("/icons/org/hyperskill/academy/learning/applyCode.svg");
     public static final Icon CommentTask = load("/icons/org/hyperskill/academy/learning/commentTask.svg");
-    public static final Icon EduCourse = load("/icons/org/hyperskill/academy/eduCourseAction.svg");
     public static final Icon IgnoreSyncFile = load("/icons/org/hyperskill/academy/actions/syncFilesIgnore.svg");
     public static final Icon Hint = load("/icons/org/hyperskill/academy/actions/hint.svg");
-    public static final Icon RateCourse = load("/icons/org/hyperskill/academy/learning/rateCourse.svg");
     public static final Icon ResetTask = load("/icons/org/hyperskill/academy/learning/resetTask.svg");
     public static final Icon SyncChanges = load("/icons/org/hyperskill/academy/actions/syncFiles.svg");
   }
@@ -74,7 +72,6 @@ public final class EducationalCoreIcons {
     public static final Icon TaskSolved = load("/icons/org/hyperskill/academy/eduTaskDone.svg");
     public static final Icon TheoryTask = load("/icons/org/hyperskill/academy/eduTaskTheoryDefault.svg");
     public static final Icon TheoryTaskSolved = load("/icons/org/hyperskill/academy/eduTaskTheoryDone.svg");
-    public static final Icon UsersNumber = load("/icons/org/hyperskill/academy/usersNumber.svg");
   }
 
   /**
@@ -132,10 +129,7 @@ public final class EducationalCoreIcons {
    * Utility class that provides icons for the task tool window
    */
   public static final class TaskToolWindow {
-    public static final Icon Clock = load("/icons/org/hyperskill/academy/learning/clock.svg");
     public static final Icon CourseToolWindow = load("/icons/org/hyperskill/academy/eduCourseTask.svg");
-    public static final Icon MoveDown = load("/icons/org/hyperskill/academy/learning/moveDown.svg");
-    public static final Icon MoveUp = load("/icons/org/hyperskill/academy/learning/moveUp.svg");
     public static final Icon NavigationMapTheoryTask = load("/icons/org/hyperskill/academy/eduNavigationMapTheoryTask.svg");
   }
 }

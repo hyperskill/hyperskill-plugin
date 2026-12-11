@@ -16,12 +16,9 @@ object IdeDetector {
   // IntelliJ IDEA
   fun isIntelliJ(): Boolean = currentProductCode in listOf("IC", "IU")
   fun isIdeaUltimate(): Boolean = currentProductCode == "IU"
-  fun isIdeaCommunity(): Boolean = currentProductCode == "IC"
 
   // PyCharm
   fun isPyCharm(): Boolean = currentProductCode in listOf("PC", "PY", "DS")
-  fun isPyCharmPro(): Boolean = currentProductCode == "PY"
-  fun isPyCharmCommunity(): Boolean = currentProductCode == "PC"
 
   // Other IDEs
   fun isCLion(): Boolean = currentProductCode == "CL"
@@ -31,16 +28,12 @@ object IdeDetector {
   fun isRustRover(): Boolean = currentProductCode == "RR"
   fun isRider(): Boolean = currentProductCode == "RD"
   fun isDataSpell(): Boolean = currentProductCode == "DS"
-  fun isRubyMine(): Boolean = currentProductCode == "RM"
-  fun isDataGrip(): Boolean = currentProductCode == "DB"
-  fun isAqua(): Boolean = currentProductCode == "QA"
 
   // Android Studio
   fun isAndroidStudio(): Boolean = currentProductCode == "AI"
 
   // Educational IDEs (deprecated, but still need detection for migration)
   fun isPyCharmEducational(): Boolean = currentProductCode == "PE"
-  fun isIdeaEducational(): Boolean = currentProductCode == "IE"
   fun isEducationalIde(): Boolean = currentProductCode in listOf("PE", "IE")
 
   /**

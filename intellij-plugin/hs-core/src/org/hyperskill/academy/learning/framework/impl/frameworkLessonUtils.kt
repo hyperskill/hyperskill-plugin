@@ -47,32 +47,6 @@ fun Task.getStorageRef(): String {
 }
 
 /**
- * Get the stage or step ID from a storage ref string.
- * Returns null if the ref doesn't match expected patterns.
- *
- * Examples:
- * - "stage_543" -> 543
- * - "step_12345" -> 12345
- */
-fun parseStorageRefId(ref: String): Int? {
-  return when {
-    ref.startsWith("stage_") -> ref.removePrefix("stage_").toIntOrNull()
-    ref.startsWith("step_") -> ref.removePrefix("step_").toIntOrNull()
-    else -> null
-  }
-}
-
-/**
- * Check if a storage ref is a stage ref (from Hyperskill project).
- */
-fun isStageRef(ref: String): Boolean = ref.startsWith("stage_")
-
-/**
- * Check if a storage ref is a step ref (from Hyperskill topic or other course).
- */
-fun isStepRef(ref: String): Boolean = ref.startsWith("step_")
-
-/**
  * Returns [Change]s to convert [currentState] to [targetState]
  */
 fun calculateChanges(

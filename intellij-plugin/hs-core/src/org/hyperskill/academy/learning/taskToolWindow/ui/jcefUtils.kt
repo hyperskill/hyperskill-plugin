@@ -43,7 +43,6 @@ class JCEFTaskInfoLifeSpanHandler(private val jcefLinkHandler: JCefToolWindowLin
 }
 
 private const val HINT_HEADER: String = "hint_header"
-private const val HINT_HEADER_EXPANDED: String = "$HINT_HEADER checked"
 private const val HINT_BLOCK_TEMPLATE: String = """
                                           <div class="$HINT_HEADER">
                                             <img src="%s" style="display: inline-block;"> %s %s 
@@ -52,14 +51,6 @@ private const val HINT_BLOCK_TEMPLATE: String = """
                                             %s
                                           </div>
                                           """
-private const val HINT_EXPANDED_BLOCK_TEMPLATE: String = """
-                                                   <div class="$HINT_HEADER_EXPANDED">
-                                                     <img src="%s" style="display: inline-block;"> %s %s 
-                                                   </div>
-                                                   <div class='hint_content'>
-                                                     %s
-                                                   </div>
-                                                   """
 
 fun wrapHintJCEF(project: Project, hintElement: Element, displayedHintNumber: String, hintTitle: String): String {
   val course = StudyTaskManager.getInstance(project).course

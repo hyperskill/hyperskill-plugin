@@ -334,21 +334,6 @@ open class PyLanguageSettings : LanguageSettings<PyProjectSettings>() {
       errorMessage
     )
 
-    @RequiresBackgroundThread
-    private fun createFakeSdk(course: Course, context: UserDataHolder): Sdk? {
-      val baseSdk = getBaseSdk(course, context) ?: return null
-      val flavor = PythonSdkFlavor.getApplicableFlavors(false)[0]
-      val prefix = flavor.name + " "
-      val version = baseSdk.version
-      if (prefix !in version) {
-        return null
-      }
-      val pythonVersion = version.substring(prefix.length)
-      val name = "new virtual env $pythonVersion"
-
-      return PySdkToCreateVirtualEnv.create(name, baseSdk.path, pythonVersion)
-    }
-
     const val ALL_VERSIONS = "All versions"
   }
 }
