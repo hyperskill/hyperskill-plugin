@@ -130,6 +130,12 @@ class EduProjectActivity : ProjectActivity {
         return@invokeLater
       }
       val projectView = ProjectView.getInstance(project)
+      // DataGrip's Project View takes only panes of its own kinds, so it never has the course pane, and switching to it
+      // fails. The IDE's own view stays there: it shows the course's raw files, so it isn't opened for the learner
+      if (projectView != null && projectView.getProjectViewPaneById(CourseViewPane.ID) == null) {
+        LOG.info("Project View of this IDE has no ${CourseViewPane.ID} pane")
+        return@invokeLater
+      }
       if (projectView != null) {
         val selectedViewId = ProjectView.getInstance(project).currentViewId
         if (CourseViewPane.ID != selectedViewId) {

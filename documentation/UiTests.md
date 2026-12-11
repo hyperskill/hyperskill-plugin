@@ -10,12 +10,24 @@ of the Hyperskill API, so the tests need no account and see the same data on eve
 | `java stage checked locally`          | 113, Simple Chat Bot with Java    | JDK setup, Gradle import, hs-test run locally: wrong, then correct; Next    |
 | `javascript stage checked remotely`   | 220, Coffee Machine (JavaScript)  | Node.js interpreter, the stage sent to the server: wrong, then correct; Next |
 | `javascript stage in free mode`       | 220, Coffee Machine (JavaScript)  | Free IntelliJ IDEA has no Node.js: the website gets 404, the IDE says why   |
+| `sql stage checked remotely`          | 272, Library Management System    | `main.sql` sent to the server, which tests it: wrong, then correct; Next    |
+| `sql step stage`                      | 358, Databases for Sales          | A `sql` step: `query.sql` sent as the answer, correct; Next                 |
+
+Every stage test also fails when the IDE reported an error and blamed the plugin for it (`Plugin to blame` in
+`idea.log`): a learner would see it in the IDE.
 
 ## Running
 
 ```shell
 ./gradlew :intellij-plugin:testUi -PenvironmentName=263
 ./gradlew :intellij-plugin:testUi -PenvironmentName=263 --tests "*javascript*"
+```
+
+`-PuiTestIdeHome` starts an installed IDE of the same platform instead, with its own JBR. That is how the SQL tests
+run in DataGrip, which has no Maven artifact the build could extract (`runDataGrip` takes `-PdataGripPath` likewise):
+
+```shell
+./gradlew :intellij-plugin:testUi -PenvironmentName=263 -PuiTestIdeHome=<DataGrip home> --tests "*sql*"
 ```
 
 The tests take two to three minutes once Gradle, the JDK and the course's dependencies are cached. What they need:
@@ -113,5 +125,11 @@ Each of these broke a run of the pilot; the code has a comment where it handles 
 - **The non-modal welcome screen is a project of its own**, and a test IDE asks whether to trust it. While that
   dialog is open, the plugin refuses requests from the website. The test IDE starts with the classic welcome screen.
 - **Application `PropertiesComponent` values are in `other.xml`**, component `PropertyService`, as JSON in `CDATA`.
+- **DataGrip has no welcome screen.** While it starts, it opens a project of its own, `default`, sometimes only after
+  the request from the website, and the course opens in a second window. The test finds the course's project by its
+  `course-info.yaml`, not as the only open project.
+- **DataGrip's Project View takes only panes of its own kinds** (`DataGripProjectView.addProjectPane` keeps
+  `ProjectViewPane` and `ScopeViewPane`), so the course pane is never there. The plugin leaves DataGrip's view as it
+  is; switching to the course pane anyway failed with an NPE that the IDE showed as the plugin's error.
 - **The built-in server listens on 11111**, outside 63342..63362. The plugin's OAuth code warns about it; that's
   harmless here.
