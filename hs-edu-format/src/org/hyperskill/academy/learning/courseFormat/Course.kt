@@ -111,9 +111,6 @@ abstract class Course : LessonContainer() {
 
   override val itemType: String = PYCHARM //"PyCharm" is used here for historical reasons
 
-  val isStudy: Boolean
-    get() = CourseMode.STUDENT == courseMode
-
   override fun sortItems() {
     super.sortItems()
     sections.forEach { it.sortItems() }
@@ -139,13 +136,13 @@ abstract class Course : LessonContainer() {
   }
 
   fun addNonEditableFile(path: String?) {
-    if (path != null && isStudy) {
+    if (path != null) {
       nonEditableFiles.add(path)
     }
   }
 
   fun removeNonEditableFile(path: String?) {
-    if (path != null && isStudy) {
+    if (path != null) {
       nonEditableFiles.remove(path)
     }
   }
