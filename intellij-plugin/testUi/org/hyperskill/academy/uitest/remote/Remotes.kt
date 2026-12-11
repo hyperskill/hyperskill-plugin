@@ -2,6 +2,7 @@ package org.hyperskill.academy.uitest.remote
 
 import com.intellij.driver.client.Remote
 import com.intellij.driver.sdk.PluginDescriptor
+import com.intellij.driver.sdk.Project
 
 // Driver proxies of the IDE and plugin classes the UI tests call. A proxy names the class in the IDE process and
 // declares the methods used; `plugin` is needed for classes loaded by a plugin's class loader.
@@ -39,6 +40,12 @@ interface AbstractButton {
 interface GeneralLocalSettings {
   fun getDefaultProjectDirectory(): String
   fun setDefaultProjectDirectory(value: String)
+}
+
+@Remote("com.intellij.ide.projectView.ProjectView")
+interface ProjectView {
+  fun getInstance(project: Project): ProjectView
+  fun getCurrentViewId(): String?
 }
 
 @Remote("org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector", plugin = PLUGIN_ID)

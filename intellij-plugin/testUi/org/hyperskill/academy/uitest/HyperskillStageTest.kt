@@ -5,19 +5,20 @@ import com.intellij.driver.model.OnDispatcher
 import com.intellij.driver.sdk.getPlugin
 import com.intellij.driver.sdk.indicatorsRunningOrDumbMode
 import com.intellij.driver.sdk.isPluginLoaded
-import com.intellij.driver.sdk.openToolWindow
+import com.intellij.driver.sdk.Project
+import com.intellij.driver.sdk.ToolWindowManager
+import com.intellij.driver.sdk.getOpenProjects
 import com.intellij.driver.sdk.ui.components.UiComponent
 import com.intellij.driver.sdk.ui.components.common.codeEditorForFile
 import com.intellij.driver.sdk.ui.ui
 import com.intellij.driver.sdk.waitFor
-import com.intellij.driver.sdk.waitForProjectOpen
-import com.intellij.driver.sdk.singleProject
 import kotlinx.serialization.json.jsonPrimitive
 import org.hyperskill.academy.uitest.remote.AbstractButton
 import org.hyperskill.academy.uitest.remote.BuiltInServerManager
 import org.hyperskill.academy.uitest.remote.GeneralLocalSettings
 import org.hyperskill.academy.uitest.remote.HyperskillConnector
 import org.hyperskill.academy.uitest.remote.PluginEnabler
+import org.hyperskill.academy.uitest.remote.ProjectView
 import org.hyperskill.academy.uitest.remote.PropertiesComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -31,6 +32,7 @@ import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.Path
+import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeLines
 import kotlin.time.Duration
@@ -53,6 +55,14 @@ class HyperskillStageTest {
 
   @Test
   fun `javascript stage checked remotely`() = runStage(JAVASCRIPT_STAGE)
+
+  /** A SQL project whose stages the server tests with Python: the learner edits only `main.sql` */
+  @Test
+  fun `sql stage checked remotely`() = runStage(SQL_REMOTE_STAGE)
+
+  /** A SQL project whose stages are `sql` steps: the query file is sent to the server, which runs it */
+  @Test
+  fun `sql step stage`() = runStage(SQL_STEP_STAGE)
 
   /**
    * A new config of the unified IntelliJ IDEA is in free mode: no Ultimate module, and so no Node.js. The plugin can't
@@ -78,14 +88,16 @@ class HyperskillStageTest {
     HyperskillMockServer(listOf(stage.projectId)).use { mock ->
       mock.remoteCheck = { _, files -> stage.isCorrect(files) }
       val projectsDir = UiTestIde.projectsDir(stage.testName)
-      try {
+      val result = try {
         UiTestIde.start(stage.testName, mock.url).useDriverAndCloseIde {
           checkSetup(mock.url, projectsDir)
           loadPlugins(stage.requiredPlugins)
           openStage(mock, stage)
           screenshot("${stage.testName}-opened")
 
-          checkStage(mock, stage.stepId, expectedStatus = "wrong")
+          if (stage.templateIsChecked) {
+            checkStage(mock, stage.stepId, expectedStatus = "wrong")
+          }
           ui.codeEditorForFile(stage.solutionFile).text = stage.solution
           checkStage(mock, stage.stepId, expectedStatus = "correct")
           screenshot("${stage.testName}-solved")
@@ -99,6 +111,20 @@ class HyperskillStageTest {
         println("Requests to the mock server: ${mock.requests.size}, unknown to it: ${mock.unhandledRequests}")
       }
       assertTrue(mock.unhandledRequests.isEmpty()) { "Requests the mock server doesn't know: ${mock.unhandledRequests}" }
+      val errors = pluginErrors(result.runContext.logsDir.resolve("idea.log").readText())
+      assertTrue(errors.isEmpty()) { "The IDE reported errors of the plugin: $errors" }
+    }
+  }
+
+  /** The first line of each error the IDE reported and blamed on the plugin, as a learner would see it in the IDE */
+  private fun pluginErrors(log: String): List<String> {
+    val lines = log.lines()
+    return lines.indices.filter { PLUGIN_TO_BLAME in lines[it] }.map { blame ->
+      // Above the line that blames the plugin: the IDE's report lines (product, JDK, OS), the stack trace, the error
+      var i = blame
+      while (i > 0 && SEVERE in lines[i - 1]) i--
+      while (i > 0 && SEVERE !in lines[i - 1]) i--
+      lines.getOrElse(i - 1) { "" }.substringAfter("$SEVERE - ").take(300)
     }
   }
 
@@ -115,8 +141,9 @@ class HyperskillStageTest {
    * need it, such as Node.js. The test loads them, as the IDE of a learner with a subscription has them
    */
   private fun Driver.loadPlugins(pluginIds: List<String>) {
+    // An IDE that has them already, such as DataGrip with Database Tools, may have no Ultimate module to load
+    if (pluginIds.all { isPluginLoaded(it) }) return
     val toLoad = (listOf(ULTIMATE_PLUGIN_ID) + pluginIds).filterNot { isPluginLoaded(it) }
-    if (pluginIds.isEmpty() || toLoad.isEmpty()) return
     val descriptors = toLoad.map { id -> checkNotNull(getPlugin(id)) { "The IDE has no plugin $id" } }
     val enabled = withContext(OnDispatcher.EDT) { utility(PluginEnabler::class).getInstance().enable(descriptors) }
     check(enabled) { "The IDE can't load $toLoad without a restart" }
@@ -132,7 +159,12 @@ class HyperskillStageTest {
     val response = sendOpenStageRequest(mock, stage)
 
     val startButton = ui.x("//div[@class='StartCourseButton']")
-    waitFor("the Start button of the course dialog", timeout = 3.minutes) { startButton.present() }
+    // The IDE answers before showing the dialog only when it refuses the project, or doesn't serve the request at all
+    waitFor("the Start button of the course dialog", timeout = 3.minutes) { startButton.present() || response.isDone }
+    if (!startButton.present()) {
+      val answer = response.get()
+      error("The IDE answered ${answer.statusCode()} `${answer.body().take(300)}` instead of showing the course dialog")
+    }
     // The dialog enables Start only when the settings of the course's language, such as its interpreter, are valid
     val canStart = runCatching { waitFor("the Start button to be enabled", timeout = 1.minutes) { startButton.isEnabled() } }.isSuccess
     check(canStart) {
@@ -143,14 +175,49 @@ class HyperskillStageTest {
 
     val status = response.get(10, TimeUnit.MINUTES).statusCode()
     check(status == 200) { "The IDE answered $status to the request to open the stage" }
-    waitForProjectOpen(5.minutes)
-    val basePath = singleProject().getBasePath()
+    val project = waitForCourseProject(5.minutes)
+    val basePath = project.getBasePath()
     check(Path(basePath).startsWith(UiTestIde.projectsDir(stage.testName))) {
       "The project was created in $basePath, not in the test's directory"
     }
-    waitForBackgroundTasks(15.minutes)
+    waitForBackgroundTasks(project, 15.minutes)
     // The Gradle tool window opens with the first import and hides the task's window, which has the Check button
-    openToolWindow(TASK_TOOL_WINDOW)
+    withContext(OnDispatcher.EDT) { utility(ToolWindowManager::class).getInstance(project).getToolWindow(TASK_TOOL_WINDOW)?.show() }
+    checkCourseView(project, stage)
+  }
+
+  /**
+   * The Project tool window shows the course tree, with the stage's file. DataGrip's Project View takes only panes of
+   * its own kinds, so the course is in a pane of such a kind there
+   */
+  private fun Driver.checkCourseView(project: Project, stage: StageScenario) {
+    val expectedPane = if (UiTestIde.isDataGrip) DATAGRIP_COURSE_PANE else COURSE_PANE
+    val projectView = utility(ProjectView::class).getInstance(project)
+    // Only a tree on the screen is in the component tree, and its text is what its rows show
+    val courseTree = ui.x("//div[contains(@javaclass, '$COURSE_TREE_CLASS') and contains(@visible_text, '${stage.solutionFile}')]")
+    val shown = runCatching {
+      waitFor("the course tree in the Project tool window", timeout = 1.minutes) {
+        projectView.getCurrentViewId() == expectedPane && courseTree.present()
+      }
+    }.isSuccess
+    check(shown) {
+      "The Project tool window shows `${projectView.getCurrentViewId()}`, not the course tree of `$expectedPane` with ${stage.solutionFile}"
+    }
+  }
+
+  /**
+   * The open project with a course, once it is initialized. DataGrip has no welcome screen: while it starts, it opens
+   * a project of its own, and the course opens in a window next to it
+   */
+  private fun Driver.waitForCourseProject(timeout: Duration): Project {
+    var course: Project? = null
+    waitFor("the course project to open", timeout = timeout) {
+      course = getOpenProjects().singleOrNull { project ->
+        project.getBasePath()?.let { Path(it).resolve(COURSE_INFO_FILE).exists() } == true
+      }
+      course?.isInitialized() == true
+    }
+    return checkNotNull(course)
   }
 
   private fun Driver.sendOpenStageRequest(mock: HyperskillMockServer, stage: StageScenario): CompletableFuture<HttpResponse<String>> {
@@ -167,8 +234,7 @@ class HyperskillStageTest {
    * Background tasks come one after another, with pauses between them: the JDK the course needs, then the Gradle
    * import, which waits for it, then indexing. So one moment without them doesn't mean the project is ready
    */
-  private fun Driver.waitForBackgroundTasks(timeout: Duration) {
-    val project = singleProject()
+  private fun Driver.waitForBackgroundTasks(project: Project, timeout: Duration) {
     var lastBusy = TimeSource.Monotonic.markNow()
     waitFor("no background tasks for $QUIET_PERIOD", timeout = timeout, interval = 1.seconds) {
       if (indicatorsRunningOrDumbMode(project)) lastBusy = TimeSource.Monotonic.markNow()
@@ -226,6 +292,8 @@ class HyperskillStageTest {
     val isCorrect: (files: Map<String, String>) -> Boolean = { true },
     /** The plugins the project's language needs besides those of the free mode */
     val requiredPlugins: List<String> = emptyList(),
+    /** Whether the template can be checked: an empty query file of a `sql` step is no answer, nothing is sent */
+    val templateIsChecked: Boolean = true,
   ) {
     private val fixture = HyperskillMockServer.ProjectFixture.load(projectId)
     val stageId: Int = fixture.stageIds.first()
@@ -251,10 +319,16 @@ class HyperskillStageTest {
     )
 
     private const val TASK_TOOL_WINDOW = "Task"
+    private const val COURSE_INFO_FILE = "course-info.yaml"
+    private const val COURSE_PANE = "HyperskillCourse"
+    private const val DATAGRIP_COURSE_PANE = "HyperskillCourseDataGrip"
+    private const val COURSE_TREE_CLASS = "CourseViewPaneContent"
     private val QUIET_PERIOD = 20.seconds
 
     private const val ULTIMATE_PLUGIN_ID = "com.intellij.modules.ultimate"
     private const val FREE_MODE_MESSAGE = "The IDE cannot load Node.js, which this course needs: JetBrains Ultimate is turned off."
+    private const val SEVERE = "SEVERE"
+    private const val PLUGIN_TO_BLAME = "Plugin to blame: Hyperskill Academy"
     private const val EDT_ASSERTION = "Access is allowed from Event Dispatch Thread (EDT) only"
 
     private const val COFFEE_IS_READY = "Coffee is ready!"
@@ -278,5 +352,28 @@ class HyperskillStageTest {
       isCorrect = { files -> files.entries.any { (name, text) -> name.endsWith("main.js") && COFFEE_IS_READY in text } },
       requiredPlugins = listOf("JavaScript", "NodeJS"),
     )
+
+    /** Library Management System: stages tested by the server with hs-test's `SQLTest`, which wants the table */
+    private val SQL_REMOTE_STAGE = StageScenario(
+      testName = "sql-remote-stage",
+      projectId = 272,
+      solutionFile = "main.sql",
+      solution = "CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT);\n",
+      isCorrect = { files -> files.entries.any { (name, text) -> name.endsWith("main.sql") && "CREATE TABLE" in text.uppercase() } },
+      requiredPlugins = listOf(DATABASE_PLUGIN_ID),
+    )
+
+    /** Databases for Sales: `sql` steps, the server runs the query */
+    private val SQL_STEP_STAGE = StageScenario(
+      testName = "sql-step-stage",
+      projectId = 358,
+      solutionFile = HyperskillMockServer.SQL_QUERY_FILE,
+      solution = "SELECT 1;\n",
+      isCorrect = { files -> "SELECT" in files[HyperskillMockServer.SQL_QUERY_FILE].orEmpty().uppercase() },
+      requiredPlugins = listOf(DATABASE_PLUGIN_ID),
+      templateIsChecked = false,
+    )
+
+    private const val DATABASE_PLUGIN_ID = "com.intellij.database"
   }
 }

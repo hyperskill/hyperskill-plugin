@@ -21,6 +21,7 @@ enum class HyperskillLanguages(private val id: String, private val languageName:
   SHELL(EduFormatNames.SHELL, "shell"),
   CPP(EduFormatNames.CPP, "cpp"),
   CSHARP(EduFormatNames.CSHARP, "unity"),
+  SQL(EduFormatNames.SQL, "sql"),
 
   // last three needed for tests
   PLAINTEXT("TEXT", "TEXT"),
