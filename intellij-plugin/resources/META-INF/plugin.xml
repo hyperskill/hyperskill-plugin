@@ -18,7 +18,6 @@
     <module name="hs-Kotlin"/>
     <module name="hs-Scala"/>
     <module name="hs-JavaScript"/>
-    <module name="hs-Rust"/>
     <module name="hs-Cpp"/>
     <module name="hs-CLion-Nova"/>
     <module name="hs-CLion-Classic"/>

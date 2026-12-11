@@ -112,7 +112,6 @@ dependencies {
     pluginModule(implementation(project("hs-Python")))
     pluginModule(implementation(project("hs-Scala")))
     pluginModule(implementation(project("hs-JavaScript")))
-    pluginModule(implementation(project("hs-Rust")))
     pluginModule(implementation(project("hs-Cpp")))
     pluginModule(implementation(project("hs-Cpp:CLion-Classic")))
     pluginModule(implementation(project("hs-Cpp:CLion-Nova")))
@@ -184,16 +183,13 @@ val ideToPlugins = mapOf(
   // Python Pro plugin is added here on 2024.2 just to have the most common setup from user POV (i.e. Python Community + Python Pro)
   IntellijIdeaUltimate to listOfNotNull(
     scalaPlugin,
-    rustPlugin,
     pythonProPlugin,
     pythonCommunityPlugin,
     goPlugin,
     phpPlugin
   ),
-  CLion to listOf(rustPlugin),
   AndroidStudio to listOf(pythonCommunityPlugin),
-  GoLand to listOf(pythonCommunityPlugin),
-  RustRover to listOf(pythonCommunityPlugin)
+  GoLand to listOf(pythonCommunityPlugin)
 )
 
 tasks {
@@ -204,10 +200,6 @@ tasks {
   test {
     workingDir = project("hs-core").projectDir
     systemProperty("idea.home.path", intellijPlatform.platformPath.toString())
-    // In unit test mode the Rust plugin uses `TestCargoProjectsServiceImpl` from its own test sources, which isn't shipped.
-    // On 2025.2 it is requested on every document change (`RsGeneratedSourcesWritingAccessProvider`), failing most tests.
-    // No test here needs Rust, and hs-Rust tests are disabled for the same reason
-    systemProperty("idea.suppressed.plugins.id", "com.jetbrains.rust")
   }
 
   // UI tests, run only on request: `./gradlew :intellij-plugin:testUi` (documentation/UiTests.md)
@@ -330,7 +322,6 @@ tasks {
     customRunIdeTask(WebStorm)
     customRunIdeTask(GoLand)
     customRunIdeTask(PhpStorm)
-    customRunIdeTask(RustRover)
     customRunIdeTask(DataSpell)
     customRunIdeTask(Rider, riderVersion)
   }

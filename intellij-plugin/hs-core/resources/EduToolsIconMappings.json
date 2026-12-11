@@ -41,7 +41,6 @@
               "logoKotlin.svg" : "icons/org/hyperskill/academy/learning/KotlinLogo.svg",
               "logoPHP.svg" : "icons/org/hyperskill/academy/learning/PhpLogo.svg",
               "logoPython.svg" : "icons/org/hyperskill/academy/learning/PythonLogo.svg",
-              "logoRust.svg" : "icons/org/hyperskill/academy/learning/RustLogo.svg",
               "logoScala.svg" : "icons/org/hyperskill/academy/learning/ScalaLogo.svg",
               "logoShell.svg" : "icons/org/hyperskill/academy/learning/ShellLogo.svg"
             },
