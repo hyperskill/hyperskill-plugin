@@ -216,7 +216,6 @@ private class HardcodedServiceCollector : TestAwareServiceCollector {
     private val projectServices = listOf(
       "org.hyperskill.academy.aiHints.core.HintStateManager",
       "org.hyperskill.academy.aiHints.core.context.TaskHintsDataHolder",
-      "org.hyperskill.academy.coursecreator.framework.CCFrameworkLessonManager",
       "org.hyperskill.academy.learning.StudyTaskManager",
       "org.hyperskill.academy.learning.ai.TranslationProjectSettings",
       "org.hyperskill.academy.learning.ai.terms.TermsProjectSettings",
