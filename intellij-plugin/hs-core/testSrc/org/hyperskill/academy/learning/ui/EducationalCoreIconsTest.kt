@@ -87,18 +87,12 @@ class EducationalCoreIconsTest(
      */
     private val excludedFromMappings = listOf(
       EducationalCoreIcons.Actions.Hint,
-      EducationalCoreIcons.CourseCreator.GuidedProject,
-      EducationalCoreIcons.CourseCreator.GuidedProjectSelected,
-      EducationalCoreIcons.CourseCreator.SimpleLesson,
-      EducationalCoreIcons.CourseCreator.SimpleLessonSelected,
       EducationalCoreIcons.Language.CSharp,
       EducationalCoreIcons.Submission.TaskFailed,
       EducationalCoreIcons.Submission.TaskFailedHighContrast,
       EducationalCoreIcons.Submission.TaskSolved,
       EducationalCoreIcons.Submission.TaskSolvedHighContrast,
-      EducationalCoreIcons.DOT,
-      EducationalCoreIcons.CourseCreator.NewTask,
-      EducationalCoreIcons.CourseCreator.NewLesson
+      EducationalCoreIcons.DOT
     )
 
     private fun getIconPathsFromClass(aClass: Class<*>): Collection<EduIconTestData> {

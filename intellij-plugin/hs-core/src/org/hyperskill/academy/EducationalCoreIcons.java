@@ -41,18 +41,6 @@ public final class EducationalCoreIcons {
   }
 
   /**
-   * Utility class that provides icons for the course creator.
-   */
-  public static final class CourseCreator {
-    public static final Icon GuidedProject = load("/icons/org/hyperskill/academy/courseCreator/guidedProject.svg");
-    public static final Icon GuidedProjectSelected = load("/icons/org/hyperskill/academy/courseCreator/guidedProjectSelected.svg");
-    public static final Icon SimpleLesson = load("/icons/org/hyperskill/academy/courseCreator/simpleLesson.svg");
-    public static final Icon SimpleLessonSelected = load("/icons/org/hyperskill/academy/courseCreator/simpleLessonSelected.svg");
-    public static final Icon NewLesson = load("/icons/org/hyperskill/academy/courseCreator/addLesson.svg");
-    public static final Icon NewTask = load("/icons/org/hyperskill/academy/courseCreator/addTask.svg");
-  }
-
-  /**
    * Utility class that provides icons for various components in the Course View
    */
   public static final class CourseView {
