@@ -1,0 +1,47 @@
+#[[macro(add_subprojects _base_dir)
+    # Find all CMakeLists.txt paths
+    file(GLOB_RECURSE _cmake_files RELATIVE "${_base_dir}" CMakeLists.txt)
+    # Collect all subdirectories containing CMakeLists.txt
+    set(_dirs)
+    foreach (file_path ${_cmake_files})
+        get_filename_component(_dir_path ${file_path} PATH)
+        list(APPEND _dirs ${_dir_path})
+    endforeach ()
+
+    unset(_cmake_files)
+    unset(_dir_path)
+
+    # Add all found directories
+    foreach (dir ${_dirs})
+        add_subdirectory(${dir})
+    endforeach ()
+endmacro()
+
+# Adds an executable for each task whose code is `src/main.cpp` and which has no CMakeLists.txt of its own
+macro(add_code_tasks _base_dir)
+    file(GLOB_RECURSE _main_files RELATIVE "${_base_dir}" CONFIGURE_DEPENDS "${_base_dir}/main.cpp")
+    foreach (_main_file ${_main_files})
+        get_filename_component(_src_dir "${_main_file}" DIRECTORY)
+        get_filename_component(_src_dir_name "${_src_dir}" NAME)
+        get_filename_component(_task_dir "${_src_dir}" DIRECTORY)
+        if (_src_dir_name STREQUAL "src" AND NOT _task_dir STREQUAL "" AND NOT EXISTS "${_base_dir}/${_task_dir}/CMakeLists.txt")
+            string(MAKE_C_IDENTIFIER "${_task_dir}" _target)
+            # Different directories may give the same identifier
+            set(_target_name "${_target}-run")
+            set(_index 1)
+            while (TARGET ${_target_name})
+                math(EXPR _index "${_index} + 1")
+                set(_target_name "${_target}-${_index}-run")
+            endwhile ()
+            add_executable(${_target_name} "${_base_dir}/${_main_file}")
+        endif ()
+    endforeach ()
+
+    unset(_main_files)
+    unset(_src_dir)
+    unset(_src_dir_name)
+    unset(_task_dir)
+    unset(_target)
+    unset(_target_name)
+    unset(_index)
+endmacro()]]#
