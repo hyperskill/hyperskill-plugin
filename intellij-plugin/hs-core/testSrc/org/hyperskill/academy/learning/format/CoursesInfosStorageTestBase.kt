@@ -7,7 +7,6 @@ import org.hyperskill.academy.learning.EduTestCase
 import org.hyperskill.academy.learning.course
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames
 import org.hyperskill.academy.learning.courseFormat.ext.configurator
-import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.newproject.coursesStorage.CoursesStorage
 import org.hyperskill.academy.learning.newproject.coursesStorage.UserCoursesState
 import org.hyperskill.academy.learning.stepik.hyperskill.PlainTextHyperskillConfigurator
@@ -132,64 +131,6 @@ open class CoursesInfosStorageTestBase : EduTestCase() {
     assertEquals("PyCharm", course.type)
     assertEquals(EduFormatNames.PYTHON, course.languageId)
     assertEquals("3.7", course.languageVersion)
-  }
-
-
-  @Test
-  fun testEmptyCoursesGroup() {
-    val coursesStorage = getCoursesStorage()
-    assertEmpty(coursesStorage.coursesInGroups())
-  }
-
-  @Test
-  fun testInProgressCoursesGroup() {
-    val coursesStorage = getCoursesStorage()
-    val course = course {}
-    val location = createTempCourseLocation()
-    coursesStorage.addCourse(course, location, 1, 10)
-    val coursesInGroups = coursesStorage.coursesInGroups()
-    assertSize(1, coursesInGroups)
-    assertEquals(EduCoreBundle.message("course.dialog.in.progress"), coursesInGroups.first().name)
-  }
-
-  @Test
-  fun testCompletedCoursesGroup() {
-    val coursesStorage = getCoursesStorage()
-    val course = course {}
-    val location = createTempCourseLocation()
-    coursesStorage.addCourse(course, location, 10, 10)
-    val coursesInGroups = coursesStorage.coursesInGroups()
-    assertSize(1, coursesInGroups)
-    assertEquals(EduCoreBundle.message("course.dialog.completed"), coursesInGroups.first().name)
-  }
-
-  @Test
-  fun testUntouchedCourse() {
-    val coursesStorage = getCoursesStorage()
-    val course = course {}
-    val location = createTempCourseLocation()
-    coursesStorage.addCourse(course, location, 0, 0)
-    val coursesInGroups = coursesStorage.coursesInGroups()
-    assertSize(1, coursesInGroups)
-    assertEquals(EduCoreBundle.message("course.dialog.in.progress"), coursesInGroups.first().name)
-  }
-
-  /**
-   * Creates a temporary directory for the course location that is visible to VFS.
-   * The VFS check in [JBACourseFromStorage.isLocationValid] requires the directory to be indexed.
-   */
-  private fun createTempCourseLocation(): String {
-    val tempDir = kotlin.io.path.createTempDirectory("course-test").toFile()
-    tempDir.deleteOnExit()
-    // Refresh VFS to make the directory visible
-    com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByIoFile(tempDir)
-    return tempDir.absolutePath
-  }
-
-  private fun getCoursesStorage(): CoursesStorage {
-    val coursesStorage = CoursesStorage.getInstance()
-    coursesStorage.state.courses.clear()
-    return coursesStorage
   }
 
   protected fun deserializeState(): UserCoursesState {

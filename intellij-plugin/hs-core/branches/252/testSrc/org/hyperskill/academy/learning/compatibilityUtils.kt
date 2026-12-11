@@ -16,7 +16,7 @@ internal fun collectFromModules(
   }
 }
 
-// BACKCOMPAT: 2025.1. Inline it.
+// BACKCOMPAT: 2025.2. Inline it.
 internal fun updateAction(action: AnAction, e: AnActionEvent) {
   ActionUtil.updateAction(action, e)
 }
