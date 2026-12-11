@@ -32,7 +32,7 @@ import com.intellij.util.concurrency.annotations.RequiresWriteLock
 import com.intellij.util.io.ReadOnlyAttributeUtil
 import com.intellij.util.ui.UIUtil
 import org.apache.commons.codec.binary.Base64
-import org.hyperskill.academy.coursecreator.actions.BinaryContentsFromDisk
+import org.hyperskill.academy.learning.BinaryContentsFromDisk
 import org.hyperskill.academy.learning.EduDocumentListener.Companion.runWithListener
 import org.hyperskill.academy.learning.configuration.excludeFromArchive
 import org.hyperskill.academy.learning.courseFormat.*

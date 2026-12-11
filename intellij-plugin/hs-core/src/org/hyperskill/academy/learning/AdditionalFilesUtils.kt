@@ -1,4 +1,4 @@
-package org.hyperskill.academy.coursecreator
+package org.hyperskill.academy.learning
 
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.Logger
@@ -7,8 +7,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileVisitor
-import org.hyperskill.academy.coursecreator.actions.BinaryContentsFromDisk
-import org.hyperskill.academy.coursecreator.actions.TextualContentsFromDisk
 import org.hyperskill.academy.learning.configuration.EduConfigurator
 import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.courseFormat.EduFile

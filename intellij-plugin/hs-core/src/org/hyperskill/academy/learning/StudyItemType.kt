@@ -1,6 +1,6 @@
-package org.hyperskill.academy.coursecreator
+package org.hyperskill.academy.learning
 
-import org.hyperskill.academy.coursecreator.StudyItemType.*
+import org.hyperskill.academy.learning.StudyItemType.*
 import org.hyperskill.academy.learning.messages.EduCoreBundle.message
 import org.jetbrains.annotations.Nls
 

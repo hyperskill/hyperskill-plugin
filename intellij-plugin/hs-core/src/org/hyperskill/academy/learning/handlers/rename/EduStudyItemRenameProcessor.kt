@@ -9,7 +9,7 @@ import com.intellij.psi.PsiDirectoryContainer
 import com.intellij.psi.PsiElement
 import com.intellij.refactoring.rename.RenameDialog
 import com.intellij.refactoring.rename.RenamePsiFileProcessor
-import org.hyperskill.academy.coursecreator.presentableTitleName
+import org.hyperskill.academy.learning.presentableTitleName
 import org.hyperskill.academy.learning.course
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.StudyItem

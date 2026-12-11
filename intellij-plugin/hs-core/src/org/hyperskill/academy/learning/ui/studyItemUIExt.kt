@@ -1,8 +1,8 @@
 package org.hyperskill.academy.learning.ui
 
 import com.intellij.openapi.util.NlsActions
-import org.hyperskill.academy.coursecreator.StudyItemType
-import org.hyperskill.academy.coursecreator.presentableName
+import org.hyperskill.academy.learning.StudyItemType
+import org.hyperskill.academy.learning.presentableName
 import org.hyperskill.academy.learning.JavaUILibrary
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.CodeTask

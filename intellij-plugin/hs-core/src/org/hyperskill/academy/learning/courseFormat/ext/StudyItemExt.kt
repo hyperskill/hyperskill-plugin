@@ -1,8 +1,8 @@
 package org.hyperskill.academy.learning.courseFormat.ext
 
 import com.intellij.openapi.vfs.VirtualFile
-import org.hyperskill.academy.coursecreator.StudyItemType
-import org.hyperskill.academy.coursecreator.StudyItemType.*
+import org.hyperskill.academy.learning.StudyItemType
+import org.hyperskill.academy.learning.StudyItemType.*
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.findFileByRelativePathOrSelf
