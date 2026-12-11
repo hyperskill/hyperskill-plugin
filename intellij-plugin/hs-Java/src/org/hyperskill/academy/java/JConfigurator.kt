@@ -33,9 +33,6 @@ class JConfigurator : GradleConfiguratorBase() {
   override val logo: Icon
     get() = EducationalCoreIcons.Language.Java
 
-  override val defaultPlaceholderText: String
-    get() = "/* TODO */"
-
   companion object {
     const val TEST_JAVA = "Tests.java"
     const val TASK_JAVA = "Task.java"

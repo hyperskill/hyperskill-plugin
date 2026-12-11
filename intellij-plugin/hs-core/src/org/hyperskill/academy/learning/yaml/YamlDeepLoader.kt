@@ -9,7 +9,7 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
-import org.hyperskill.academy.coursecreator.AdditionalFilesUtils.collectAdditionalFiles
+import org.hyperskill.academy.learning.AdditionalFilesUtils.collectAdditionalFiles
 import org.hyperskill.academy.learning.Err
 import org.hyperskill.academy.learning.Ok
 import org.hyperskill.academy.learning.configuration.EduConfiguratorManager.findConfigurator

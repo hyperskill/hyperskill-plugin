@@ -13,10 +13,6 @@
        on 2026.1 it resolves to a core plugin alias. -->
   <depends optional="true" config-file="jcef-support.xml">com.intellij.modules.jcef</depends>
 
-  <!-- Since 2026.3 XML support is a separate user-disableable plugin (`com.intellij.xml`).
-       Before that, the id is an alias of the core, so the optional dependency is always satisfied. -->
-  <depends optional="true" config-file="xml-support.xml">com.intellij.modules.xml</depends>
-
   <!-- Platform modules extracted from the core in newer IDE versions.
        The included file exists only in `branches/<version>/resources` that need extra module dependencies. -->
   <xi:include href="/META-INF/platform-modules.xml">
@@ -104,9 +100,6 @@
 
     <extensionPoint qualifiedName="HyperskillEducational.courseViewPaneCustomization"
                     interface="org.hyperskill.academy.learning.projectView.CourseViewPaneCustomization"
-                    dynamic="true"/>
-    <extensionPoint qualifiedName="HyperskillEducational.studyItemRefactoringHandler"
-                    interface="org.hyperskill.academy.coursecreator.handlers.StudyItemRefactoringHandler"
                     dynamic="true"/>
     <extensionPoint qualifiedName="HyperskillEducational.hyperskillCourseCreator"
                     interface="org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillCourseCreator"
@@ -205,8 +198,6 @@
                         serviceImplementation="org.hyperskill.academy.learning.EduBrowser"
                         testServiceImplementation="org.hyperskill.academy.learning.MockEduBrowser"/>
 
-    <applicationService serviceImplementation="org.hyperskill.academy.coursecreator.settings.CCSettings"/>
-
     <applicationService serviceInterface="org.hyperskill.academy.learning.courseGeneration.ProjectOpener"
                         serviceImplementation="org.hyperskill.academy.learning.courseGeneration.ProjectOpenerImpl"
                         testServiceImplementation="org.hyperskill.academy.learning.MockProjectOpener"/>
@@ -277,20 +268,6 @@
                  description="Sets is course up to date check interval in seconds"
                  defaultValue="18000"/>
 
-    <!-- Rename -->
-    <renamePsiElementProcessor implementation="org.hyperskill.academy.coursecreator.handlers.rename.CCDescriptionFileRenameProcessor"
-                               order="first"/>
-
-    <!-- Move -->
-    <refactoring.moveHandler implementation="org.hyperskill.academy.coursecreator.handlers.move.CCSectionMoveHandlerDelegate"
-                             order="first"/>
-    <refactoring.moveHandler implementation="org.hyperskill.academy.coursecreator.handlers.move.CCLessonMoveHandlerDelegate"
-                             order="first"/>
-    <refactoring.moveHandler implementation="org.hyperskill.academy.coursecreator.handlers.move.CCTaskMoveHandlerDelegate"
-                             order="first"/>
-
-    <highlightErrorFilter implementation="org.hyperskill.academy.coursecreator.CCHighlightErrorFilter"/>
-
     <projectViewPane implementation="org.hyperskill.academy.learning.projectView.CourseViewPane"/>
 
     <defaultLiveTemplates file="liveTemplates/hint.xml"/>
@@ -321,7 +298,6 @@
     <configurator language="TEXT" courseType="Hyperskill"
                   implementationClass="org.hyperskill.academy.learning.stepik.hyperskill.PlainTextHyperskillConfigurator"/>
 
-    <checkListener implementation="org.hyperskill.academy.coursecreator.validation.ValidationCheckListener"/>
     <coursesPlatformProviderFactory id="HyperskillAcademy" order="first"
                                     implementation="org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.HyperskillPlatformProviderFactory"/>
 

@@ -67,9 +67,6 @@ open class CppConfigurator : EduConfigurator<CppProjectSettings> {
     }
   }
 
-  override val defaultPlaceholderText: String
-    get() = "/* TODO */"
-
   companion object {
     const val MAIN_CPP = "main.cpp"
     const val TASK_CPP = "task.cpp"

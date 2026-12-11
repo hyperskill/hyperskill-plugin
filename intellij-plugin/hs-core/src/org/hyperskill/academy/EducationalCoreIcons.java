@@ -27,10 +27,8 @@ public final class EducationalCoreIcons {
   public static final class Actions {
     public static final Icon ApplyCode = load("/icons/org/hyperskill/academy/learning/applyCode.svg");
     public static final Icon CommentTask = load("/icons/org/hyperskill/academy/learning/commentTask.svg");
-    public static final Icon IgnoreSyncFile = load("/icons/org/hyperskill/academy/actions/syncFilesIgnore.svg");
     public static final Icon Hint = load("/icons/org/hyperskill/academy/actions/hint.svg");
     public static final Icon ResetTask = load("/icons/org/hyperskill/academy/learning/resetTask.svg");
-    public static final Icon SyncChanges = load("/icons/org/hyperskill/academy/actions/syncFiles.svg");
   }
 
   /**
@@ -40,18 +38,6 @@ public final class EducationalCoreIcons {
     public static final Icon CheckDetailsToolWindow = load("/icons/org/hyperskill/academy/learning/checkDetailsToolWindow.svg");
     public static final Icon ResultCorrect = load("/icons/org/hyperskill/academy/learning/resultCorrect.svg");
     public static final Icon ResultIncorrect = load("/icons/org/hyperskill/academy/learning/resultIncorrect.svg");
-  }
-
-  /**
-   * Utility class that provides icons for the course creator.
-   */
-  public static final class CourseCreator {
-    public static final Icon GuidedProject = load("/icons/org/hyperskill/academy/courseCreator/guidedProject.svg");
-    public static final Icon GuidedProjectSelected = load("/icons/org/hyperskill/academy/courseCreator/guidedProjectSelected.svg");
-    public static final Icon SimpleLesson = load("/icons/org/hyperskill/academy/courseCreator/simpleLesson.svg");
-    public static final Icon SimpleLessonSelected = load("/icons/org/hyperskill/academy/courseCreator/simpleLessonSelected.svg");
-    public static final Icon NewLesson = load("/icons/org/hyperskill/academy/courseCreator/addLesson.svg");
-    public static final Icon NewTask = load("/icons/org/hyperskill/academy/courseCreator/addTask.svg");
   }
 
   /**
@@ -65,8 +51,6 @@ public final class EducationalCoreIcons {
     public static final Icon LessonSolved = load("/icons/org/hyperskill/academy/eduLessonDone.svg");
     public static final Icon Section = load("/icons/org/hyperskill/academy/eduSectionDefault.svg");
     public static final Icon SectionSolved = load("/icons/org/hyperskill/academy/eduSectionDone.svg");
-    public static final Icon SyncFilesModInfo = load("/icons/org/hyperskill/academy/syncFilesModInfo.svg");
-    public static final Icon SyncFilesModWarning = load("/icons/org/hyperskill/academy/syncFilesModWarning.svg");
     public static final Icon Task = load("/icons/org/hyperskill/academy/eduTaskDefault.svg");
     public static final Icon TaskFailed = load("/icons/org/hyperskill/academy/eduTaskFailed.svg");
     public static final Icon TaskSolved = load("/icons/org/hyperskill/academy/eduTaskDone.svg");

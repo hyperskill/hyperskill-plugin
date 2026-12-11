@@ -39,13 +39,6 @@ abstract class Course : LessonContainer() {
   var authors: List<UserInfo> = emptyList()
 
   /**
-   * Not intended to be used to check if it's a local course, needed to pass info for course creation
-   * to check if course is local use CCUtilsUtils.kt#Project.isLocalCourse
-   */
-  @Transient
-  var isLocal: Boolean = false
-
-  /**
    * Whether YAML files for tasks (task-info.yaml) should have 'text' fields with the contents of task files.
    * Normally, the file contents should not be written in YAML.
    * But it used to be written before, and we leave here a switch to select either the old or the modern behaviour.
