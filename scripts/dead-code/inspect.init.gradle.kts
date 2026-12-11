@@ -32,8 +32,16 @@ class DeadCodeJvmArguments(
     val paths = listOfNotNull(pluginPath, devkit)
       .flatMap { it.split(File.pathSeparatorChar, ',') }
       .filter { it.isNotBlank() }
-    // external.system.link.unlinked.projects: link and import the Gradle project of the opened directory, no prompt
-    val result = mutableListOf("-Xmx$heap", "-Dexternal.system.link.unlinked.projects=all")
+    // external.system.link.unlinked.projects: link and import the Gradle project of the opened directory, no prompt.
+    // ide.inspect.activity.based.inspections.enabled: `inspect` waits for imports and indexing, as `warmup` does,
+    // before it checks the project. Without it, `inspect` starts while the reopened project applies its cached Gradle
+    // model and indexes the changes: the first index access throws IndexNotReadyException, the IDE drops it without a
+    // word, and only .descriptions.xml is written.
+    val result = mutableListOf(
+      "-Xmx$heap",
+      "-Dexternal.system.link.unlinked.projects=all",
+      "-Dide.inspect.activity.based.inspections.enabled=true",
+    )
     if (paths.isNotEmpty()) result += prefix + paths.joinToString(File.pathSeparator)
     return result
   }

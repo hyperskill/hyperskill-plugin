@@ -45,8 +45,10 @@ Output, in `build/reports/dead-code/`:
    Failing tests don't stop it: coverage of the rest is still collected.
 2. **inspect**: a sandbox IntelliJ IDEA (`runIdea` with
    [`inspect.init.gradle.kts`](../scripts/dead-code/inspect.init.gradle.kts)) runs headless:
-   - `warmup --project-dir=<target>` imports the Gradle project and indexes it. `inspect` alone doesn't wait for the
-     import and would inspect a project without modules;
+   - `warmup --project-dir=<target>` imports the Gradle project and indexes it, which takes about a quarter of an
+     hour the first time;
+   - `inspect` waits for imports and indexing before it starts, because the init script turns on the registry key
+     `ide.inspect.activity.based.inspections.enabled` (see [When it fails](#when-it-fails));
    - `inspect <target> inspection-profile.xml <out>` runs only `UnusedDeclaration` (global, by reachability from entry
      points; tests are not entry points) and Kotlin `UnusedSymbol` (by references, test usages count);
    - every `testSrc` directory is deleted and `inspect` runs again. What only this second run finds is used only by
@@ -164,8 +166,14 @@ A finding is a candidate until the code is gone and everything still builds:
 ## When it fails
 
 - `logs/idea-*.log` is the sandbox IDE's log of each step; `logs/warmup.log` and `logs/inspect-*.log` are Gradle's.
-- "found no module sources": the Gradle import in `warmup` didn't finish. Look for the import error in
-  `logs/idea-warmup.log` (for example, a JDK the Gradle import can't find).
+- "found nothing in intellij-plugin/hs-core/src": the Gradle import in `warmup` didn't finish. Look for the import
+  error in `logs/idea-warmup.log` (for example, a JDK the Gradle import can't find).
+- "stopped before it analyzed anything": `inspect` wrote only `.descriptions.xml`, and its log has no
+  `Scanning scope…`. The inspection task threw, and `inspect` doesn't report it: it ignores the task's result. In
+  December 2026 it was an `IndexNotReadyException`: a reopened project applies its cached Gradle model and indexes the
+  changes, and `inspect` checked the project's JDK in dumb mode. The registry key in the init script now makes it
+  wait. To see such an exception, add `-Xlog:exceptions=info` to the IDE's arguments in the init script, and look in
+  `logs/inspect-*.log` for the exception thrown out of `InspectionApplicationBase$4.run`.
 - The IDE heap: `intellij-plugin/build.gradle.kts` passes `-Xmx2g` to every `runIde` task; the init script removes it
   and sets `--heap`. `jvmArgs` or `maxHeapSize` set from outside don't win over the IntelliJ Platform Gradle Plugin,
   which is why the init script uses an argument provider.
