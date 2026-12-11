@@ -3,7 +3,6 @@
 package org.hyperskill.academy.learning.taskToolWindow
 
 import com.intellij.openapi.actionSystem.ActionManager
-import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.NlsContexts.LinkLabel
@@ -37,7 +36,6 @@ const val SRC_ATTRIBUTE = "src"
 private const val SRCSET_ATTRIBUTE = "srcset"
 private const val DARK_SRC_CUSTOM_ATTRIBUTE = "dark-src"
 private const val DARK_SUFFIX = "_dark"
-private val LOG: Logger = Logger.getInstance("org.hyperskill.academy.learning.taskToolWindow.utils")
 private val HYPERSKILL_TAGS = tagsToRegex({ "\\[$it](.*)\\[/$it]" }, "HINT", "PRE", "META") +
                               tagsToRegex({ "\\[$it-\\w+](.*)\\[/$it]" }, "ALERT")
 private val YOUTUBE_LINKS_REGEX = "https?://(www\\.)?(youtu\\.be|youtube\\.com)/?(watch\\?v=|embed)?.*".toRegex()
