@@ -307,15 +307,6 @@ open class PyLanguageSettings : LanguageSettings<PyProjectSettings>() {
       }
     }
 
-    @RequiresBackgroundThread
-    private fun getBaseSdk(course: Course, context: UserDataHolder? = null): PyBaseSdkDescriptor? {
-      val baseSdks = PyBaseSdksProvider.getBaseSdks(context)
-      if (baseSdks.isEmpty()) {
-        return null
-      }
-      return baseSdks.filter { isSdkApplicable(course, it.languageLevel) == OK }.maxByOrNull { it.languageLevel }
-    }
-
     private class NoApplicablePythonError(
       requiredVersion: Int,
       errorMessage: @Nls String = EduPythonBundle.message(
