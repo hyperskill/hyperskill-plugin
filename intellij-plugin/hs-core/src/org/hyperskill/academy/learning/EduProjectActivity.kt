@@ -13,6 +13,7 @@ import com.intellij.openapi.project.waitForSmartMode
 import com.intellij.openapi.startup.ProjectActivity
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFileManager
+import com.intellij.openapi.wm.ToolWindowAnchor
 import com.intellij.openapi.wm.ToolWindowId
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.platform.backend.observation.trackActivity
@@ -34,6 +35,7 @@ import org.hyperskill.academy.learning.navigation.NavigationUtils
 import org.hyperskill.academy.learning.navigation.NavigationUtils.setHighlightLevelForFilesInTask
 import org.hyperskill.academy.learning.newproject.coursesStorage.CoursesStorage
 import org.hyperskill.academy.learning.projectView.CourseViewPane
+import org.hyperskill.academy.learning.projectView.DataGripCourseViewPane
 import org.hyperskill.academy.learning.submissions.SubmissionSettings
 import org.hyperskill.academy.learning.yaml.YamlFormatSynchronizer
 import org.jetbrains.annotations.VisibleForTesting
@@ -130,16 +132,22 @@ class EduProjectActivity : ProjectActivity {
         return@invokeLater
       }
       val projectView = ProjectView.getInstance(project)
-      // DataGrip's Project View takes only panes of its own kinds, so it never has the course pane, and switching to it
-      // fails. The IDE's own view stays there: it shows the course's raw files, so it isn't opened for the learner
-      if (projectView != null && projectView.getProjectViewPaneById(CourseViewPane.ID) == null) {
-        LOG.info("Project View of this IDE has no ${CourseViewPane.ID} pane")
-        return@invokeLater
-      }
       if (projectView != null) {
+        // DataGrip's Project View takes only panes of its own kinds and leaves out CourseViewPane: the course is in
+        // DataGripCourseViewPane there
+        val courseViewId = listOf(CourseViewPane.ID, DataGripCourseViewPane.ID).find { projectView.getProjectViewPaneById(it) != null }
+        if (courseViewId == null) {
+          LOG.warn("Project View has no course pane")
+          return@invokeLater
+        }
         val selectedViewId = ProjectView.getInstance(project).currentViewId
-        if (CourseViewPane.ID != selectedViewId) {
-          projectView.changeView(CourseViewPane.ID)
+        if (courseViewId != selectedViewId) {
+          projectView.changeView(courseViewId)
+        }
+        // DataGrip keeps its Project View, the Files tool window, on the right, where the Task tool window is, and only
+        // one of them shows. A new course project gets the course on the left, as in other IDEs
+        if (courseViewId == DataGripCourseViewPane.ID && project.isNewlyCreated() && toolWindow.anchor == ToolWindowAnchor.RIGHT) {
+          toolWindow.setAnchor(ToolWindowAnchor.LEFT, null)
         }
       }
       else {

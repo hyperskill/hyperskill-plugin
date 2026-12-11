@@ -18,6 +18,7 @@ import org.hyperskill.academy.uitest.remote.BuiltInServerManager
 import org.hyperskill.academy.uitest.remote.GeneralLocalSettings
 import org.hyperskill.academy.uitest.remote.HyperskillConnector
 import org.hyperskill.academy.uitest.remote.PluginEnabler
+import org.hyperskill.academy.uitest.remote.ProjectView
 import org.hyperskill.academy.uitest.remote.PropertiesComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -182,6 +183,26 @@ class HyperskillStageTest {
     waitForBackgroundTasks(project, 15.minutes)
     // The Gradle tool window opens with the first import and hides the task's window, which has the Check button
     withContext(OnDispatcher.EDT) { utility(ToolWindowManager::class).getInstance(project).getToolWindow(TASK_TOOL_WINDOW)?.show() }
+    checkCourseView(project, stage)
+  }
+
+  /**
+   * The Project tool window shows the course tree, with the stage's file. DataGrip's Project View takes only panes of
+   * its own kinds, so the course is in a pane of such a kind there
+   */
+  private fun Driver.checkCourseView(project: Project, stage: StageScenario) {
+    val expectedPane = if (UiTestIde.isDataGrip) DATAGRIP_COURSE_PANE else COURSE_PANE
+    val projectView = utility(ProjectView::class).getInstance(project)
+    // Only a tree on the screen is in the component tree, and its text is what its rows show
+    val courseTree = ui.x("//div[contains(@javaclass, '$COURSE_TREE_CLASS') and contains(@visible_text, '${stage.solutionFile}')]")
+    val shown = runCatching {
+      waitFor("the course tree in the Project tool window", timeout = 1.minutes) {
+        projectView.getCurrentViewId() == expectedPane && courseTree.present()
+      }
+    }.isSuccess
+    check(shown) {
+      "The Project tool window shows `${projectView.getCurrentViewId()}`, not the course tree of `$expectedPane` with ${stage.solutionFile}"
+    }
   }
 
   /**
@@ -299,6 +320,9 @@ class HyperskillStageTest {
 
     private const val TASK_TOOL_WINDOW = "Task"
     private const val COURSE_INFO_FILE = "course-info.yaml"
+    private const val COURSE_PANE = "HyperskillCourse"
+    private const val DATAGRIP_COURSE_PANE = "HyperskillCourseDataGrip"
+    private const val COURSE_TREE_CLASS = "CourseViewPaneContent"
     private val QUIET_PERIOD = 20.seconds
 
     private const val ULTIMATE_PLUGIN_ID = "com.intellij.modules.ultimate"

@@ -83,6 +83,8 @@ object UiTestIde {
     }
   }
 
+  val isDataGrip: Boolean get() = ideInfo.productCode == IdeInfo.DataGrip.productCode
+
   fun projectsDir(testName: String): Path = workDir.resolve("projects").resolve(testName).createDirectories()
 
   @OptIn(ExperimentalPathApi::class)

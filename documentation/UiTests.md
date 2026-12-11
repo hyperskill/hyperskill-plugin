@@ -13,8 +13,8 @@ of the Hyperskill API, so the tests need no account and see the same data on eve
 | `sql stage checked remotely`          | 272, Library Management System    | `main.sql` sent to the server, which tests it: wrong, then correct; Next    |
 | `sql step stage`                      | 358, Databases for Sales          | A `sql` step: `query.sql` sent as the answer, correct; Next                 |
 
-Every stage test also fails when the IDE reported an error and blamed the plugin for it (`Plugin to blame` in
-`idea.log`): a learner would see it in the IDE.
+Every stage test also checks that the Project tool window shows the course tree, and fails when the IDE reported an
+error and blamed the plugin for it (`Plugin to blame` in `idea.log`): a learner would see it in the IDE.
 
 ## Running
 
@@ -129,7 +129,7 @@ Each of these broke a run of the pilot; the code has a comment where it handles 
   the request from the website, and the course opens in a second window. The test finds the course's project by its
   `course-info.yaml`, not as the only open project.
 - **DataGrip's Project View takes only panes of its own kinds** (`DataGripProjectView.addProjectPane` keeps
-  `ProjectViewPane` and `ScopeViewPane`), so the course pane is never there. The plugin leaves DataGrip's view as it
-  is; switching to the course pane anyway failed with an NPE that the IDE showed as the plugin's error.
+  `ProjectViewPane` and `ScopeViewPane`), so `CourseViewPane` is never there. `DataGripCourseViewPane`, a
+  `ProjectViewPane`, shows the course in DataGrip instead; the test expects it there.
 - **The built-in server listens on 11111**, outside 63342..63362. The plugin's OAuth code warns about it; that's
   harmless here.
