@@ -306,7 +306,6 @@
     <configurator language="TEXT" courseType="Hyperskill"
                   implementationClass="org.hyperskill.academy.learning.stepik.hyperskill.PlainTextHyperskillConfigurator"/>
 
-    <checkListener implementation="org.hyperskill.academy.coursecreator.validation.ValidationCheckListener"/>
     <coursesPlatformProviderFactory id="HyperskillAcademy" order="first"
                                     implementation="org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.HyperskillPlatformProviderFactory"/>
 
