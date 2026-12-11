@@ -281,14 +281,6 @@
     <renamePsiElementProcessor implementation="org.hyperskill.academy.coursecreator.handlers.rename.CCDescriptionFileRenameProcessor"
                                order="first"/>
 
-    <!-- Move -->
-    <refactoring.moveHandler implementation="org.hyperskill.academy.coursecreator.handlers.move.CCSectionMoveHandlerDelegate"
-                             order="first"/>
-    <refactoring.moveHandler implementation="org.hyperskill.academy.coursecreator.handlers.move.CCLessonMoveHandlerDelegate"
-                             order="first"/>
-    <refactoring.moveHandler implementation="org.hyperskill.academy.coursecreator.handlers.move.CCTaskMoveHandlerDelegate"
-                             order="first"/>
-
     <highlightErrorFilter implementation="org.hyperskill.academy.coursecreator.CCHighlightErrorFilter"/>
 
     <projectViewPane implementation="org.hyperskill.academy.learning.projectView.CourseViewPane"/>

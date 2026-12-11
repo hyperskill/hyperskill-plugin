@@ -21,7 +21,7 @@ class MoveTest : MoveTestBase() {
     val target = findPsiDirectory(sectionName2)
 
     withEduTestDialog(EduTestDialog()) {
-      doMoveAction(course, source, target, delta = 1)
+      doMoveAction(course, source, target)
     }.checkWasShown()
 
     val section1 = course.getSection(sectionName1)!!
