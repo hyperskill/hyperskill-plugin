@@ -59,7 +59,7 @@ fix, workaround) and add the signature to `KNOWN_ISSUES` in the parser.
 - **Cause:** the AI debugger showed its banner after every failed local check, in every language, but only Kotlin
   had the whole chain. For Java and Kotlin the click sent the stage files, tests, description and code to
   `edu-ai-debugger-service.labs.jb.gg`. Every check also appended to `<config>/plugins/ai-debugging/aiDebugging.log`.
-- **Fix:** the AI debugger was removed (branch `feature/remove-ai-debugger`). Not released as of 2026.22.
+- **Fix:** the AI debugger was removed in #102. Not released as of 2026.22.
 - **Workaround:** ignore the banner; the check result itself is correct.
 
 ## go-impl-module
