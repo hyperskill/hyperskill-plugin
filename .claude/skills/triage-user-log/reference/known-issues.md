@@ -49,6 +49,19 @@ fix, workaround) and add the signature to `KNOWN_ISSUES` in the parser.
   `ai-debugger-jvm` content module did not declare them (EDU-9198).
 - **Fix:** #64 (`9627aa2ba`), **2026.22**.
 
+## ai-debugger-click
+
+- **Signature:** `Can't find test text for ...` (a course in any language but Java or Kotlin) or
+  `An error occurred in the ai debugging session` (Java or Kotlin, or the service did not answer), thrown from
+  `org.hyperskill.academy.ai.debugger` classes.
+- **Symptom:** an IDE error right after the learner clicked "Start debugging session" in the banner that a failed
+  local check shows ("Debugging may help to resolve the problem...").
+- **Cause:** the AI debugger showed its banner after every failed local check, in every language, but only Kotlin
+  had the whole chain. For Java and Kotlin the click sent the stage files, tests, description and code to
+  `edu-ai-debugger-service.labs.jb.gg`. Every check also appended to `<config>/plugins/ai-debugging/aiDebugging.log`.
+- **Fix:** the AI debugger was removed (branch `feature/remove-ai-debugger`). Not released as of 2026.22.
+- **Workaround:** ignore the banner; the check result itself is correct.
+
 ## go-impl-module
 
 - **Signature:** `ClassNotFoundException: com.goide...` with a `hs-Go` or `Hyperskill Academy` class loader, on 2026.3+.
