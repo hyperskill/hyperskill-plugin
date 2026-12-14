@@ -8,6 +8,7 @@ import org.hyperskill.academy.learning.EduTestCase
 import org.hyperskill.academy.learning.StudyTaskManager
 import org.hyperskill.academy.learning.actions.NextTaskAction
 import org.hyperskill.academy.learning.courseDir
+import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.ext.getVirtualFile
 import org.hyperskill.academy.learning.findTask
 import org.hyperskill.academy.learning.testAction
@@ -132,17 +133,92 @@ class LearnerYamlLoadingTest : EduTestCase() {
         }
       }
     }
-    // The second stage is on disk now. The YAML doesn't say which stage is current, the framework storage HEAD does.
-    withVirtualFileListener(course) {
-      course.findTask("lesson1", "task1").openTaskFileInEditor("b.txt")
-      testAction(NextTaskAction.ACTION_ID)
-    }
+    moveToNextStage(course, fileToOpen = "b.txt")
     createConfigFiles(project)
 
     loadFromYaml()
     UIUtil.dispatchAllInvocationEvents()
     assertTrue(isEditableAfterLoading("lesson1/task/a.txt"))
     assertFalse(isEditableAfterLoading("lesson1/task/b.txt"))
+  }
+
+  @Test
+  fun `test files of a framework lesson stage that is not on disk are not removed`() {
+    val course = courseWithFiles {
+      frameworkLesson(isTemplateBased = false) {
+        eduTask(stepId = 1) {
+          taskFile("a.txt", "stage 1")
+          // hidden files are not propagated: navigation to the next stage removes this one from the task directory
+          taskFile("stage1-only.txt", "stage 1", visible = false)
+        }
+        eduTask(stepId = 2) {
+          taskFile("a.txt", "stage 2")
+        }
+      }
+    }
+    moveToNextStage(course)
+    assertNull(
+      "`stage1-only.txt` is still in the task directory",
+      project.courseDir.findFileByRelativePath("lesson1/task/stage1-only.txt")
+    )
+    assertEquals(setOf("a.txt", "stage1-only.txt"), findTask(0, 0).taskFiles.keys)
+    createConfigFiles(project)
+
+    loadFromYaml()
+    assertEquals(setOf("a.txt", "stage1-only.txt"), findTask(0, 0).taskFiles.keys)
+    assertEquals(setOf("a.txt"), findTask(0, 1).taskFiles.keys)
+  }
+
+  @Test
+  fun `test framework lesson files are not removed when the stage on disk is not known`() {
+    val removedFileName = "b.txt"
+    courseWithFiles {
+      frameworkLesson(isTemplateBased = false) {
+        eduTask(stepId = 1) {
+          taskFile("a.txt", "stage 1")
+          taskFile(removedFileName, "stage 1")
+        }
+        eduTask(stepId = 2) {
+          taskFile("a.txt", "stage 2")
+        }
+      }
+    }
+    createConfigFiles(project)
+    runWriteAction {
+      findFileInTask(0, 0, removedFileName).delete(this)
+    }
+
+    // The learner has not moved between the stages, so the framework storage has no HEAD:
+    // nothing says which stage is in the task directory, and no stage is compared with it
+    loadFromYaml()
+    assertEquals(setOf("a.txt", removedFileName), findTask(0, 0).taskFiles.keys)
+    assertEquals(setOf("a.txt"), findTask(0, 1).taskFiles.keys)
+  }
+
+  @Test
+  fun `test non-existing files removed from the framework lesson stage on disk`() {
+    val removedFileName = "b.txt"
+    val course = courseWithFiles {
+      frameworkLesson(isTemplateBased = false) {
+        eduTask(stepId = 1) {
+          taskFile("a.txt", "stage 1")
+        }
+        eduTask(stepId = 2) {
+          taskFile("a.txt", "stage 2")
+          taskFile(removedFileName, "stage 2")
+        }
+      }
+    }
+    moveToNextStage(course)
+    createConfigFiles(project)
+    // no listener here, so the course does not learn about it, as if the file was deleted while the project was closed
+    runWriteAction {
+      findFileInTask(0, 1, removedFileName).delete(this)
+    }
+
+    loadFromYaml()
+    assertEquals(setOf("a.txt"), findTask(0, 1).taskFiles.keys)
+    assertEquals(setOf("a.txt"), findTask(0, 0).taskFiles.keys)
   }
 
   @Test
@@ -182,6 +258,17 @@ class LearnerYamlLoadingTest : EduTestCase() {
     val loadedCourse = YamlDeepLoader.loadCourse(project)
     assertNotNull("course with an empty summary is not loaded", loadedCourse)
     assertEquals("", loadedCourse!!.description)
+  }
+
+  /**
+   * Puts the second stage of `lesson1` on disk.
+   * The YAML doesn't say which stage is current, the framework storage HEAD does.
+   */
+  private fun moveToNextStage(course: Course, fileToOpen: String = "a.txt") {
+    withVirtualFileListener(course) {
+      course.findTask("lesson1", "task1").openTaskFileInEditor(fileToOpen)
+      testAction(NextTaskAction.ACTION_ID)
+    }
   }
 
   private fun isEditableAfterLoading(path: String): Boolean {

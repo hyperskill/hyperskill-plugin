@@ -20,6 +20,7 @@ import org.hyperskill.academy.learning.courseFormat.ext.getDir
 import org.hyperskill.academy.learning.courseFormat.ext.getVirtualFile
 import org.hyperskill.academy.learning.courseFormat.ext.updateDescriptionTextAndFormat
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
+import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.courseGeneration.GeneratorUtils
 import org.hyperskill.academy.learning.framework.FrameworkLessonManager
 import org.hyperskill.academy.learning.invokeLater
@@ -96,7 +97,6 @@ object YamlDeepLoader {
           // set parent to correctly obtain dirs in deserializeContent method
           deserializedItem.parent = deserializedCourse
           deserializedItem.items = deserializedItem.deserializeContent(project, deserializedItem.taskList, mapper)
-          deserializedItem.removeNonExistingTaskFiles(project)
         }
       }
     }
@@ -116,7 +116,10 @@ object YamlDeepLoader {
     // to obtain description/remote config file to set info from
     deserializedCourse.init(true)
     deserializedCourse.loadRemoteInfoRecursively(project)
-    // after the remote info: the framework storage refers to tasks by their ids and Hyperskill stages
+    // Both calls need the task of a framework lesson that is on disk, so they come after the remote info:
+    // the framework storage refers to tasks by their ids and Hyperskill stages.
+    // Lessons in sections are not checked for missing files.
+    deserializedCourse.lessons.forEach { it.removeNonExistingTaskFiles(project) }
     deserializedCourse.addNonEditableFilesToCourse(project)
 
     if (deserializedCourse is HyperskillCourse && deserializedCourse.hyperskillProject == null) {
@@ -127,23 +130,32 @@ object YamlDeepLoader {
   }
 
   /**
+   * The tasks of the lesson whose files are in their task directories.
+   *
+   * All tasks of a framework lesson share one directory, which holds the files of one of them: the task the framework
+   * storage HEAD points to. `currentTaskIndex` does not say which task it is: it is no longer stored in the YAML, and it
+   * is synced with the storage only after the course is loaded. Without a HEAD, or with a HEAD that matches no task of
+   * the lesson, the task on disk is not known and the result is empty.
+   *
+   * Call it after the course is initialized and its remote info is loaded: the storage refers to tasks by their ids and
+   * Hyperskill stages.
+   */
+  private fun Lesson.tasksOnDisk(project: Project): List<Task> {
+    if (this !is FrameworkLesson) return taskList
+    return listOfNotNull(FrameworkLessonManager.getInstance(project).findTaskAtStorageHead(this))
+  }
+
+  /**
    * Makes the files listed with `editable: false` non-editable, in every lesson, sections included.
    *
-   * All tasks of a framework lesson share one directory, so there only the files of the task that is on disk are marked.
-   * That task is the one the framework storage HEAD points to: `currentTaskIndex` is no longer stored in the YAML, so it
-   * is not known yet. Without a HEAD nothing is marked here, and the navigation to the selected stage on project opening
-   * marks the files after it syncs `currentTaskIndex` with the storage (see `NavigationUtils.prepareFilesForTargetTask`).
+   * In a framework lesson only the files of the task that is on disk are marked (see [tasksOnDisk]). When that task is
+   * not known, nothing is marked here, and the navigation to the selected stage on project opening marks the files
+   * after it syncs `currentTaskIndex` with the storage (see `NavigationUtils.prepareFilesForTargetTask`).
    */
   private fun Course.addNonEditableFilesToCourse(project: Project) {
     val nonEditableFiles = mutableListOf<VirtualFile>()
     visitLessons { lesson ->
-      val tasksOnDisk = if (lesson is FrameworkLesson) {
-        listOfNotNull(FrameworkLessonManager.getInstance(project).findTaskAtStorageHead(lesson))
-      }
-      else {
-        lesson.taskList
-      }
-      for (task in tasksOnDisk) {
+      for (task in lesson.tasksOnDisk(project)) {
         task.taskFiles.values.filter { !it.isEditable }.mapNotNullTo(nonEditableFiles) { it.getVirtualFile(project) }
       }
     }
@@ -161,14 +173,15 @@ object YamlDeepLoader {
   /**
    * If project was opened with a config file containing task file that doesn't have the corresponding dir,
    * we remove it from task object but keep in the config file.
+   *
+   * In a framework lesson only the task that is on disk is checked (see [tasksOnDisk]): the other tasks keep their files
+   * in the framework storage, not in the directory.
+   * When the task on disk is not known, no task of the lesson is checked. If a wrong task were checked, it would lose the
+   * files that it has and the task on disk does not, here and, with the next save, in its config. An unchecked task
+   * only keeps listing a file that may not be on disk.
    */
   private fun Lesson.removeNonExistingTaskFiles(project: Project) {
-    for (task in taskList) {
-      if (this is FrameworkLesson && task.index != currentTaskIndex + 1) {
-        continue
-      }
-      // set parent to get dir
-      task.parent = this
+    for (task in tasksOnDisk(project)) {
       val taskDir = task.getDir(project.courseDir)
       if (taskDir == null) {
         // The task directory is not resolvable right now (VFS not refreshed yet, Gradle sync in flight, ...).
