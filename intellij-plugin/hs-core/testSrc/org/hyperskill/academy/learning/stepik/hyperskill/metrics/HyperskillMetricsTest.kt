@@ -25,6 +25,12 @@ import org.hyperskill.academy.learning.stepik.hyperskill.hyperskillCourseWithFil
 import org.hyperskill.academy.learning.stepik.hyperskill.logInFakeHyperskillUser
 import org.hyperskill.academy.learning.stepik.hyperskill.logOutFakeHyperskillUser
 import org.hyperskill.academy.learning.stepik.hyperskill.metrics.HyperskillMetricsService.Companion.getRoute
+import org.hyperskill.academy.learning.Err
+import org.hyperskill.academy.learning.courseFormat.ext.ValidationErrorMessage
+import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenProjectStageRequest
+import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenStepRequest
+import java.util.logging.Level
+import java.util.logging.LogRecord
 import org.junit.Test
 import java.awt.Rectangle
 import java.net.HttpURLConnection.*
@@ -141,6 +147,80 @@ class HyperskillMetricsTest : EduTestCase() {
     assertFalse(json, json.contains("\"reason\""))
     assertFalse(json, json.contains("\"duration_ms\""))
   }
+
+  @Test
+  fun `test open in IDE events carry the route, outcome and reason`() {
+    metricsService.openInIdeFinished(HyperskillOpenProjectStageRequest(41, 214), OpenInIdeOutcome.OPENED, null, 3000)
+    metricsService.openInIdeFinished(HyperskillOpenProjectStageRequest(41, null), OpenInIdeOutcome.CANCELED, null, 500)
+    metricsService.openInIdeFinished(
+      HyperskillOpenStepRequest(123, "kotlin"),
+      OpenInIdeOutcome.FAILED,
+      OpenInIdeOutcome.failureReason(Err(ValidationErrorMessage("Failed to load C:\\Users\\learner\\project"))),
+      700
+    )
+
+    serializeAndDeserializeBack()
+
+    val events = metricsService.allFrontendEvents(emptyQueue = false)
+    assertEquals(listOf(HyperskillFrontendEventType.OPEN_IN_IDE), events.map { it.action }.distinct())
+    assertEquals(listOf("/projects/41/stages/214/implement", "/projects/41", "/learn/step/123"), events.map { it.route })
+    assertEquals(listOf("opened", "canceled", "failed"), events.map { it.target })
+    // Only the kind of the failure: its message may contain the learner's paths
+    assertEquals(listOf(null, null, "error"), events.map { it.context.reason })
+    assertEquals(listOf(3000L, 500L, 700L), events.map { it.context.durationMs })
+  }
+
+  @Test
+  fun `test error thrown by the plugin is recorded once with its class and place`() {
+    val handler = HyperskillErrorEventsHandler()
+
+    repeat(2) { handler.publish(errorRecord(failInPlugin())) }
+
+    val event = metricsService.allFrontendEvents(emptyQueue = false).single()
+    assertEquals(HyperskillFrontendEventType.ERROR, event.action)
+    assertEquals(HyperskillMetricsService.IDE_ROUTE, event.route)
+    assertEquals(IllegalStateException::class.java.name, event.target)
+    assertTrue(event.context.location!!, event.context.location!!.startsWith("${HyperskillMetricsTest::class.java.name}.failInPlugin:"))
+
+    val json = HyperskillConnector.getInstance().objectMapper.writeValueAsString(event)
+    assertFalse("The exception's message must not be sent: $json", json.contains(SECRET_MESSAGE))
+  }
+
+  @Test
+  fun `test error is recorded with the innermost cause that passed through the plugin`() {
+    val wrapped = RuntimeException("Wrapper", failInPlugin())
+
+    HyperskillErrorEventsHandler().publish(errorRecord(wrapped))
+
+    assertEquals(IllegalStateException::class.java.name, metricsService.allFrontendEvents(emptyQueue = false).single().target)
+  }
+
+  @Test
+  fun `test error without the plugin's code and messages below error level are not recorded`() {
+    val foreignError = IllegalStateException("Not ours").apply {
+      stackTrace = arrayOf(StackTraceElement("com.intellij.Foo", "bar", "Foo.kt", 1))
+    }
+    val handler = HyperskillErrorEventsHandler()
+
+    handler.publish(errorRecord(foreignError))
+    handler.publish(LogRecord(Level.WARNING, "Warning").apply { thrown = failInPlugin() })
+    handler.publish(LogRecord(Level.SEVERE, "No exception"))
+
+    assertEmpty(metricsService.allFrontendEvents(emptyQueue = false))
+  }
+
+  @Test
+  fun `test errors of one session are capped`() {
+    repeat(HyperskillMetricsService.MAX_ERROR_EVENTS_PER_SESSION + 5) {
+      metricsService.errorThrown("java.lang.IllegalStateException", "org.hyperskill.academy.Foo.bar:$it")
+    }
+
+    assertEquals(HyperskillMetricsService.MAX_ERROR_EVENTS_PER_SESSION, metricsService.allFrontendEvents(emptyQueue = false).size)
+  }
+
+  private fun failInPlugin(): Throwable = IllegalStateException(SECRET_MESSAGE)
+
+  private fun errorRecord(throwable: Throwable): LogRecord = LogRecord(Level.SEVERE, "Error").apply { thrown = throwable }
 
   @Test
   fun `test time spent events deserialization from xml`() {
@@ -548,5 +628,8 @@ class HyperskillMetricsTest : EduTestCase() {
     private const val FRONTEND_EVENTS_PATH = "/api/frontend-events"
     private const val TIME_SPENT_EVENTS_PATH = "/api/time-spent-events"
     private const val HTTP_TOO_MANY_REQUESTS = 429
+
+    // Looks like what an exception's message may contain and must never leave the IDE
+    private const val SECRET_MESSAGE = "C:\\Users\\learner\\Main.kt: val password = 42"
   }
 }

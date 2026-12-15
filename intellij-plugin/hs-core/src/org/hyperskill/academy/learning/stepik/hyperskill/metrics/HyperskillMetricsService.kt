@@ -11,6 +11,9 @@ import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.projectView.CourseViewUtils.isSolved
+import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenProjectStageRequest
+import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenRequest
+import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenStepRequest
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillFrontendEvent
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillFrontendEventType
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillTimeSpentEvent
@@ -28,6 +31,7 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
   private val timeSpentEvents: MutableMap<Int, DoubleAdder> = mutableMapOf()
   private var taskInProgress: Pair<Int, Long>? = null
   private val sendingStarted = AtomicBoolean(false)
+  private val reportedErrors = HashSet<String>()
 
   private val lock = Object()
 
@@ -100,6 +104,39 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
       if (result.status == CheckStatus.Unchecked) {
         context.reason = result.uncheckedReason?.code ?: UNKNOWN_REASON
       }
+    }
+
+    frontendEvents.add(event)
+  }
+
+  /** Records how a request from the website to open a stage or a problem ended, see [OpenInIdeOutcome] */
+  fun openInIdeFinished(request: HyperskillOpenRequest, outcome: OpenInIdeOutcome, reason: String?, durationMs: Long) {
+    val event = HyperskillFrontendEvent().apply {
+      route = request.getRoute()
+      action = HyperskillFrontendEventType.OPEN_IN_IDE
+      target = outcome.code
+      context.reason = reason
+      context.durationMs = durationMs
+    }
+
+    frontendEvents.add(event)
+  }
+
+  /**
+   * Records an exception thrown by the plugin's code: its class and where it was thrown, never its message,
+   * which may contain the learner's code or paths.
+   * Each place is recorded once per IDE session, and no more than [MAX_ERROR_EVENTS_PER_SESSION] places in all
+   */
+  fun errorThrown(exceptionClass: String, location: String) {
+    synchronized(reportedErrors) {
+      if (reportedErrors.size >= MAX_ERROR_EVENTS_PER_SESSION || !reportedErrors.add("$exceptionClass at $location")) return
+    }
+
+    val event = HyperskillFrontendEvent().apply {
+      route = IDE_ROUTE
+      action = HyperskillFrontendEventType.ERROR
+      target = exceptionClass.take(MAX_TARGET_LENGTH)
+      context.location = location
     }
 
     frontendEvents.add(event)
@@ -193,6 +230,9 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
     timeSpentEvents.clear()
     taskInProgress = null
     sendingStarted.set(false)
+    synchronized(reportedErrors) {
+      reportedErrors.clear()
+    }
   }
 
   class State : BaseState() {
@@ -215,6 +255,22 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
 
     @VisibleForTesting
     const val UNKNOWN_REASON: String = "unknown"
+
+    @VisibleForTesting
+    const val MAX_ERROR_EVENTS_PER_SESSION: Int = 20
+
+    /** Events that aren't about a page of the website, as errors, still need a route: the server rejects one without it */
+    @VisibleForTesting
+    const val IDE_ROUTE: String = "/ide"
+
+    /** The server keeps no more of an event's target */
+    private const val MAX_TARGET_LENGTH: Int = 255
+
+    @VisibleForTesting
+    fun HyperskillOpenRequest.getRoute(): String = when (this) {
+      is HyperskillOpenStepRequest -> "/learn/step/$stepId"
+      is HyperskillOpenProjectStageRequest -> if (stageId != null) "/projects/$projectId/stages/$stageId/implement" else "/projects/$projectId"
+    }
 
     @VisibleForTesting
     fun Task.getRoute(): String {
