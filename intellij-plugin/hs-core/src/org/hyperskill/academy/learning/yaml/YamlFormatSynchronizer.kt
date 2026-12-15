@@ -23,6 +23,7 @@ import com.intellij.psi.codeStyle.CodeStyleManager
 import com.intellij.util.ui.JBUI
 import org.hyperskill.academy.learning.*
 import org.hyperskill.academy.learning.courseFormat.Course
+import org.hyperskill.academy.learning.courseFormat.EduFile
 import org.hyperskill.academy.learning.courseFormat.ItemContainer
 import org.hyperskill.academy.learning.courseFormat.StudyItem
 import org.hyperskill.academy.learning.courseFormat.ext.disambiguateContents
@@ -171,9 +172,32 @@ object YamlFormatSynchronizer {
       persistAdditionalFiles(project)
     }
 
-    // Wait for all persistence operations to complete before YAML serialization
-    // to avoid race conditions with concurrent access to FileContents
-    LearningObjectsStorageManager.getInstance(project).waitForPersistingTasks()
+    // A copy: the check may run again on a pooled thread while the item's files change
+    val files = filesInStorage.toList()
+    writeConfigWhenPersisted(project, LearningObjectsStorageManager.getInstance(project), files, dir, configName, mapper)
+  }
+
+  /**
+   * Writes the config once the contents of the item's own [files] are in the storage, so that the config never lists
+   * a file whose contents are not there yet. The wait does not block the caller, which is often the EDT:
+   * a blocking wait held the UI for as long as the storage took to write the files of the whole project.
+   */
+  private fun StudyItem.writeConfigWhenPersisted(
+    project: Project,
+    storageManager: LearningObjectsStorageManager,
+    files: List<EduFile>,
+    dir: VirtualFile,
+    configName: String,
+    mapper: ObjectMapper
+  ) {
+    val persistence = storageManager.persistenceOf(files)
+    if (persistence != null) {
+      // Checked again when it ends: a later save may have started writing the same files meanwhile
+      persistence.whenComplete { _, _ ->
+        if (!project.isDisposed) writeConfigWhenPersisted(project, storageManager, files, dir, configName, mapper)
+      }
+      return
+    }
 
     project.invokeLater {
       runWriteAction {
@@ -236,6 +260,16 @@ object YamlFormatSynchronizer {
 
   fun mapper(): ObjectMapper = basicMapper()
 }
+
+/**
+ * The files whose contents the item's config refers to
+ */
+private val StudyItem.filesInStorage: Collection<EduFile>
+  get() = when (this) {
+    is Task -> taskFiles.values
+    is Course -> additionalFiles
+    else -> emptyList()
+  }
 
 private fun Task.disambiguateTaskFilesContents(project: Project) {
   for ((path, taskFile) in taskFiles) {
