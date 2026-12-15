@@ -29,6 +29,7 @@ Hyperskill stores every frontend event in ClickHouse, table `hyperskill.content`
 | `open_in_ide` | A request from the website to open a stage or a problem has been handled | `/projects/<id>/stages/<id>/implement`, `/projects/<id>`, `/learn/step/<id>` | `opened`, `canceled`, `failed` | `duration_ms`; `reason` for `failed` |
 | `error`       | The plugin's code has thrown or logged an exception | `/ide`                                                  | The exception's class             | `location`: `class.method:line` of the plugin |
 | `sdk_install` | An attempt to install a JDK or a Python interpreter the course needs has ended | `/projects/<id>`, or `/ide` for a course without a project | `installed`, `failed`, `canceled` | `sdk` (`jdk`, `python`), `sdk_version`, `duration_ms`; `reason` for `failed` |
+| `login`       | The learner has logged in to Hyperskill from the IDE | `/ide`                                                  | Where the login was started       | `duration_ms`, `attempts`                     |
 
 A check that gives no verdict on the solution (`unchecked`) is **not** sent as a submission: it used to count as a
 wrong answer. Its `reason` is one of `UncheckedReason`:
@@ -64,6 +65,24 @@ and no more than 20 places a session.
 | `install_failed`  | The Python plugin's installer failed or was stopped: the plugin can't tell these apart, so Python has no `canceled` |
 
 `canceled` for a JDK means the learner stopped the download, or closed the project while it was running.
+
+`login` is sent when a login the learner started in this IDE session succeeds. Loading the saved account when the IDE
+starts is not a login. Its `target` is the place of the last start (`AuthorizationPlace`):
+
+| `target`              | The learner clicked "Log in"…                                                 |
+|-----------------------|-------------------------------------------------------------------------------|
+| `settings`            | in the plugin's settings                                                      |
+| `widget`              | on the Hyperskill widget in the status bar                                    |
+| `start_course_dialog` | in the dialog that opens a course                                             |
+| `submissions_tab`     | on the Submissions tab                                                        |
+| `check`               | after a check whose solution couldn't be sent: they weren't logged in        |
+| `notification`        | in a notification, e.g. the one shown when the next task can't be loaded      |
+| `website`             | nowhere: the website asked the IDE to open a task, and the IDE wasn't logged in |
+| `unknown`             | anywhere else                                                                 |
+
+`duration_ms` runs from the last start to the login: mostly the time in the browser, account creation included.
+`attempts` counts the starts since the previous successful login, this one included: `2` means the learner left the
+browser once and started again.
 
 ## Submissions from the IDE
 
@@ -288,4 +307,144 @@ ORDER BY month
 ClickHouse 23.12 takes only equalities in `JOIN ... ON`, so the 7 days are checked inside `maxIf`.
 
 The server sees nothing before the login. Someone who installs the plugin and never logs in leaves no trace in these
-tables: the plugin's own events wait for a login, too.
+tables: the plugin's own events wait for a login, too. [Marketplace downloads](#marketplace-downloads) give the only
+count from before it.
+
+### Where logins start and how long they take
+
+From the `login` event. `new_accounts` are learners whose Hyperskill account was created in the same 30 days.
+
+```sql
+SELECT target AS place,
+       count() AS logins,
+       uniqExact(user_id) AS learners,
+       uniqExactIf(user_id, user_id IN (
+         SELECT id FROM hyperskill_mariadb.users_stepikuser WHERE date_joined >= today() - 30
+       )) AS new_accounts,
+       countIf(JSONExtractUInt(frontend_context, 'attempts') > 1) AS after_a_retry,
+       quantile(0.5)(JSONExtractUInt(frontend_context, 'duration_ms')) / 1000 AS median_seconds,
+       quantile(0.9)(JSONExtractUInt(frontend_context, 'duration_ms')) / 1000 AS p90_seconds
+FROM hyperskill.content
+WHERE platform = 'edutools' AND action = 'login' AND date >= today() - 30
+GROUP BY place
+ORDER BY logins DESC
+```
+
+### The stage where learners leave a project
+
+A learner has left when the IDE has seen nothing from them for 14 days and they haven't completed the project of
+the last stage they worked on. That stage is the last one they opened (`view`) or sent a solution to. `reached` counts
+everyone who worked on the stage in the window, `left_after_solving_it` those who solved the stage and never opened
+the next one. Stage and project names come from the server's database.
+
+```sql
+WITH events AS (
+  SELECT user_id, dt, action,
+         if(platform = 'ide', stage_id, toInt32OrZero(extract(page, '^/projects/\\d+/stages/(\\d+)/'))) AS stage,
+         if(platform = 'ide', project_id, toInt32OrZero(extract(page, '^/projects/(\\d+)/'))) AS project
+  FROM hyperskill.content
+  WHERE date >= today() - 120 AND platform IN ('edutools', 'ide')
+),
+learners AS (
+  SELECT user_id,
+         max(dt) AS last_seen,
+         argMaxIf(stage, dt, stage > 0) AS last_stage,
+         argMaxIf(project, dt, stage > 0) AS last_project,
+         groupUniqArrayIf(stage, action = 'completed_stage' AND stage > 0) AS completed_stages,
+         groupUniqArrayIf(project, action = 'completed_project' AND project > 0) AS completed_projects,
+         groupUniqArrayIf(stage, stage > 0) AS stages
+  FROM events
+  GROUP BY user_id
+  HAVING length(stages) > 0
+),
+per_stage AS (
+  SELECT stage,
+         count() AS reached,
+         countIf(last_stage = stage AND last_seen < today() - 14 AND NOT has(completed_projects, last_project)) AS left_here,
+         countIf(last_stage = stage AND last_seen < today() - 14 AND NOT has(completed_projects, last_project)
+                 AND has(completed_stages, stage)) AS left_after_solving_it
+  FROM learners ARRAY JOIN stages AS stage
+  GROUP BY stage
+)
+SELECT p.title AS project, s.`order` AS stage_number, s.title AS stage_title,
+       ps.reached AS reached, ps.left_here AS left_here, ps.left_after_solving_it AS left_after_solving_it,
+       round(ps.left_here / ps.reached * 100) AS left_percent
+FROM per_stage AS ps
+LEFT JOIN (SELECT id, project_id, `order`, title FROM hyperskill_mariadb.stages_stage) AS s ON s.id = ps.stage
+LEFT JOIN (SELECT id, title FROM hyperskill_mariadb.projects_project) AS p ON p.id = s.project_id
+WHERE ps.reached >= 30
+ORDER BY left_percent DESC, reached DESC
+```
+
+In mid-December 2026, over 120 days, 1,316 learners had left: 722 at stage 1, 240 at stage 2, 179 at stage 3 and
+175 later. 190 of those who left at stage 1 had solved it and never opened stage 2. The first stage of Web Quiz
+Engine with Java lost 36% of the 77 learners who reached it, Minesweeper (Kotlin) 35% of 34, Password Hacker with
+Python 29% of 52. Leaving the IDE is not leaving Hyperskill: a learner may go on with topics on the website.
+
+## Marketplace downloads
+
+The Analytics tab of the plugin's page on JetBrains Marketplace (plugin 28001, `org.hyperskill.academy`; the vendor
+sees it on the plugin's edit page) counts downloads by month in two ways:
+
+- all downloads: every install and every update;
+- unique downloads (the "Unique downloads only" switch): one per IDE a month, by the IDE's user ID, whether it
+  installed the plugin or updated it.
+
+Neither tells a new install from an update, and neither knows the Hyperskill account. The page reads them from
+`/statistic/downloads-count/month` and `/statistic/downloads-unique/month`, but a plain request with the vendor's
+cookies got 403, so a script can't fetch them yet. The public `/api/plugins/28001/updates` gives only each version's
+total.
+
+The learners and first logins below come from ClickHouse: learners with any event from the IDE that month, and
+learners whose first login through the plugin's OAuth application was that month (see
+[From logging in to the first solved task](#from-logging-in-to-the-first-solved-task)).
+
+| Month               | All downloads | Unique downloads | Learners in the IDE | First logins |
+|---------------------|--------------:|-----------------:|--------------------:|-------------:|
+| 2025-12             | 4,273         | 2,731            | 2,228               | 492          |
+| 2026-01             | 4,348         | 3,244            | 2,206               | 375          |
+| 2026-02             | 3,060         | 2,383            | 2,023               | 350          |
+| 2026-03             | 5,446         | 3,529            | 1,931               | 351          |
+| 2026-04             | 5,055         | 3,432            | 1,590               | 360          |
+| 2026-05             | 4,630         | 3,058            | 1,562               | 294          |
+| 2026-06             | 3,167         | 2,332            | 1,555               | 250          |
+| 2026-07             | 5,507         | 2,966            | 1,553               | 257          |
+| 2026-08             | 6,451         | 3,129            | 1,512               | 314          |
+| 2026-09             | 5,237         | 3,200            | 1,571               | 356          |
+| 2026-10             | 4,205         | 2,844            | 1,487               | 323          |
+| 2026-11             | 4,342         | 2,426            | 1,166               | 225          |
+| 2026-12 (to the 15th) | 2,341       | 1,646            | 706                 | 100          |
+
+- From April to November there were 1.9–2.2 unique downloads a month for every learner who used the plugin; June
+  had 1.5, its only release came on the 26th. The extra IDE may belong to a learner who stopped (an IDE keeps
+  downloading updates), be a learner's second IDE, or have never logged in. These numbers can't tell which.
+- From January to November first logins were 9–15% of the unique downloads.
+- All downloads follow the number of releases: August had three and the most downloads, 6,451, while its 3,129
+  unique downloads were close to other months.
+- The plugin's downloads start in November 2025. The first logins of December 2025 probably include learners of the
+  JetBrains Academy plugin who logged in again after moving to this one.
+
+To count the installs that never log in, the plugin would have to report its first start before a login. It doesn't:
+every event waits for a login.
+
+```sql
+WITH first_login AS (
+  SELECT user_id, min(created) AS first_at
+  FROM hyperskill_mariadb.oauth2_provider_accesstoken
+  WHERE application_id = 91 AND source_refresh_token_id IS NULL
+  GROUP BY user_id
+),
+logins AS (
+  SELECT toStartOfMonth(first_at) AS month, count() AS first_logins
+  FROM first_login GROUP BY month
+),
+active AS (
+  SELECT toStartOfMonth(date) AS month, uniqExact(user_id) AS learners_in_ide
+  FROM hyperskill.content
+  WHERE date >= toStartOfMonth(today()) - INTERVAL 12 MONTH AND platform IN ('edutools', 'ide')
+  GROUP BY month
+)
+SELECT a.month, a.learners_in_ide, l.first_logins
+FROM active AS a LEFT JOIN logins AS l ON l.month = a.month
+ORDER BY a.month
+```

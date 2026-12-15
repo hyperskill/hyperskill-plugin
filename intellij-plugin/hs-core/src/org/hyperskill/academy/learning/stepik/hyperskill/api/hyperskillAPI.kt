@@ -30,6 +30,7 @@ import org.jetbrains.annotations.TestOnly
 import java.util.*
 
 const val ACTION = "action"
+const val ATTEMPTS = "attempts"
 const val CONTEXT = "context"
 const val CLIENT = "client"
 const val CLIENT_TIME = "client_time"
@@ -308,7 +309,10 @@ enum class HyperskillFrontendEventType {
   ERROR,
 
   /** An attempt to install an SDK the course needs, a JDK or a Python interpreter, has ended. Its outcome is the event's target */
-  SDK_INSTALL;
+  SDK_INSTALL,
+
+  /** The learner has logged in to Hyperskill from the IDE. Where they started is the event's target */
+  LOGIN;
 
   /**
    ** need this as enums are (de)serialized using toString
@@ -368,10 +372,15 @@ class HyperskillFrontendEventContext {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   var sdkVersion: String? = null
 
+  /** How many times the learner started to log in before it succeeded, this time included */
+  @JsonProperty(ATTEMPTS)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var attempts: Int? = null
+
   override fun toString(): String {
     return "HyperskillFrontendEventContext(client=$client, ideVersion=$ideVersion, ideEdition=$ideEdition, " +
            "eduToolsVersion=$eduToolsVersion, reason=$reason, durationMs=$durationMs, location=$location, " +
-           "sdk=$sdk, sdkVersion=$sdkVersion)"
+           "sdk=$sdk, sdkVersion=$sdkVersion, attempts=$attempts)"
   }
 }
 
