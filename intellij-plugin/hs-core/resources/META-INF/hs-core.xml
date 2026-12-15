@@ -349,8 +349,6 @@
                            implementationClass="org.hyperskill.academy.learning.compatibility.PyCourseCompatibilityProvider"/>
     <compatibilityProvider language="JavaScript"
                            implementationClass="org.hyperskill.academy.learning.compatibility.JsCourseCompatibilityProvider"/>
-    <compatibilityProvider language="Rust"
-                           implementationClass="org.hyperskill.academy.learning.compatibility.RsCourseCompatibilityProvider"/>
     <compatibilityProvider language="go"
                            implementationClass="org.hyperskill.academy.learning.compatibility.GoCourseCompatibilityProvider"/>
     <compatibilityProvider language="PHP"

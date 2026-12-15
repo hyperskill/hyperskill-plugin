@@ -49,7 +49,6 @@ val Project.baseVersion: String
 val Project.pythonProPlugin: String get() = propertyOrDefault("pythonProPlugin", "Pythonid:latest")
 val Project.pythonCommunityPlugin: String get() = propertyOrDefault("pythonCommunityPlugin", "PythonCore:latest")
 val Project.scalaPlugin: String get() = propertyOrDefault("scalaPlugin", "org.intellij.scala:latest")
-val Project.rustPlugin: String get() = propertyOrDefault("rustPlugin", "com.jetbrains.rust:latest")
 val Project.goPlugin: String get() = propertyOrDefault("goPlugin", "org.jetbrains.plugins.go:latest")
 val Project.phpPlugin: String get() = propertyOrDefault("phpPlugin", "com.jetbrains.php:latest")
 val Project.psiViewerPlugin: String get() = propertyOrDefault("psiViewerPlugin", "PsiViewer:latest")
@@ -101,12 +100,6 @@ val Project.javaScriptPlugins: List<String>
   get() = listOf(
     javaScriptPlugin,
     nodeJsPlugin
-  )
-
-val Project.rustPlugins: List<String>
-  get() = listOf(
-    rustPlugin,
-    tomlPlugin
   )
 
 val Project.cppPlugins: List<String>

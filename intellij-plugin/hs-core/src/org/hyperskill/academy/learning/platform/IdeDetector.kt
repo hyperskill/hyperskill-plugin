@@ -25,7 +25,6 @@ object IdeDetector {
   fun isGoLand(): Boolean = currentProductCode == "GO"
   fun isPhpStorm(): Boolean = currentProductCode == "PS"
   fun isWebStorm(): Boolean = currentProductCode == "WS"
-  fun isRustRover(): Boolean = currentProductCode == "RR"
   fun isRider(): Boolean = currentProductCode == "RD"
   fun isDataSpell(): Boolean = currentProductCode == "DS"
 

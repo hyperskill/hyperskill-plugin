@@ -17,8 +17,7 @@ Compatibility" in `CLAUDE.md`; this file holds what those rules don't say.
 ## Compile
 
 - **Unresolved reference / cannot find symbol** on a platform or bundled-plugin API: removed or renamed.
-  Prefer a call that exists on every supported version over a per-version shim. Example: Rust 263 removed
-  `org.rust.openapiext.toPsiFile`; the plugin calls `PsiManager.findFile`, which that helper wrapped.
+  Prefer a call that exists on every supported version over a per-version shim.
 - **Cannot access class** / class missing from the classpath: the class moved into a content module or a
   separate bundled plugin. Compilation needs `bundledModule("<module>")`; the build scripts'
   `bundledModulesSince(version, <branch>, ...)` adds it only from the branch where the move happened.
@@ -42,12 +41,12 @@ Compatibility" in `CLAUDE.md`; this file holds what those rules don't say.
 - Bundled plugins of the test IDE all land on the test classpath. One that breaks there is excluded via
   `org.jetbrains.intellij.platform.testIdeBundledPluginsClasspathExcludes` in `gradle.properties`; the
   property replaces the default list, so keep the existing entries when adding one.
-- Marketplace plugins (Python, Rust, Go, PHP, Scala) resolve as `:latest` compatible with the target IDE,
-  so a bump can change them too. Rust builds are per OS since 263.
+- Marketplace plugins (Python, Go, PHP, Scala) resolve as `:latest` compatible with the target IDE,
+  so a bump can change them too.
 
 ## Verify (Plugin Verifier)
 
-- **"Package not found"** for an optional-plugin API (`com.jetbrains.php.*`, `org.rust.*`, ...), reported
+- **"Package not found"** for an optional-plugin API (`com.jetbrains.php.*`, `org.jetbrains.plugins.go.*`, ...), reported
   against hs-core: a lambda passed to an hs-core `inline` function (`invokeLater`,
   `runReadActionInSmartMode`) calls that API, and the inlined class is attributed to hs-core. Make the
   lambda body a single call to a private non-inline method that holds the optional-plugin calls.

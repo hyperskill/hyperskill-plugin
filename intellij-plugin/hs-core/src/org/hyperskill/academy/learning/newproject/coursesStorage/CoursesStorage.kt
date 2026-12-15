@@ -2,7 +2,6 @@ package org.hyperskill.academy.learning.newproject.coursesStorage
 
 import com.intellij.openapi.components.*
 import org.hyperskill.academy.learning.EduTestAware
-import org.hyperskill.academy.learning.newproject.ui.welcomeScreen.JBACourseFromStorage
 import org.jetbrains.annotations.TestOnly
 
 // It doesn't implement the platform's `CourseDataStorage`: nothing registers it as a `coursesStorageProvider` for the welcome screen Learn tab,
@@ -13,10 +12,6 @@ class CoursesStorage : CoursesStorageBase(), EduTestAware {
 
   fun removeCourseByLocation(location: String): Boolean {
     return super.doRemoveCourseByLocation(location)
-  }
-
-  fun getAllCourses(): List<JBACourseFromStorage> {
-    return state.courses
   }
 
   @TestOnly
