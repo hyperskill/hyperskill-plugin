@@ -55,6 +55,7 @@ const val IS_RECOMMENDED = "is_recommended"
 const val IS_REMOTE_TESTED = "is_remote_tested"
 const val IS_TEMPLATE_BASED = "is_template_based"
 const val LANGUAGE = "language"
+const val LOCATION = "location"
 const val META = "meta"
 const val PROFILES = "profiles"
 const val PROJECT = "project"
@@ -296,7 +297,13 @@ enum class HyperskillFrontendEventType {
   VIEW,
 
   /** A check of a solution in the IDE has ended. Its outcome is the event's target */
-  CHECK;
+  CHECK,
+
+  /** A request from the website to open a stage or a problem in the IDE has been handled. Its outcome is the event's target */
+  OPEN_IN_IDE,
+
+  /** The plugin has failed with an exception. Its class is the event's target */
+  ERROR;
 
   /**
    ** need this as enums are (de)serialized using toString
@@ -341,9 +348,14 @@ class HyperskillFrontendEventContext {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   var durationMs: Long? = null
 
+  /** The plugin's code where an error was thrown: `class.method:line` */
+  @JsonProperty(LOCATION)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var location: String? = null
+
   override fun toString(): String {
     return "HyperskillFrontendEventContext(client=$client, ideVersion=$ideVersion, ideEdition=$ideEdition, " +
-           "eduToolsVersion=$eduToolsVersion, reason=$reason, durationMs=$durationMs)"
+           "eduToolsVersion=$eduToolsVersion, reason=$reason, durationMs=$durationMs, location=$location)"
   }
 }
 
