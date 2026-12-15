@@ -12,6 +12,7 @@ import okhttp3.*
 import org.apache.http.client.utils.URIBuilder
 import org.hyperskill.academy.learning.*
 import org.hyperskill.academy.learning.api.EduOAuthCodeFlowConnector
+import org.hyperskill.academy.learning.authUtils.AuthorizationPlace
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.CODE_ARGUMENT
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL
@@ -34,6 +35,7 @@ import org.hyperskill.academy.learning.stepik.api.StepikBasedConnector.Companion
 import org.hyperskill.academy.learning.stepik.hyperskill.*
 import org.hyperskill.academy.learning.stepik.hyperskill.checker.WebSocketConnectionState
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillTaskBuilder
+import org.hyperskill.academy.learning.stepik.hyperskill.metrics.HyperskillMetricsService
 import org.hyperskill.academy.learning.stepik.hyperskill.settings.HyperskillSettings
 import org.hyperskill.academy.learning.taskToolWindow.ui.TaskToolWindowView
 import org.hyperskill.academy.learning.taskToolWindow.ui.tab.TabType.TOPICS_TAB
@@ -91,6 +93,10 @@ abstract class HyperskillConnector : EduOAuthCodeFlowConnector<HyperskillAccount
 
   override fun doRefreshTokens() {
     refreshTokens()
+  }
+
+  override fun loginFinished(place: AuthorizationPlace, durationMs: Long, attempts: Int) {
+    HyperskillMetricsService.getInstance().loggedIn(place, durationMs, attempts)
   }
 
   // Authorization requests:

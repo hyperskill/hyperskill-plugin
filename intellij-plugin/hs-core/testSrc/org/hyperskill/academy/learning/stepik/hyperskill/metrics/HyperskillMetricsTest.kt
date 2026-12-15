@@ -13,6 +13,7 @@ import com.intellij.util.xmlb.XmlSerializer
 import org.hyperskill.academy.learning.EduNames
 import org.hyperskill.academy.learning.EduTestCase
 import org.hyperskill.academy.learning.MockResponseFactory
+import org.hyperskill.academy.learning.authUtils.AuthorizationPlace
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL_PROBLEMS
@@ -266,6 +267,52 @@ class HyperskillMetricsTest : EduTestCase() {
     assertTrue(json, json.contains("\"sdk\":\"jdk\""))
     assertTrue(json, json.contains("\"sdk_version\":\"17\""))
     assertTrue(json, json.contains("\"reason\":\"download_failed\""))
+  }
+
+  @Test
+  fun `test login from the IDE is recorded with its place and attempts`() {
+    logOutFakeHyperskillUser()
+    val connector = HyperskillConnector.getInstance()
+
+    // The first try was abandoned in the browser, the second one succeeded
+    connector.doAuthorize(authorizationPlace = AuthorizationPlace.START_COURSE_DIALOG)
+    connector.doAuthorize(authorizationPlace = AuthorizationPlace.WIDGET)
+    logInFakeHyperskillUser()
+
+    val event = metricsService.allFrontendEvents(emptyQueue = false).single()
+    assertEquals(HyperskillFrontendEventType.LOGIN, event.action)
+    assertEquals(HyperskillMetricsService.IDE_ROUTE, event.route)
+    assertEquals("widget", event.target)
+    assertEquals(2, event.context.attempts)
+    assertNotNull(event.context.durationMs)
+
+    val json = HyperskillConnector.getInstance().objectMapper.writeValueAsString(event)
+    assertTrue(json, json.contains("\"action\":\"login\""))
+    assertTrue(json, json.contains("\"attempts\":2"))
+  }
+
+  @Test
+  fun `test account loaded without a login is not recorded`() {
+    logOutFakeHyperskillUser()
+
+    // As the IDE does at startup with the saved account
+    logInFakeHyperskillUser()
+
+    assertEmpty(metricsService.allFrontendEvents(emptyQueue = false))
+  }
+
+  @Test
+  fun `test login started before a logout is still recorded`() {
+    logOutFakeHyperskillUser()
+    HyperskillConnector.getInstance().doAuthorize(authorizationPlace = AuthorizationPlace.SETTINGS)
+
+    // A logout sets and clears the connector's place of authorization
+    HyperskillConnector.getInstance().doLogout(AuthorizationPlace.WIDGET)
+    logInFakeHyperskillUser()
+
+    val event = metricsService.allFrontendEvents(emptyQueue = false).single()
+    assertEquals("settings", event.target)
+    assertEquals(1, event.context.attempts)
   }
 
   private fun failInPlugin(): Throwable = IllegalStateException(SECRET_MESSAGE)

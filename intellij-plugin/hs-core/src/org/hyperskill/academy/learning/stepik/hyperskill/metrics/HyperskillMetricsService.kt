@@ -6,6 +6,7 @@ import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.util.xmlb.annotations.XCollection
 import org.hyperskill.academy.learning.EduTestAware
+import org.hyperskill.academy.learning.authUtils.AuthorizationPlace
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.Course
@@ -140,6 +141,22 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
       context.sdkVersion = sdkVersion
       context.reason = reason
       context.durationMs = durationMs
+    }
+
+    frontendEvents.add(event)
+  }
+
+  /**
+   * Records a login to Hyperskill from the IDE: where it was started, how long it took since the learner was sent to
+   * the browser, and how many times they started it before it succeeded
+   */
+  fun loggedIn(place: AuthorizationPlace, durationMs: Long, attempts: Int) {
+    val event = HyperskillFrontendEvent().apply {
+      route = IDE_ROUTE
+      action = HyperskillFrontendEventType.LOGIN
+      target = place.name.lowercase()
+      context.durationMs = durationMs
+      context.attempts = attempts
     }
 
     frontendEvents.add(event)

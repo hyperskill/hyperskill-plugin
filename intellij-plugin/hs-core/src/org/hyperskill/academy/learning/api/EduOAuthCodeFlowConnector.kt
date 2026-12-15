@@ -9,6 +9,7 @@ import org.apache.commons.codec.binary.Base64
 import org.apache.http.client.utils.URIBuilder
 import org.hyperskill.academy.learning.EduBrowser
 import org.hyperskill.academy.learning.EduLogInListener
+import org.hyperskill.academy.learning.EduTestAware
 import org.hyperskill.academy.learning.authUtils.*
 import org.hyperskill.academy.learning.courseFormat.UserInfo
 import org.hyperskill.academy.learning.isUnitTestMode
@@ -18,6 +19,7 @@ import org.hyperskill.academy.learning.network.executeHandlingExceptions
 import org.hyperskill.academy.learning.notification.EduNotificationManager
 import org.hyperskill.academy.learning.onError
 import org.jetbrains.ide.BuiltInServerManager
+import org.jetbrains.annotations.TestOnly
 import org.jetbrains.ide.RestService
 import java.net.HttpURLConnection.*
 import java.net.URI
@@ -29,7 +31,7 @@ import kotlin.text.Charsets.US_ASCII
  * Base class for OAuthConnectors using [Authorization Code Flow with Proof Key for Code Exchange (PKCE)](https://auth0.com/docs/get-started/authentication-and-authorization-flow/authorization-code-flow-with-proof-key-for-code-exchange-pkce)
  */
 abstract class EduOAuthCodeFlowConnector<Account : OAuthAccount<*>, SpecificUserInfo : UserInfo> :
-  EduLoginConnector<Account, SpecificUserInfo>() {
+  EduLoginConnector<Account, SpecificUserInfo>(), EduTestAware {
   protected open val redirectHost = "localhost"
 
   protected open val baseOAuthTokenUrl: String = "oauth2/token/"
@@ -52,6 +54,15 @@ abstract class EduOAuthCodeFlowConnector<Account : OAuthAccount<*>, SpecificUser
    */
   private var submissionTabListener: EduLogInListener? = null
 
+  /**
+   * The login started by [doAuthorize] that hasn't succeeded yet, reported by [loginFinished] once it does.
+   * Kept apart from [authorizationPlace], which a logout also sets and clears.
+   * Must be changed only with synchronization
+   */
+  private var pendingLogin: PendingLogin? = null
+
+  private class PendingLogin(val place: AuthorizationPlace, val startedAt: Long, val attempts: Int)
+
   @Synchronized
   override fun doAuthorize(
     vararg postLoginActions: Runnable,
@@ -66,6 +77,7 @@ abstract class EduOAuthCodeFlowConnector<Account : OAuthAccount<*>, SpecificUser
     }
 
     this.authorizationPlace = authorizationPlace
+    pendingLogin = PendingLogin(authorizationPlace, System.currentTimeMillis(), (pendingLogin?.attempts ?: 0) + 1)
     setPostLoginActions(postLoginActions.asList())
     val url = generateAuthorizationUrl()
     LOG.info("Opening authorization URL in browser for $platformName")
@@ -102,8 +114,18 @@ abstract class EduOAuthCodeFlowConnector<Account : OAuthAccount<*>, SpecificUser
       it.run()
     }
     submissionTabListener?.userLoggedIn()
+    // The account is also set when the IDE loads it at startup: that is not a login
+    pendingLogin?.let { loginFinished(it.place, System.currentTimeMillis() - it.startedAt, it.attempts) }
+    pendingLogin = null
     authorizationPlace = null
   }
+
+  /**
+   * Called once a login started by [doAuthorize] has succeeded.
+   * [durationMs] is the time since the last [doAuthorize], mostly spent in the browser;
+   * [attempts] counts the logins started since the previous one that succeeded, this one included
+   */
+  protected open fun loginFinished(place: AuthorizationPlace, durationMs: Long, attempts: Int) {}
 
   /**
    * Designed to be called in a single place `*Settings.setAccount` for every platform
@@ -114,6 +136,12 @@ abstract class EduOAuthCodeFlowConnector<Account : OAuthAccount<*>, SpecificUser
     LOG.info("User logged out from $platformName")
     submissionTabListener?.userLoggedOut()
     authorizationPlace = null
+  }
+
+  @TestOnly
+  @Synchronized
+  override fun cleanUpState() {
+    pendingLogin = null
   }
 
   /**
