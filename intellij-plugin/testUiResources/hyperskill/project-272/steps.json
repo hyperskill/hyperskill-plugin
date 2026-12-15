@@ -1,0 +1,622 @@
+{
+  "meta": {
+    "has_next": false,
+    "has_previous": false,
+    "page": 1
+  },
+  "steps": [
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": null,
+          "description_format": "HTML",
+          "description_text": "<h2>Description</h2>\n\n<p>We need to store a lot of information in the library database: return dates, members' names, books available, and much more. For this purpose, we should create tables and match their columns with the correct data types. Let's get started!</p>\n\n<h2>Objectives</h2>\n\n<p>Take a look at the database outline below.</p>\n\n<p style=\"text-align: center;\"><img alt=\"\" height=\"351\" name=\"mavNnpCHrh.jpg\" src=\"https://ucarecdn.com/416d47bd-6c7d-4b85-95ab-08f52e4b9dfe/\" width=\"660\"></p>\n\n<ul>\n</ul>\n\n<p>The table <code>book</code> contains information about all the books in the library: title, author's name, genre, number of pages and year of publication, rating, and how many books are available.</p>\n\n<p>The <code>student</code>  and <code>staff</code>  tables include information about the employees who issue books and readers.</p>\n\n<p>The <code>operation</code>  table includes information about transactions that have occurred: who issued the book and to whom, and the date of issue (<code style=\"color: #000000;\">iss_date</code>), as well as the planned return date (<code style=\"color: #000000;\">return_date</code>) and the return indicator (<code style=\"color: #000000;\">return_indicator</code>, issued — <code>0</code>, returned — <code>1</code>).</p>\n\n<p>Your task is to create tables, set the data types for the columns, and apply the SQL constraints.</p>\n\n<p>Pay attention to the following:</p>\n\n<ul>\n\t<li>Don’t forget to highlight the primary key and foreign key features. On the scheme, they are marked in bold and connected with lines.</li>\n\t<li>Restrict the columns to NOT NULL.</li>\n</ul>\n\n<p>[ALERT-primary]Use the SQLite syntax for creating tables. The following links could help you to find more information on data types and foreign key in SQLite: <a href=\"https://www.sqlite.org/datatype3.html\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">Datatypes in SQLite</a>, <a href=\"https://www.sqlite.org/foreignkeys.html\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">Foreign Key Support.</a>[/ALERT]</p>\n\n<h2>Example</h2>\n\n<p>[ALERT-warning]Assign your queries to the variables, as in the example. It is required for testing only.[/ALERT]</p>\n\n<p><strong>Example 1</strong>: <em>an extract from the program</em></p>\n\n<pre><code class=\"language-sql\">create_book_table = \"CREATE TABLE book (\n   id INTEGER PRIMARY KEY NOT NULL,\n   ...\n   ...\n);\"\n\ncreate_student_table = \"CREATE TABLE student (\n   id INTEGER PRIMARY KEY NOT NULL,\n   ...\n   ...\n);\"</code></pre>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": false,
+              "name": "test/__init__.py",
+              "placeholders": [],
+              "text": ""
+            },
+            {
+              "is_visible": false,
+              "name": "test/tests.py",
+              "placeholders": [],
+              "text": "from hstest import SQLTest, dynamic_test, correct, wrong\n\n\nclass Test(SQLTest):\n    queries = {\n        'create_book_table': None,\n        'create_student_table': None,\n        'create_staff_table': None,\n        'create_operation_table': None\n    }\n\n    @dynamic_test\n    def test_create_table(self):\n        self.execute('PRAGMA foreign_keys = ON')\n        self.execute('create_book_table')\n        self.execute('create_student_table')\n        self.execute('create_staff_table')\n        self.execute('create_operation_table')\n\n        result_book = self.execute_and_fetch_all(\"PRAGMA table_info(book);\")\n        result_student = self.execute_and_fetch_all(\"PRAGMA table_info(student);\")\n        result_staff = self.execute_and_fetch_all(\"PRAGMA table_info(staff);\")\n        result_operation = self.execute_and_fetch_all(\"PRAGMA table_info(operation);\")\n        operation_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(operation);\")\n        book_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(book);\")\n        student_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(student);\")\n        staff_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(staff);\")\n\n        if not result_book:\n            return wrong(\"Book table is missing!\")\n\n        if not result_student:\n            return wrong(\"Student table is missing!\")\n\n        if not result_staff:\n            return wrong(\"Staff table is missing!\")\n\n        if not result_operation:\n            return wrong(\"Operation table is missing!\")\n\n        book_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"isbn\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"book_name\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"genre\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"author\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"book_year\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"book_count\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"book_page\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"rank\": {\"type\": \"REAL\", \"pk\": 0},\n        }\n\n        student_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"full_name\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"gender\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"date_of_birth\": {\"type\": \"TEXT\", \"pk\": 0},\n        }\n\n        staff_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"full_name\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"gender\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"date_of_birth\": {\"type\": \"TEXT\", \"pk\": 0},\n        }\n\n        operation_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"student_id\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"staff_id\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"book_id\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"iss_date\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"return_date\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"return_indicator\": {\"type\": \"NUMERIC\", \"pk\": 0},\n        }\n\n        tables = [\n            ('book', book_columns, result_book),\n            ('student', student_columns, result_student),\n            ('staff', staff_columns, result_staff),\n            ('operation', operation_columns, result_operation)\n        ]\n\n        for table_name, expected_cols, actual_cols in tables:\n            expected = set(expected_cols.keys())\n            actual = set(row[1] for row in actual_cols)\n\n            if expected - actual:\n                attrs = \", \".join(f\"'{attr}'\" for attr in expected - actual)\n                return wrong(\n                    f\"Columns are missing in the '{table_name}' table: {attrs}\"\n                )\n\n            if actual - expected:\n                attrs = \", \".join(f\"'{attr}'\" for attr in actual - expected)\n                return wrong(\n                    f\"Unexpected columns in '{table_name}' table: {attrs}\"\n                )\n\n            for _, col_name, col_type, notnull, _, pk in actual_cols:\n                if pk and not expected_cols[col_name]['pk']:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + \"should not be declared as PRIMARY KEY\"\n                    )\n\n                if not pk and expected_cols[col_name]['pk']:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + \"should be declared as PRIMARY KEY\"\n                    )\n\n                if col_type.upper() != expected_cols[col_name]['type']:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + f\"should be of {expected_cols[col_name]['type']} type\"\n                    )\n\n                if not notnull and not pk:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + \"should have the NOT NULL constraint\"\n                    )\n\n        actual_fk = {row[2:5] for row in operation_foreign_key}\n        expected_fk = {\n            ('student', 'student_id', 'id'),\n            ('staff', 'staff_id', 'id'),\n            ('book', 'book_id', 'id')\n        }\n\n        for fk in expected_fk:\n            if fk not in actual_fk:\n                table_name, attr, ref_attr = fk\n                return wrong(\n                    f\"'{attr}' column in the 'operation' table \"\n                    + \"should be declared as FOREIGN KEY referencing the \"\n                    + f\"'{ref_attr}' column in the '{table_name}' table\"\n                )\n\n        if len(actual_fk) > len(expected_fk):\n            extra_fk = actual_fk - expected_fk\n            attr_list = \", \".join(f\"'{item[1]}'\" for item in extra_fk)\n            return wrong(\n                \"These columns in the 'operation' table should not have the \"\n                + f\"FOREIGN KEY constraint: {attr_list}\"\n            )\n\n        for fk in [book_foreign_key, student_foreign_key, staff_foreign_key]:\n            if fk:\n                return wrong(\n                    \"Only the 'operation' table should have foreign keys\"\n                )\n\n        return correct()\n\n\nif __name__ == '__main__':\n    Test().run_tests()\n"
+            },
+            {
+              "is_visible": true,
+              "name": "main.sql",
+              "placeholders": [],
+              "text": ""
+            },
+            {
+              "is_visible": false,
+              "name": "tests.py",
+              "placeholders": [],
+              "text": "from test.tests import Test\n\nif __name__ == '__main__':\n    Test().run_tests()\n"
+            }
+          ],
+          "format_version": 14,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "requirements.txt",
+                "text": "https://github.com/hyperskill/hs-test-python/archive/release.tar.gz"
+              }
+            ]
+          },
+          "language": "",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage1"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<p></p>\n<h5 id=\"description\">Description</h5>\n<p>We need to store a lot of information in the library database: return dates, members' names, books available, and much more. For this purpose, we should create tables and match their columns with the correct data types. Let's get started!</p>\n<h5 id=\"objectives\">Objectives</h5>\n<p>Take a look at the database outline below.</p>\n<p style=\"text-align: center;\"><picture><img alt=\"Database for the Library Management System project\" height=\"299\" name=\"lms-erd.svg\" src=\"https://ucarecdn.com/d1abdf6e-1472-4d1e-b0cc-7b610950a314/\" width=\"629\"/></picture></p>\n<p>The table <code class=\"language-sql\">book</code> contains information about all the books in the library: title, author's name, genre, number of pages and year of publication, rating, and how many books are available.</p>\n<p>The <code class=\"language-sql\">student</code>  and <code class=\"language-sql\">staff</code>  tables include information about the employees who issue books and readers.</p>\n<p>The <code class=\"language-sql\">operation</code>  table includes information about transactions that have occurred: who issued the book and to whom, and the date of issue (<code class=\"language-sql\">iss_date</code>), as well as the planned return date (<code class=\"language-sql\">return_date</code>) and the return indicator (<code class=\"language-sql\">return_indicator</code>, issued — <code class=\"language-sql\">0</code>, returned — <code class=\"language-sql\">1</code>).</p>\n<p>Your task is to create tables, set the data types for the columns, and apply the SQL constraints.</p>\n<p>Pay attention to the following:</p>\n<ul>\n<li>\n<p>Don’t forget to highlight the primary key and foreign key features. On the scheme, they are marked in bold and connected with lines.</p>\n</li>\n<li>\n<p>Restrict the columns to <code class=\"language-sql\">NOT NULL</code>.</p>\n</li>\n<li>\n<p>You do not have to worry about generating unique identifiers for rows within a table if its primary key column is declared as <code class=\"language-sql\">INTEGER PRIMARY KEY</code>.</p>\n</li>\n</ul>\n<p> </p>\n<p></p><div class=\"alert alert-primary\">\n<p>Use the SQLite syntax for creating tables. The following links could help you to find more information on data types and foreign key in SQLite: <a href=\"https://www.sqlite.org/datatype3.html\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">Datatypes in SQLite</a>, <a href=\"https://www.sqlite.org/foreignkeys.html\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">Foreign Key Support.</a></p>\n<p></p></div>\n<p> </p>\n<h5 id=\"example\">Example</h5>\n<p> </p>\n<p></p><div class=\"alert alert-warning\">\n<p>Assign your queries to the variables, as in the example. It is required for testing only.</p>\n<p></p></div>\n<p> </p>\n<p><strong>Example 1</strong>: <em>an extract from the program</em></p>\n<pre><code class=\"language-sql\">create_book_table = \"CREATE TABLE book (\n   id INTEGER PRIMARY KEY,\n   ...\n   ...\n);\"\n\ncreate_student_table = \"CREATE TABLE student (\n   id INTEGER PRIMARY KEY,\n   ...\n   ...\n);\"</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_python",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 28
+        },
+        {
+          "thread": "hint",
+          "total_count": 10
+        },
+        {
+          "thread": "useful link",
+          "total_count": 1
+        },
+        {
+          "thread": "solutions",
+          "total_count": 26
+        }
+      ],
+      "content_created_at": "2023-05-22T23:39:46.531000Z",
+      "content_updated_at": "2023-05-22T23:39:46.679000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 21074,
+      "is_abandoned": false,
+      "is_beta": true,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": false,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": true,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 2,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 2,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 10,
+          "value": 2
+        }
+      ],
+      "modes": [
+        "code_editor"
+      ],
+      "popular_ide": null,
+      "position": 1,
+      "progress_updated_at": null,
+      "project": 272,
+      "readiness": "stable",
+      "seconds_to_complete": 1196.5965469999999,
+      "solved_by": 165,
+      "stage": 1379,
+      "success_rate": 0.13,
+      "title": "Practice 3155804",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2023-06-01T00:24:52.660713Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": null,
+          "description_format": "HTML",
+          "description_text": "<h2>Description</h2>\n\n<p>You have created the necessary tables, but these tables should not remain empty. The library never stops working — readers take and return books every day. Large libraries need long shelves and databases for dealing with massive pools of data. It's time to fill our tables!</p>\n\n<h2>Objectives</h2>\n\n<p>Add the following data requested from you to the required tables:</p>\n\n<ul>\n\t<li>The <code>book</code> table:</li>\n</ul>\n\n<table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\">\n\t<thead>\n\t\t<tr>\n\t\t\t<th>book_name</th>\n\t\t\t<th>isbn</th>\n\t\t\t<th>genre</th>\n\t\t\t<th>author</th>\n\t\t\t<th>book_year</th>\n\t\t\t<th>book_count</th>\n\t\t\t<th>book_page</th>\n\t\t\t<th>rank</th>\n\t\t</tr>\n\t</thead>\n\t<tbody>\n\t\t<tr>\n\t\t\t<td>The Metamorphosis</td>\n\t\t\t<td>0393347095</td>\n\t\t\t<td>Novella</td>\n\t\t\t<td>Franz Kafka</td>\n\t\t\t<td>2014</td>\n\t\t\t<td>2</td>\n\t\t\t<td>128</td>\n\t\t\t<td>4.4</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>Harry Potter And The Order Of The Phoenix</td>\n\t\t\t<td>0439358078</td>\n\t\t\t<td>Fantasy</td>\n\t\t\t<td>J.K. Rowling</td>\n\t\t\t<td>2004</td>\n\t\t\t<td>3</td>\n\t\t\t<td>896</td>\n\t\t\t<td>4.2</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>Anna Karenina</td>\n\t\t\t<td>0198800533</td>\n\t\t\t<td>Realist Novel</td>\n\t\t\t<td>Leo Tolstoy</td>\n\t\t\t<td>2017</td>\n\t\t\t<td>1</td>\n\t\t\t<td>896</td>\n\t\t\t<td>4.6</td>\n\t\t</tr>\n\t</tbody>\n</table>\n\n<ul>\n\t<li>The <code>staff</code> table:</li>\n</ul>\n\n<table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\">\n\t<tbody>\n\t\t<tr>\n\t\t\t<th>full_name</th>\n\t\t\t<th>gender</th>\n\t\t\t<th>date_of_birth</th>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>Steve Smith</td>\n\t\t\t<td>Male</td>\n\t\t\t<td>1992-04-23</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>Ashley Miller</td>\n\t\t\t<td>Female</td>\n\t\t\t<td>1995-01-16</td>\n\t\t</tr>\n\t</tbody>\n</table>\n\n<ul>\n\t<li>The <code>student</code> table:</li>\n</ul>\n\n<table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\">\n\t<thead>\n\t\t<tr>\n\t\t\t<th>full_name</th>\n\t\t\t<th>gender</th>\n\t\t\t<th>date_of_birth</th>\n\t\t</tr>\n\t</thead>\n\t<tbody>\n\t\t<tr>\n\t\t\t<td>Mia Yang</td>\n\t\t\t<td>Female</td>\n\t\t\t<td>1996-09-15</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>Bob Lee</td>\n\t\t\t<td>Male</td>\n\t\t\t<td>1997-12-13</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>Eric Rampy</td>\n\t\t\t<td>Male</td>\n\t\t\t<td>1995-08-21</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>Stefany Ferenz</td>\n\t\t\t<td>Female</td>\n\t\t\t<td>1996-04-01</td>\n\t\t</tr>\n\t</tbody>\n</table>\n\n<p> </p>\n\n<ul>\n\t<li>The <code>operation</code> table:</li>\n</ul>\n\n<table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\">\n\t<thead>\n\t\t<tr>\n\t\t\t<th>student_id</th>\n\t\t\t<th>staff_id</th>\n\t\t\t<th>book_id</th>\n\t\t\t<th>iss_date</th>\n\t\t\t<th>return_date</th>\n\t\t\t<th>return_indicator</th>\n\t\t</tr>\n\t</thead>\n\t<tbody>\n\t\t<tr>\n\t\t\t<td>3</td>\n\t\t\t<td>1</td>\n\t\t\t<td>1</td>\n\t\t\t<td>4 days ago</td>\n\t\t\t<td>10 days later</td>\n\t\t\t<td>False</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>1</td>\n\t\t\t<td>1</td>\n\t\t\t<td>3</td>\n\t\t\t<td>Yesterday</td>\n\t\t\t<td>13 days later</td>\n\t\t\t<td>False</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>2</td>\n\t\t\t<td>2</td>\n\t\t\t<td>2</td>\n\t\t\t<td>Yesterday</td>\n\t\t\t<td>6 days later</td>\n\t\t\t<td>False</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>4</td>\n\t\t\t<td>2</td>\n\t\t\t<td>2</td>\n\t\t\t<td>Today</td>\n\t\t\t<td>14 days later</td>\n\t\t\t<td>False</td>\n\t\t</tr>\n\t</tbody>\n</table>\n\n<p> </p>\n\n<p>Pay attention to the following:</p>\n\n<ul>\n\t<li>Assuming the date, write it in the following format <code>YYYY-MM-DD</code>.</li>\n\t<li>For <code><span style=\"color: #000000;\">return_indicator</span></code> with delivery information: <code>0</code> = <code>False</code><em>, </em><code>1</code> = <code>True</code>.</li>\n</ul>\n\n<h2>Example</h2>\n\n<p>[ALERT-warning]Do not delete the code you've composed in the previous stage. Assign your queries to the variables, as in the example. It is required for testing only.[/ALERT]</p>\n\n<p><strong>Example 1</strong>: <em>an extract from the program</em></p>\n\n<pre><code class=\"language-sql\">insert_book_table = \"INSERT INTO book VALUES (...);\"\n\ninsert_staff_table = \"INSERT INTO staff VALUES (...);\"\n</code></pre>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "main.sql",
+              "placeholders": [],
+              "text": ""
+            },
+            {
+              "is_visible": false,
+              "name": "test/__init__.py",
+              "placeholders": [],
+              "text": ""
+            },
+            {
+              "is_visible": false,
+              "name": "test/tests.py",
+              "placeholders": [],
+              "text": "import sqlite3\n\nfrom hstest import SQLTest, dynamic_test, correct, wrong\nfrom datetime import datetime, timedelta\n\n\nclass Test(SQLTest):\n    queries = {\n        'create_book_table': None,\n        'create_student_table': None,\n        'create_staff_table': None,\n        'create_operation_table': None,\n        'insert_book_table': None,\n        'insert_staff_table': None,\n        'insert_student_table': None,\n        'insert_operation_table': None\n    }\n\n    @dynamic_test\n    def test_create_table(self):\n        self.execute('PRAGMA foreign_keys = ON')\n        self.execute('create_book_table')\n        self.execute('create_student_table')\n        self.execute('create_staff_table')\n        self.execute('create_operation_table')\n\n        result_book = self.execute_and_fetch_all(\"PRAGMA table_info(book);\")\n        result_student = self.execute_and_fetch_all(\"PRAGMA table_info(student);\")\n        result_staff = self.execute_and_fetch_all(\"PRAGMA table_info(staff);\")\n        result_operation = self.execute_and_fetch_all(\"PRAGMA table_info(operation);\")\n        operation_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(operation);\")\n        book_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(book);\")\n        student_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(student);\")\n        staff_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(staff);\")\n\n        book_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"isbn\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"book_name\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"genre\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"author\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"book_year\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"book_count\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"book_page\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"rank\": {\"type\": \"REAL\", \"pk\": 0},\n        }\n\n        student_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"full_name\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"gender\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"date_of_birth\": {\"type\": \"TEXT\", \"pk\": 0},\n        }\n\n        staff_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"full_name\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"gender\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"date_of_birth\": {\"type\": \"TEXT\", \"pk\": 0},\n        }\n\n        operation_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"student_id\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"staff_id\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"book_id\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"iss_date\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"return_date\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"return_indicator\": {\"type\": \"NUMERIC\", \"pk\": 0},\n        }\n\n        tables = [\n            ('book', book_columns, result_book),\n            ('student', student_columns, result_student),\n            ('staff', staff_columns, result_staff),\n            ('operation', operation_columns, result_operation)\n        ]\n\n        for table_name, expected_cols, actual_cols in tables:\n            expected = set(expected_cols.keys())\n            actual = set(row[1] for row in actual_cols)\n\n            if expected - actual:\n                attrs = \", \".join(f\"'{attr}'\" for attr in expected - actual)\n                return wrong(\n                    f\"Columns are missing in the '{table_name}' table: {attrs}\"\n                )\n\n            if actual - expected:\n                attrs = \", \".join(f\"'{attr}'\" for attr in actual - expected)\n                return wrong(\n                    f\"Unexpected columns in '{table_name}' table: {attrs}\"\n                )\n\n            for _, col_name, col_type, notnull, _, pk in actual_cols:\n                if pk and not expected_cols[col_name]['pk']:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + \"should not be declared as PRIMARY KEY\"\n                    )\n\n                if not pk and expected_cols[col_name]['pk']:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + \"should be declared as PRIMARY KEY\"\n                    )\n\n                if col_type.upper() != expected_cols[col_name]['type']:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + f\"should be of {expected_cols[col_name]['type']} type\"\n                    )\n\n                if not notnull and not pk:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + \"should have the NOT NULL constraint\"\n                    )\n\n        actual_fk = {row[2:5] for row in operation_foreign_key}\n        expected_fk = {\n            ('student', 'student_id', 'id'),\n            ('staff', 'staff_id', 'id'),\n            ('book', 'book_id', 'id')\n        }\n\n        for fk in expected_fk:\n            if fk not in actual_fk:\n                table_name, attr, ref_attr = fk\n                return wrong(\n                    f\"'{attr}' column in the 'operation' table \"\n                    + \"should be declared as FOREIGN KEY referencing the \"\n                    + f\"'{ref_attr}' column in the '{table_name}' table\"\n                )\n\n        if len(actual_fk) > len(expected_fk):\n            extra_fk = actual_fk - expected_fk\n            attr_list = \", \".join(f\"'{item[1]}'\" for item in extra_fk)\n            return wrong(\n                \"These columns in the 'operation' table should not have the \"\n                + f\"FOREIGN KEY constraint: {attr_list}\"\n            )\n\n        for fk in [book_foreign_key, student_foreign_key, staff_foreign_key]:\n            if fk:\n                return wrong(\n                    \"Only the 'operation' table should have foreign keys\"\n                )\n\n        return correct()\n\n    @dynamic_test()\n    def test_data_insert(self):\n        self.db.row_factory = sqlite3.Row\n        self.execute('pragma encoding=UTF8')\n        self.execute('insert_book_table')\n        self.execute('insert_staff_table')\n        self.execute('insert_student_table')\n        self.execute('insert_operation_table')\n\n        book_table_data = self.execute_and_fetch_all(\"SELECT * FROM book\")\n\n        book_table_book_name = ['The Metamorphosis','Harry Potter And The Order Of The Phoenix','Anna Karenina']\n        book_table_isbn = ['0393347095','0439358078','0198800533']\n        book_table_book_type = ['Novella','Fantasy','Realist Novel']\n        book_table_book_aut = ['Franz Kafka','J.K. Rowling','Leo Tolstoy']\n        book_table_book_year = [2014,2004,2017]\n        book_table_book_amount = [2,3,1]\n        book_table_book_page = [128,896,896]\n        book_table_score = [4.4,4.2,4.6]\n\n        rowline = 0\n        for row in book_table_data:\n            if row['id'] != rowline+1:\n                return wrong(f\"Incorrect data order: {row['id']}\")\n            if row['book_name'] != book_table_book_name[rowline]:\n                return wrong(f\"Incorrect book name: {row['book_name']}\")\n            if row['isbn'] != book_table_isbn[rowline]:\n                return wrong(f\"Incorrect isbn: {row['isbn']}\")\n            if row['genre'] != book_table_book_type[rowline]:\n                return wrong(f\"Incorrect book type: {row['genre']}\")\n            if row['author'] != book_table_book_aut[rowline]:\n                return wrong(f\"Incorrect book author: {row['author']}\")\n            if row['book_year'] != book_table_book_year[rowline]:\n                return wrong(f\"Incorrect book year: {row['book_year']}\")\n            if row['book_count'] != book_table_book_amount[rowline]:\n                return wrong(f\"Incorrect book amount: {row['book_count']}\")\n            if row['book_page'] != book_table_book_page[rowline]:\n                return wrong(f\"Incorrect book page: {row['book_page']}\")\n            if row['rank'] != book_table_score[rowline]:\n                return wrong(f\"Incorrect book score: {row['rank']}\")\n\n            rowline += 1\n\n\n        student_table_data = self.execute_and_fetch_all(\"SELECT * FROM student\")\n\n        student_table_full_name = ['Mia Yang','Bob Lee','Eric Rampy','Stefany Ferenz']\n        student_table_gender = ['Female','Male','Male','Female']\n        student_table_birth_date = ['1996-09-15','1997-12-13','1995-08-21','1996-04-01']\n\n        rowline = 0\n        for row in student_table_data:\n            if row['id'] != rowline + 1:\n                return wrong(f\"Incorrect data order: {row['id']}\")\n            if row['full_name'] != student_table_full_name[rowline]:\n                return wrong(f\"Incorrect student name: {row['full_name']}\")\n            if row['gender'] != student_table_gender[rowline]:\n                return wrong(f\"Incorrect student gender: {row['gender']}\")\n            if row['date_of_birth'] != student_table_birth_date[rowline]:\n                return wrong(f\"Incorrect student date of birth: {row['date_of_birth']}\")\n\n            rowline += 1\n\n        staff_table_data = self.execute_and_fetch_all(\"SELECT * FROM staff\")\n\n        staff_table_full_name = ['Steve Smith','Ashley Miller']\n        staff_table_gender = ['Male','Female']\n        staff_table_birth_date = ['1992-04-23','1995-01-16']\n\n        rowline = 0\n        for row in staff_table_data:\n            if row['id'] != rowline + 1:\n                return wrong(f\"Incorrect data order: {row['id']}\")\n            if row['full_name'] != staff_table_full_name[rowline]:\n                return wrong(f\"Incorrect staff name: {row['full_name']}\")\n            if row['gender'] != staff_table_gender[rowline]:\n                return wrong(f\"Incorrect staff gender: {row['gender']}\")\n            if row['date_of_birth'] != staff_table_birth_date[rowline]:\n                return wrong(f\"Incorrect staff date of birth: {row['date_of_birth']}\")\n\n            rowline += 1\n\n        operation_table_data = self.execute_and_fetch_all(\"SELECT * FROM operation\")\n\n        today = datetime.now().strftime('%Y-%m-%d')\n        four_days_ago = datetime.now() - timedelta(days=4)\n        yesterday = datetime.now() - timedelta(days=1)\n        six_days_later = datetime.now() + timedelta(days=6)\n        ten_days_later = datetime.now() + timedelta(days=10)\n        thirteen_days_later = datetime.now() + timedelta(days=13)\n        fourteen_days_later = datetime.now() + timedelta(days=14)\n\n        operation_table_student_id = [3,1,2,4]\n        operation_table_staff_id = [1,1,2,2]\n        operation_table_book_id = [1,3,2,2]\n        operation_table_res_date = [four_days_ago.strftime('%Y-%m-%d'),yesterday.strftime('%Y-%m-%d'),yesterday.strftime('%Y-%m-%d'),today]\n        operation_table_iss_date = [ten_days_later.strftime('%Y-%m-%d'),thirteen_days_later.strftime('%Y-%m-%d'),six_days_later.strftime('%Y-%m-%d'),fourteen_days_later.strftime('%Y-%m-%d')]\n        operation_table_is_iss = [0,0,0,0]\n\n        rowline = 0\n        for row in operation_table_data:\n            if row['id'] != rowline + 1:\n                return wrong(f\"Incorrect data order: {row['id']}\")\n            if row['student_id'] != operation_table_student_id[rowline]:\n                return wrong(f\"Incorrect student id: {row['student_id']}\")\n            if row['staff_id'] != operation_table_staff_id[rowline]:\n                return wrong(f\"Incorrect staff id: {row['staff_id']}\")\n            if row['book_id'] != operation_table_book_id[rowline]:\n                return wrong(f\"Incorrect book id: {row['book_id']}\")\n            if row['iss_date'] != operation_table_res_date[rowline]:\n                return wrong(f\"Incorrect reservation date: {row['iss_date']}\")\n            if row['return_date'] != operation_table_iss_date[rowline]:\n                return wrong(f\"Incorrect issue date: {row['return_date']}\")\n            if row['return_indicator'] != operation_table_is_iss[rowline]:\n                return wrong(f\"Incorrect issue information: {row['return_indicator']}\")\n            rowline += 1\n\n        return correct()\n\n\nif __name__ == '__main__':\n    Test().run_tests()\n"
+            },
+            {
+              "is_visible": false,
+              "name": "tests.py",
+              "placeholders": [],
+              "text": "from test.tests import Test\n\nif __name__ == '__main__':\n    Test().run_tests()"
+            }
+          ],
+          "format_version": 14,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "requirements.txt",
+                "text": "https://github.com/hyperskill/hs-test-python/archive/release.tar.gz"
+              }
+            ]
+          },
+          "language": "",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage2"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<p></p><h5 id=\"description\">Description</h5><p>You have created the necessary tables, but these tables should not remain empty. The library never stops working — readers take and return books every day. Large libraries need long shelves and databases for dealing with massive pools of data. It's time to fill our tables!</p><h5 id=\"objectives\">Objectives</h5><p>Add the following data requested from you to the required tables:</p><ul><li><p>The <code class=\"language-sql\">book</code> table:</p></li></ul><table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\"><tbody><tr><th><p>book_name</p></th><th><p>isbn</p></th><th><p>genre</p></th><th><p>author</p></th><th><p>book_year</p></th><th><p>book_count</p></th><th><p>book_page</p></th><th><p>rank</p></th></tr><tr><td><p>The Metamorphosis</p></td><td><p>0393347095</p></td><td><p>Novella</p></td><td><p>Franz Kafka</p></td><td><p>2014</p></td><td><p>2</p></td><td><p>128</p></td><td><p>4.4</p></td></tr><tr><td><p>Harry Potter And The Order Of The Phoenix</p></td><td><p>0439358078</p></td><td><p>Fantasy</p></td><td><p>J.K. Rowling</p></td><td><p>2004</p></td><td><p>3</p></td><td><p>896</p></td><td><p>4.2</p></td></tr><tr><td><p>Anna Karenina</p></td><td><p>0198800533</p></td><td><p>Realist Novel</p></td><td><p>Leo Tolstoy</p></td><td><p>2017</p></td><td><p>1</p></td><td><p>896</p></td><td><p>4.6</p></td></tr></tbody></table><ul><li><p>The <code class=\"language-sql\">staff</code> table:</p></li></ul><table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\"><tbody><tr><th><p>full_name</p></th><th><p>gender</p></th><th><p>date_of_birth</p></th></tr><tr><td><p>Steve Smith</p></td><td><p>Male</p></td><td><p>1992-04-23</p></td></tr><tr><td><p>Ashley Miller</p></td><td><p>Female</p></td><td><p>1995-01-16</p></td></tr></tbody></table><ul><li><p>The <code class=\"language-sql\">student</code> table:</p></li></ul><table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\"><tbody><tr><th><p>full_name</p></th><th><p>gender</p></th><th><p>date_of_birth</p></th></tr><tr><td><p>Mia Yang</p></td><td><p>Female</p></td><td><p>1996-09-15</p></td></tr><tr><td><p>Bob Lee</p></td><td><p>Male</p></td><td><p>1997-12-13</p></td></tr><tr><td><p>Eric Rampy</p></td><td><p>Male</p></td><td><p>1995-08-21</p></td></tr><tr><td><p>Stefany Ferenz</p></td><td><p>Female</p></td><td><p>1996-04-01</p></td></tr></tbody></table><p> </p><ul><li><p>The <code class=\"language-sql\">operation</code> table:</p></li></ul><table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\"><tbody><tr><th><p>student_id</p></th><th><p>staff_id</p></th><th><p>book_id</p></th><th><p>iss_date</p></th><th><p>return_date</p></th><th><p>return_indicator</p></th></tr><tr><td><p>3</p></td><td><p>1</p></td><td><p>1</p></td><td><p>4 days ago</p></td><td><p>10 days later</p></td><td><p>False</p></td></tr><tr><td><p>1</p></td><td><p>1</p></td><td><p>3</p></td><td><p>Yesterday</p></td><td><p>13 days later</p></td><td><p>False</p></td></tr><tr><td><p>2</p></td><td><p>2</p></td><td><p>2</p></td><td><p>Yesterday</p></td><td><p>6 days later</p></td><td><p>False</p></td></tr><tr><td><p>4</p></td><td><p>2</p></td><td><p>2</p></td><td><p>Today</p></td><td><p>14 days later</p></td><td><p>False</p></td></tr></tbody></table><p> </p><p>Pay attention to the following:</p><ul><li><p>Calculate the <code class=\"language-sql\">iss_date</code> and <code class=\"language-sql\">return_date</code> values.</p></li><li><p>You may either write a date as a string in the following format <code class=\"language-sql\">YYYY-MM-DD</code> or use the <code class=\"language-sql\">date()</code> function to calculate a date. For example, <code class=\"language-sql\">date('now')</code> will return the current date. Check out <a href=\"https://www.sqlite.org/lang_datefunc.html\" rel=\"noopener noreferrer nofollow\" target=\"_blank\">this link</a> for more details.</p></li><li><p>For <code class=\"language-sql\">return_indicator</code> with delivery information: <code class=\"language-sql\">0</code> = <code class=\"language-sql\">False</code><em>, </em><code class=\"language-sql\">1</code> = <code class=\"language-sql\">True</code>.</p></li></ul><h5 id=\"example\">Example</h5><p></p><div class=\"alert alert-warning\"><p>Do not delete the code you've composed in the previous stage. Assign your queries to the variables, as in the example. It is required for testing only.</p></div><p></p><p><strong>Example 1</strong>: <em>an extract from the program</em></p><pre><code class=\"language-sql\">insert_book_table = \"INSERT INTO book VALUES (...);\"\n\ninsert_staff_table = \"INSERT INTO staff VALUES (...);\"\n</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_python",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 21
+        },
+        {
+          "thread": "hint",
+          "total_count": 11
+        },
+        {
+          "thread": "useful link",
+          "total_count": 3
+        },
+        {
+          "thread": "solutions",
+          "total_count": 22
+        }
+      ],
+      "content_created_at": "2023-05-22T23:39:50.632000Z",
+      "content_updated_at": "2023-05-22T23:39:50.785000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 21075,
+      "is_abandoned": false,
+      "is_beta": true,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": false,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": true,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 3,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 1,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 2,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 9,
+          "value": 2
+        }
+      ],
+      "modes": [
+        "code_editor"
+      ],
+      "popular_ide": null,
+      "position": 2,
+      "progress_updated_at": null,
+      "project": 272,
+      "readiness": "stable",
+      "seconds_to_complete": 1933.1374649999696,
+      "solved_by": 128,
+      "stage": 1380,
+      "success_rate": 0.114,
+      "title": "Practice 3155805",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2023-06-01T00:24:52.829311Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": null,
+          "description_format": "HTML",
+          "description_text": "<h2>Description</h2>\n\n<p>Sometimes, there's a need to change the number of books or return dates. A member can take more than one book; damaged books should be discarded. For these changes, update the database regularly.</p>\n\n<h2>Objectives</h2>\n\n<p>Let's see what our data looks like now:</p>\n\n<ul>\n\t<li>The <code>book</code> table:</li>\n</ul>\n\n<table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\">\n\t<thead>\n\t\t<tr>\n\t\t\t<th>id</th>\n\t\t\t<th>book_name</th>\n\t\t\t<th>isbn</th>\n\t\t\t<th>genre</th>\n\t\t\t<th>author</th>\n\t\t\t<th>book_year</th>\n\t\t\t<th>book_count</th>\n\t\t\t<th>book_page</th>\n\t\t\t<th>rank</th>\n\t\t</tr>\n\t</thead>\n\t<tbody>\n\t\t<tr>\n\t\t\t<td>1</td>\n\t\t\t<td>The Metamorphosis</td>\n\t\t\t<td>0393347095</td>\n\t\t\t<td>Novella</td>\n\t\t\t<td>Franz Kafka</td>\n\t\t\t<td>2014</td>\n\t\t\t<td>2</td>\n\t\t\t<td>128</td>\n\t\t\t<td>4.4</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>2</td>\n\t\t\t<td>Harry Potter And The Order Of The Phoenix</td>\n\t\t\t<td>0439358078</td>\n\t\t\t<td>Fantasy</td>\n\t\t\t<td>J.K. Rowling</td>\n\t\t\t<td>2004</td>\n\t\t\t<td>3</td>\n\t\t\t<td>896</td>\n\t\t\t<td>4.2</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>3</td>\n\t\t\t<td>Anna Karenina</td>\n\t\t\t<td>0198800533</td>\n\t\t\t<td>Realist Novel</td>\n\t\t\t<td>Leo Tolstoy</td>\n\t\t\t<td>2017</td>\n\t\t\t<td>1</td>\n\t\t\t<td>896</td>\n\t\t\t<td>4.6</td>\n\t\t</tr>\n\t</tbody>\n</table>\n\n<ul>\n\t<li>The <code>staff</code> table:</li>\n</ul>\n\n<table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\">\n\t<tbody>\n\t\t<tr>\n\t\t\t<th>id</th>\n\t\t\t<th>full_name</th>\n\t\t\t<th>gender</th>\n\t\t\t<th>date_of_birth</th>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>1</td>\n\t\t\t<td>Steve Smith</td>\n\t\t\t<td>Male</td>\n\t\t\t<td>1992-04-23</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>2</td>\n\t\t\t<td>Ashley Miller</td>\n\t\t\t<td>Female</td>\n\t\t\t<td>1995-01-16</td>\n\t\t</tr>\n\t</tbody>\n</table>\n\n<ul>\n\t<li>The <code>student</code> table:</li>\n</ul>\n\n<table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\">\n\t<thead>\n\t\t<tr>\n\t\t\t<th>id</th>\n\t\t\t<th>full_name</th>\n\t\t\t<th>gender</th>\n\t\t\t<th>date_of_birth</th>\n\t\t</tr>\n\t</thead>\n\t<tbody>\n\t\t<tr>\n\t\t\t<td>1</td>\n\t\t\t<td>Mia Yang</td>\n\t\t\t<td>Female</td>\n\t\t\t<td>1996-09-15</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>2</td>\n\t\t\t<td>Bob Lee</td>\n\t\t\t<td>Male</td>\n\t\t\t<td>1997-12-13</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>3</td>\n\t\t\t<td>Eric Rampy</td>\n\t\t\t<td>Male</td>\n\t\t\t<td>1995-08-21</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>4</td>\n\t\t\t<td>Stefany Ferenz</td>\n\t\t\t<td>Female</td>\n\t\t\t<td>1996-04-01</td>\n\t\t</tr>\n\t</tbody>\n</table>\n\n<ul>\n\t<li>The <code>operation</code> table:</li>\n</ul>\n\n<table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\">\n\t<thead>\n\t\t<tr>\n\t\t\t<th>student_id</th>\n\t\t\t<th>staff_id</th>\n\t\t\t<th>book_id</th>\n\t\t\t<th>iss_date</th>\n\t\t\t<th>return_date</th>\n\t\t\t<th>return_indicator</th>\n\t\t</tr>\n\t</thead>\n\t<tbody>\n\t\t<tr>\n\t\t\t<td>3</td>\n\t\t\t<td>1</td>\n\t\t\t<td>1</td>\n\t\t\t<td>4 days ago</td>\n\t\t\t<td>10 days later</td>\n\t\t\t<td>False</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>1</td>\n\t\t\t<td>1</td>\n\t\t\t<td>3</td>\n\t\t\t<td>Yesterday</td>\n\t\t\t<td>13 days later</td>\n\t\t\t<td>False</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>2</td>\n\t\t\t<td>2</td>\n\t\t\t<td>2</td>\n\t\t\t<td>Yesterday</td>\n\t\t\t<td>6 days later</td>\n\t\t\t<td>False</td>\n\t\t</tr>\n\t\t<tr>\n\t\t\t<td>4</td>\n\t\t\t<td>2</td>\n\t\t\t<td>2</td>\n\t\t\t<td>Today</td>\n\t\t\t<td>14 days later</td>\n\t\t\t<td>False</td>\n\t\t</tr>\n\t</tbody>\n</table>\n\n<p>In this stage, update the following:</p>\n\n<ul>\n\t<li>Replace the following information with what exists in the table: <code>Ashley Miller</code> -&gt; <code>Ashley Bailey</code>;</li>\n\t<li><code>Eric Rampy</code> returned the book ten days before the return date. Make the necessary changes to the operation table: change the return date and the returned column to <code>true</code> for transaction;</li>\n\t<li>Add one more book to the available \"The Metamorphosis\" accordingly. </li>\n</ul>\n\n<h2>Example</h2>\n\n<p>[ALERT-warning]Do not delete the code you've composed in the previous stage. Assign your queries to the variables, as in the example. It is required for testing only.[/ALERT]</p>\n\n<p><strong>Example 1</strong>: <em>an extract from the program</em></p>\n\n<pre><code class=\"language-sql\">update_staff_inf = \"UPDATE staff SET ... ;\"\n\nupdate_operation_inf = \"UPDATE operation SET ...;\"\n\nupdate_book_inf = \"UPDATE book SET ... ;\"\n</code></pre>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "main.sql",
+              "placeholders": [],
+              "text": ""
+            },
+            {
+              "is_visible": false,
+              "name": "test/__init__.py",
+              "placeholders": [],
+              "text": ""
+            },
+            {
+              "is_visible": false,
+              "name": "test/tests.py",
+              "placeholders": [],
+              "text": "import sqlite3\n\nfrom hstest import SQLTest, dynamic_test, correct, wrong\nfrom datetime import datetime, timedelta\n\n\nclass Test(SQLTest):\n    queries = {\n        'create_book_table': None,\n        'create_student_table': None,\n        'create_staff_table': None,\n        'create_operation_table': None,\n        'insert_book_table': None,\n        'insert_staff_table': None,\n        'insert_student_table': None,\n        'insert_operation_table': None,\n        'update_staff_inf': None,\n        'update_operation_inf': None,\n        'update_book_inf': None\n    }\n\n    @dynamic_test\n    def test_create_table(self):\n        self.execute('PRAGMA foreign_keys = ON')\n        self.execute('create_book_table')\n        self.execute('create_student_table')\n        self.execute('create_staff_table')\n        self.execute('create_operation_table')\n\n        result_book = self.execute_and_fetch_all(\"PRAGMA table_info(book);\")\n        result_student = self.execute_and_fetch_all(\"PRAGMA table_info(student);\")\n        result_staff = self.execute_and_fetch_all(\"PRAGMA table_info(staff);\")\n        result_operation = self.execute_and_fetch_all(\"PRAGMA table_info(operation);\")\n        operation_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(operation);\")\n        book_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(book);\")\n        student_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(student);\")\n        staff_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(staff);\")\n\n        book_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"isbn\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"book_name\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"genre\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"author\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"book_year\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"book_count\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"book_page\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"rank\": {\"type\": \"REAL\", \"pk\": 0},\n        }\n\n        student_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"full_name\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"gender\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"date_of_birth\": {\"type\": \"TEXT\", \"pk\": 0},\n        }\n\n        staff_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"full_name\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"gender\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"date_of_birth\": {\"type\": \"TEXT\", \"pk\": 0},\n        }\n\n        operation_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"student_id\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"staff_id\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"book_id\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"iss_date\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"return_date\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"return_indicator\": {\"type\": \"NUMERIC\", \"pk\": 0},\n        }\n\n        tables = [\n            ('book', book_columns, result_book),\n            ('student', student_columns, result_student),\n            ('staff', staff_columns, result_staff),\n            ('operation', operation_columns, result_operation)\n        ]\n\n        for table_name, expected_cols, actual_cols in tables:\n            expected = set(expected_cols.keys())\n            actual = set(row[1] for row in actual_cols)\n\n            if expected - actual:\n                attrs = \", \".join(f\"'{attr}'\" for attr in expected - actual)\n                return wrong(\n                    f\"Columns are missing in the '{table_name}' table: {attrs}\"\n                )\n\n            if actual - expected:\n                attrs = \", \".join(f\"'{attr}'\" for attr in actual - expected)\n                return wrong(\n                    f\"Unexpected columns in '{table_name}' table: {attrs}\"\n                )\n\n            for _, col_name, col_type, notnull, _, pk in actual_cols:\n                if pk and not expected_cols[col_name]['pk']:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + \"should not be declared as PRIMARY KEY\"\n                    )\n\n                if not pk and expected_cols[col_name]['pk']:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + \"should be declared as PRIMARY KEY\"\n                    )\n\n                if col_type.upper() != expected_cols[col_name]['type']:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + f\"should be of {expected_cols[col_name]['type']} type\"\n                    )\n\n                if not notnull and not pk:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + \"should have the NOT NULL constraint\"\n                    )\n\n        actual_fk = {row[2:5] for row in operation_foreign_key}\n        expected_fk = {\n            ('student', 'student_id', 'id'),\n            ('staff', 'staff_id', 'id'),\n            ('book', 'book_id', 'id')\n        }\n\n        for fk in expected_fk:\n            if fk not in actual_fk:\n                table_name, attr, ref_attr = fk\n                return wrong(\n                    f\"'{attr}' column in the 'operation' table \"\n                    + \"should be declared as FOREIGN KEY referencing the \"\n                    + f\"'{ref_attr}' column in the '{table_name}' table\"\n                )\n\n        if len(actual_fk) > len(expected_fk):\n            extra_fk = actual_fk - expected_fk\n            attr_list = \", \".join(f\"'{item[1]}'\" for item in extra_fk)\n            return wrong(\n                \"These columns in the 'operation' table should not have the \"\n                + f\"FOREIGN KEY constraint: {attr_list}\"\n            )\n\n        for fk in [book_foreign_key, student_foreign_key, staff_foreign_key]:\n            if fk:\n                return wrong(\n                    \"Only the 'operation' table should have foreign keys\"\n                )\n\n        return correct()\n\n    @dynamic_test()\n    def test_data_insert(self):\n        self.db.row_factory = sqlite3.Row\n        self.execute('pragma encoding=UTF8')\n        self.execute('insert_book_table')\n        self.execute('insert_staff_table')\n        self.execute('insert_student_table')\n        self.execute('insert_operation_table')\n\n        book_table_data = self.execute_and_fetch_all(\"SELECT * FROM book\")\n        student_table_data = self.execute_and_fetch_all(\"SELECT * FROM student\")\n        staff_table_data = self.execute_and_fetch_all(\"SELECT * FROM staff\")\n        operation_table_data = self.execute_and_fetch_all(\"SELECT * FROM operation\")\n\n        if not book_table_data:\n            return wrong(\"Book table is empty\")\n        if not student_table_data:\n            return wrong(\"Student table is empty\")\n        if not staff_table_data:\n            return wrong(\"Staff table is empty\")\n        if not operation_table_data:\n            return wrong(\"Operation table is empty\")\n\n        book_table_book_name = ['The Metamorphosis', 'Harry Potter And The Order Of The Phoenix', 'Anna Karenina']\n        book_table_isbn = ['0393347095', '0439358078', '0198800533']\n        book_table_book_type = ['Novella', 'Fantasy', 'Realist Novel']\n        book_table_book_aut = ['Franz Kafka', 'J.K. Rowling', 'Leo Tolstoy']\n        book_table_book_year = [2014, 2004, 2017]\n        book_table_book_amount = [2, 3, 1]\n        book_table_book_page = [128, 896, 896]\n        book_table_score = [4.4, 4.2, 4.6]\n\n        rowline = 0\n        for row in book_table_data:\n            if row['id'] != rowline + 1:\n                return wrong(f\"Incorrect data order: {row['id']}\")\n            if row['book_name'] != book_table_book_name[rowline]:\n                return wrong(f\"Incorrect book name: {row['book_name']}\")\n            if row['isbn'] != book_table_isbn[rowline]:\n                return wrong(f\"Incorrect isbn: {row['isbn']}\")\n            if row['genre'] != book_table_book_type[rowline]:\n                return wrong(f\"Incorrect book type: {row['genre']}\")\n            if row['author'] != book_table_book_aut[rowline]:\n                return wrong(f\"Incorrect book author: {row['author']}\")\n            if row['book_year'] != book_table_book_year[rowline]:\n                return wrong(f\"Incorrect book year: {row['book_year']}\")\n            if row['book_count'] != book_table_book_amount[rowline]:\n                return wrong(f\"Incorrect book amount: {row['book_count']}\")\n            if row['book_page'] != book_table_book_page[rowline]:\n                return wrong(f\"Incorrect book page: {row['book_page']}\")\n            if row['rank'] != book_table_score[rowline]:\n                return wrong(f\"Incorrect book score: {row['rank']}\")\n\n            rowline += 1\n\n        student_table_full_name = ['Mia Yang', 'Bob Lee', 'Eric Rampy', 'Stefany Ferenz']\n        student_table_gender = ['Female', 'Male', 'Male', 'Female']\n        student_table_birth_date = ['1996-09-15', '1997-12-13', '1995-08-21', '1996-04-01']\n\n        rowline = 0\n        for row in student_table_data:\n            if row['id'] != rowline + 1:\n                return wrong(f\"Incorrect data order: {row['id']}\")\n            if row['full_name'] != student_table_full_name[rowline]:\n                return wrong(f\"Incorrect student name: {row['full_name']}\")\n            if row['gender'] != student_table_gender[rowline]:\n                return wrong(f\"Incorrect student gender: {row['gender']}\")\n            if row['date_of_birth'] != student_table_birth_date[rowline]:\n                return wrong(f\"Incorrect student date of birth: {row['date_of_birth']}\")\n\n            rowline += 1\n\n        staff_table_full_name = ['Steve Smith', 'Ashley Miller']\n        staff_table_gender = ['Male', 'Female']\n        staff_table_birth_date = ['1992-04-23', '1995-01-16']\n\n        rowline = 0\n        for row in staff_table_data:\n            if row['id'] != rowline + 1:\n                return wrong(f\"Incorrect data order: {row['id']}\")\n            if row['full_name'] != staff_table_full_name[rowline]:\n                return wrong(f\"Incorrect staff name: {row['full_name']}\")\n            if row['gender'] != staff_table_gender[rowline]:\n                return wrong(f\"Incorrect staff gender: {row['gender']}\")\n            if row['date_of_birth'] != staff_table_birth_date[rowline]:\n                return wrong(f\"Incorrect staff date of birth: {row['date_of_birth']}\")\n\n            rowline += 1\n\n        global today\n        today = datetime.now().strftime('%Y-%m-%d')\n        four_days_ago = datetime.now() - timedelta(days=4)\n        yesterday = datetime.now() - timedelta(days=1)\n        six_days_later = datetime.now() + timedelta(days=6)\n        ten_days_later = datetime.now() + timedelta(days=10)\n        thirteen_days_later = datetime.now() + timedelta(days=13)\n        fourteen_days_later = datetime.now() + timedelta(days=14)\n\n        operation_table_student_id = [3, 1, 2, 4]\n        operation_table_staff_id = [1, 1, 2, 2]\n        operation_table_book_id = [1, 3, 2, 2]\n        operation_table_res_date = [four_days_ago.strftime('%Y-%m-%d'), yesterday.strftime('%Y-%m-%d'),\n                                    yesterday.strftime('%Y-%m-%d'), today]\n        operation_table_iss_date = [ten_days_later.strftime('%Y-%m-%d'), thirteen_days_later.strftime('%Y-%m-%d'),\n                                    six_days_later.strftime('%Y-%m-%d'), fourteen_days_later.strftime('%Y-%m-%d')]\n        operation_table_is_iss = [0, 0, 0, 0]\n\n        rowline = 0\n        for row in operation_table_data:\n            if row['id'] != rowline + 1:\n                return wrong(f\"Incorrect data order: {row['id']}\")\n            if row['student_id'] != operation_table_student_id[rowline]:\n                return wrong(f\"Incorrect student id: {row['student_id']}\")\n            if row['staff_id'] != operation_table_staff_id[rowline]:\n                return wrong(f\"Incorrect staff id: {row['staff_id']}\")\n            if row['book_id'] != operation_table_book_id[rowline]:\n                return wrong(f\"Incorrect book id: {row['book_id']}\")\n            if row['iss_date'] != operation_table_res_date[rowline]:\n                return wrong(f\"Incorrect reservation date: {row['iss_date']}\")\n            if row['return_date'] != operation_table_iss_date[rowline]:\n                return wrong(f\"Incorrect issue date: {row['return_date']}\")\n            if row['return_indicator'] != operation_table_is_iss[rowline]:\n                return wrong(f\"Incorrect issue information: {row['return_indicator']}\")\n            rowline += 1\n\n        return correct()\n\n    @dynamic_test()\n    def test_data_update(self):\n\n        self.execute('update_staff_inf')\n        self.execute('update_operation_inf')\n        self.execute('update_book_inf')\n\n        result_staff_name = self.execute_and_fetch_all(\"SELECT * FROM staff WHERE id=2;\")\n        result_operation_inf = self.execute_and_fetch_all(\"SELECT * FROM operation WHERE id=1;\")\n        result_book_inf = self.execute_and_fetch_all(\"SELECT * FROM book WHERE id=1\")\n\n        if not result_staff_name:\n            return wrong(\"Staff table is empty\")\n        if not result_operation_inf:\n            return wrong(\"Operation table is empty\")\n        if not result_book_inf:\n            return wrong(\"Book table is empty\")\n\n        if \"Ashley Bailey\" != result_staff_name[0]['full_name']:\n            return wrong(\"Staff name is incorrect in update_staff_inf query!\")\n\n        if today != result_operation_inf[0]['return_date']:\n            return wrong(\"iss_date incorrect in update_operation_inf query!\")\n        if 1 != result_operation_inf[0]['return_indicator']:\n            return wrong(\"is_iss incorrect in update_operation_inf query!\")\n\n        if 3 != result_book_inf[0]['book_count']:\n            return wrong(\"The amount of books in the update_book_inf query is incorrect!\")\n\n        return correct()\n\nif __name__ == '__main__':\n    Test().run_tests()\n"
+            },
+            {
+              "is_visible": false,
+              "name": "tests.py",
+              "placeholders": [],
+              "text": "from test.tests import Test\n\nif __name__ == '__main__':\n    Test().run_tests()"
+            }
+          ],
+          "format_version": 14,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "requirements.txt",
+                "text": "https://github.com/hyperskill/hs-test-python/archive/release.tar.gz"
+              }
+            ]
+          },
+          "language": "",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage3"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<h5 id=\"description\">Description</h5>\n<p>Sometimes, there's a need to change the number of books or return dates. A member can take more than one book; damaged books should be discarded. For these changes, update the database regularly.</p>\n<h5 id=\"objectives\">Objectives</h5>\n<p>Let's see what our data looks like now:</p>\n<ul>\n<li>The <code class=\"language-sql\">book</code> table:</li>\n</ul>\n<table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\">\n<thead>\n<tr>\n<th>id</th>\n<th>book_name</th>\n<th>isbn</th>\n<th>genre</th>\n<th>author</th>\n<th>book_year</th>\n<th>book_count</th>\n<th>book_page</th>\n<th>rank</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>The Metamorphosis</td>\n<td>0393347095</td>\n<td>Novella</td>\n<td>Franz Kafka</td>\n<td>2014</td>\n<td>2</td>\n<td>128</td>\n<td>4.4</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Harry Potter And The Order Of The Phoenix</td>\n<td>0439358078</td>\n<td>Fantasy</td>\n<td>J.K. Rowling</td>\n<td>2004</td>\n<td>3</td>\n<td>896</td>\n<td>4.2</td>\n</tr>\n<tr>\n<td>3</td>\n<td>Anna Karenina</td>\n<td>0198800533</td>\n<td>Realist Novel</td>\n<td>Leo Tolstoy</td>\n<td>2017</td>\n<td>1</td>\n<td>896</td>\n<td>4.6</td>\n</tr>\n</tbody>\n</table>\n<ul>\n<li>The <code class=\"language-sql\">staff</code> table:</li>\n</ul>\n<table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\">\n<tbody>\n<tr>\n<th>id</th>\n<th>full_name</th>\n<th>gender</th>\n<th>date_of_birth</th>\n</tr>\n<tr>\n<td>1</td>\n<td>Steve Smith</td>\n<td>Male</td>\n<td>1992-04-23</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Ashley Miller</td>\n<td>Female</td>\n<td>1995-01-16</td>\n</tr>\n</tbody>\n</table>\n<ul>\n<li>The <code class=\"language-sql\">student</code> table:</li>\n</ul>\n<table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\">\n<thead>\n<tr>\n<th>id</th>\n<th>full_name</th>\n<th>gender</th>\n<th>date_of_birth</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>Mia Yang</td>\n<td>Female</td>\n<td>1996-09-15</td>\n</tr>\n<tr>\n<td>2</td>\n<td>Bob Lee</td>\n<td>Male</td>\n<td>1997-12-13</td>\n</tr>\n<tr>\n<td>3</td>\n<td>Eric Rampy</td>\n<td>Male</td>\n<td>1995-08-21</td>\n</tr>\n<tr>\n<td>4</td>\n<td>Stefany Ferenz</td>\n<td>Female</td>\n<td>1996-04-01</td>\n</tr>\n</tbody>\n</table>\n<ul>\n<li>The <code class=\"language-sql\">operation</code> table:</li>\n</ul>\n<table align=\"center\" border=\"1\" cellpadding=\"1\" cellspacing=\"1\">\n<thead>\n<tr>\n<th>student_id</th>\n<th>staff_id</th>\n<th>book_id</th>\n<th>iss_date</th>\n<th>return_date</th>\n<th>return_indicator</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>3</td>\n<td>1</td>\n<td>1</td>\n<td>4 days ago</td>\n<td>10 days later</td>\n<td>False</td>\n</tr>\n<tr>\n<td>1</td>\n<td>1</td>\n<td>3</td>\n<td>Yesterday</td>\n<td>13 days later</td>\n<td>False</td>\n</tr>\n<tr>\n<td>2</td>\n<td>2</td>\n<td>2</td>\n<td>Yesterday</td>\n<td>6 days later</td>\n<td>False</td>\n</tr>\n<tr>\n<td>4</td>\n<td>2</td>\n<td>2</td>\n<td>Today</td>\n<td>14 days later</td>\n<td>False</td>\n</tr>\n</tbody>\n</table>\n<p>In this stage, update the following:</p>\n<ul>\n<li>Replace the following information with what exists in the table: <code class=\"language-sql\">Ashley Miller</code> -&gt; <code class=\"language-sql\">Ashley Bailey</code>;</li>\n<li><code class=\"language-sql\">Eric Rampy</code> returned the book ten days before the return date. Make the necessary changes to the operation table: change the return date and the returned column to <code class=\"language-sql\">true</code> for transaction;</li>\n<li>Add one more book to the available \"The Metamorphosis\" accordingly. </li>\n</ul>\n<h5 id=\"example\">Example</h5>\n<p></p><div class=\"alert alert-warning\">Do not delete the code you've composed in the previous stage. Assign your queries to the variables, as in the example. It is required for testing only.</div>\n<p><strong>Example 1</strong>: <em>an extract from the program</em></p>\n<pre><code class=\"language-sql\">update_staff_inf = \"UPDATE staff SET ... ;\"\n\nupdate_operation_inf = \"UPDATE operation SET ...;\"\n\nupdate_book_inf = \"UPDATE book SET ... ;\"\n</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_python",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 31
+        },
+        {
+          "thread": "hint",
+          "total_count": 6
+        },
+        {
+          "thread": "useful link",
+          "total_count": 1
+        },
+        {
+          "thread": "solutions",
+          "total_count": 26
+        }
+      ],
+      "content_created_at": "2023-05-22T23:39:58.170000Z",
+      "content_updated_at": "2023-05-22T23:39:58.329000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 21076,
+      "is_abandoned": false,
+      "is_beta": true,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": false,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": true,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 3,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 1,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 8,
+          "value": 2
+        }
+      ],
+      "modes": [
+        "code_editor"
+      ],
+      "popular_ide": null,
+      "position": 3,
+      "progress_updated_at": null,
+      "project": 272,
+      "readiness": "stable",
+      "seconds_to_complete": 777.798253000003,
+      "solved_by": 129,
+      "stage": 1381,
+      "success_rate": 0.178,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2023-06-01T00:24:52.994524Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "pycharm",
+        "options": {
+          "code_templates": null,
+          "code_templates_footer_lines_count": null,
+          "code_templates_header_lines_count": null,
+          "custom_name": null,
+          "description_format": "HTML",
+          "description_text": "<h2>Description</h2>\n\n<p>In a real library, hundreds of students borrow hundreds of different books every day. By combining different tables, we can solve all kinds of problems that arise. For example, having received a fresh sequel of  \"Harry Potter\", we can easily choose exactly those students who are most likely to be interested in it and offer it to them.</p>\n\n<h2>Objectives</h2>\n\n<p>Let's remember what our database looks like:</p>\n\n<p style=\"text-align: center;\"><img alt=\"\" height=\"351\" name=\"mavNnpCHrh.jpg\" src=\"https://ucarecdn.com/416d47bd-6c7d-4b85-95ab-08f52e4b9dfe/\" width=\"660\"></p>\n\n<ul>\n</ul>\n\n<p>Write a query where we can find the names of the students who bought the book with <code>id = 2</code>. The results should be sorted by <code>full_name</code>, and you should build your query using the <code>JOIN</code> keyword.</p>\n\n<h2>Example</h2>\n\n<p>[ALERT-warning]Do not delete the code you've composed in the previous stage. Assign your queries to the variables, as in the example. It is required for testing only.[/ALERT]</p>\n\n<p><strong>Example 1</strong>: <em>an extract from the program</em></p>\n\n<pre><code class=\"language-sql\">student_inf = \"SELECT full_name FROM ... ;\"</code></pre>",
+          "execution_memory_limit": null,
+          "execution_time_limit": null,
+          "files": [
+            {
+              "is_visible": true,
+              "name": "main.sql",
+              "placeholders": [],
+              "text": ""
+            },
+            {
+              "is_visible": false,
+              "name": "test/__init__.py",
+              "placeholders": [],
+              "text": ""
+            },
+            {
+              "is_visible": false,
+              "name": "test/tests.py",
+              "placeholders": [],
+              "text": "import sqlite3\n\nfrom hstest import SQLTest, dynamic_test, correct, wrong\nfrom datetime import datetime, timedelta\n\n\nclass Test(SQLTest):\n    queries = {\n        'create_book_table': None,\n        'create_student_table': None,\n        'create_staff_table': None,\n        'create_operation_table': None,\n        'insert_book_table': None,\n        'insert_staff_table': None,\n        'insert_student_table': None,\n        'insert_operation_table': None,\n        'update_staff_inf': None,\n        'update_operation_inf': None,\n        'update_book_inf': None,\n        'student_inf': None\n    }\n\n    @dynamic_test\n    def test_create_table(self):\n        self.execute('PRAGMA foreign_keys = ON')\n        self.execute('create_book_table')\n        self.execute('create_student_table')\n        self.execute('create_staff_table')\n        self.execute('create_operation_table')\n\n        result_book = self.execute_and_fetch_all(\"PRAGMA table_info(book);\")\n        result_student = self.execute_and_fetch_all(\"PRAGMA table_info(student);\")\n        result_staff = self.execute_and_fetch_all(\"PRAGMA table_info(staff);\")\n        result_operation = self.execute_and_fetch_all(\"PRAGMA table_info(operation);\")\n        operation_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(operation);\")\n        book_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(book);\")\n        student_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(student);\")\n        staff_foreign_key = self.execute_and_fetch_all(\"PRAGMA foreign_key_list(staff);\")\n\n        book_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"isbn\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"book_name\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"genre\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"author\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"book_year\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"book_count\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"book_page\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"rank\": {\"type\": \"REAL\", \"pk\": 0},\n        }\n\n        student_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"full_name\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"gender\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"date_of_birth\": {\"type\": \"TEXT\", \"pk\": 0},\n        }\n\n        staff_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"full_name\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"gender\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"date_of_birth\": {\"type\": \"TEXT\", \"pk\": 0},\n        }\n\n        operation_columns = {\n            \"id\": {\"type\": \"INTEGER\", \"pk\": 1},\n            \"student_id\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"staff_id\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"book_id\": {\"type\": \"INTEGER\", \"pk\": 0},\n            \"iss_date\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"return_date\": {\"type\": \"TEXT\", \"pk\": 0},\n            \"return_indicator\": {\"type\": \"NUMERIC\", \"pk\": 0},\n        }\n\n        tables = [\n            ('book', book_columns, result_book),\n            ('student', student_columns, result_student),\n            ('staff', staff_columns, result_staff),\n            ('operation', operation_columns, result_operation)\n        ]\n\n        for table_name, expected_cols, actual_cols in tables:\n            expected = set(expected_cols.keys())\n            actual = set(row[1] for row in actual_cols)\n\n            if expected - actual:\n                attrs = \", \".join(f\"'{attr}'\" for attr in expected - actual)\n                return wrong(\n                    f\"Columns are missing in the '{table_name}' table: {attrs}\"\n                )\n\n            if actual - expected:\n                attrs = \", \".join(f\"'{attr}'\" for attr in actual - expected)\n                return wrong(\n                    f\"Unexpected columns in '{table_name}' table: {attrs}\"\n                )\n\n            for _, col_name, col_type, notnull, _, pk in actual_cols:\n                if pk and not expected_cols[col_name]['pk']:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + \"should not be declared as PRIMARY KEY\"\n                    )\n\n                if not pk and expected_cols[col_name]['pk']:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + \"should be declared as PRIMARY KEY\"\n                    )\n\n                if col_type.upper() != expected_cols[col_name]['type']:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + f\"should be of {expected_cols[col_name]['type']} type\"\n                    )\n\n                if not notnull and not pk:\n                    return wrong(\n                        f\"'{col_name}' column in the '{table_name}' table \"\n                        + \"should have the NOT NULL constraint\"\n                    )\n\n        actual_fk = {row[2:5] for row in operation_foreign_key}\n        expected_fk = {\n            ('student', 'student_id', 'id'),\n            ('staff', 'staff_id', 'id'),\n            ('book', 'book_id', 'id')\n        }\n\n        for fk in expected_fk:\n            if fk not in actual_fk:\n                table_name, attr, ref_attr = fk\n                return wrong(\n                    f\"'{attr}' column in the 'operation' table \"\n                    + \"should be declared as FOREIGN KEY referencing the \"\n                    + f\"'{ref_attr}' column in the '{table_name}' table\"\n                )\n\n        if len(actual_fk) > len(expected_fk):\n            extra_fk = actual_fk - expected_fk\n            attr_list = \", \".join(f\"'{item[1]}'\" for item in extra_fk)\n            return wrong(\n                \"These columns in the 'operation' table should not have the \"\n                + f\"FOREIGN KEY constraint: {attr_list}\"\n            )\n\n        for fk in [book_foreign_key, student_foreign_key, staff_foreign_key]:\n            if fk:\n                return wrong(\n                    \"Only the 'operation' table should have foreign keys\"\n                )\n\n        return correct()\n\n    @dynamic_test()\n    def test_data_insert(self):\n        self.db.row_factory = sqlite3.Row\n        self.execute('pragma encoding=UTF8')\n        self.execute('insert_book_table')\n        self.execute('insert_staff_table')\n        self.execute('insert_student_table')\n        self.execute('insert_operation_table')\n\n        book_table_data = self.execute_and_fetch_all(\"SELECT * FROM book\")\n        student_table_data = self.execute_and_fetch_all(\"SELECT * FROM student\")\n        staff_table_data = self.execute_and_fetch_all(\"SELECT * FROM staff\")\n        operation_table_data = self.execute_and_fetch_all(\"SELECT * FROM operation\")\n\n        if not book_table_data:\n            return wrong(\"Book table is empty\")\n        if not student_table_data:\n            return wrong(\"Student table is empty\")\n        if not staff_table_data:\n            return wrong(\"Staff table is empty\")\n        if not operation_table_data:\n            return wrong(\"Operation table is empty\")\n\n        book_table_book_name = ['The Metamorphosis', 'Harry Potter And The Order Of The Phoenix', 'Anna Karenina']\n        book_table_isbn = ['0393347095', '0439358078', '0198800533']\n        book_table_book_type = ['Novella', 'Fantasy', 'Realist Novel']\n        book_table_book_aut = ['Franz Kafka', 'J.K. Rowling', 'Leo Tolstoy']\n        book_table_book_year = [2014, 2004, 2017]\n        book_table_book_amount = [2, 3, 1]\n        book_table_book_page = [128, 896, 896]\n        book_table_score = [4.4, 4.2, 4.6]\n\n        rowline = 0\n        for row in book_table_data:\n            if row['id'] != rowline + 1:\n                return wrong(f\"Incorrect data order: {row['id']}\")\n            if row['book_name'] != book_table_book_name[rowline]:\n                return wrong(f\"Incorrect book name: {row['book_name']}\")\n            if row['isbn'] != book_table_isbn[rowline]:\n                return wrong(f\"Incorrect isbn: {row['isbn']}\")\n            if row['genre'] != book_table_book_type[rowline]:\n                return wrong(f\"Incorrect book type: {row['genre']}\")\n            if row['author'] != book_table_book_aut[rowline]:\n                return wrong(f\"Incorrect book author: {row['author']}\")\n            if row['book_year'] != book_table_book_year[rowline]:\n                return wrong(f\"Incorrect book year: {row['book_year']}\")\n            if row['book_count'] != book_table_book_amount[rowline]:\n                return wrong(f\"Incorrect book amount: {row['book_count']}\")\n            if row['book_page'] != book_table_book_page[rowline]:\n                return wrong(f\"Incorrect book page: {row['book_page']}\")\n            if row['rank'] != book_table_score[rowline]:\n                return wrong(f\"Incorrect book score: {row['rank']}\")\n\n            rowline += 1\n\n        student_table_full_name = ['Mia Yang', 'Bob Lee', 'Eric Rampy', 'Stefany Ferenz']\n        student_table_gender = ['Female', 'Male', 'Male', 'Female']\n        student_table_birth_date = ['1996-09-15', '1997-12-13', '1995-08-21', '1996-04-01']\n\n        rowline = 0\n        for row in student_table_data:\n            if row['id'] != rowline + 1:\n                return wrong(f\"Incorrect data order: {row['id']}\")\n            if row['full_name'] != student_table_full_name[rowline]:\n                return wrong(f\"Incorrect student name: {row['full_name']}\")\n            if row['gender'] != student_table_gender[rowline]:\n                return wrong(f\"Incorrect student gender: {row['gender']}\")\n            if row['date_of_birth'] != student_table_birth_date[rowline]:\n                return wrong(f\"Incorrect student date of birth: {row['date_of_birth']}\")\n\n            rowline += 1\n\n        staff_table_full_name = ['Steve Smith', 'Ashley Miller']\n        staff_table_gender = ['Male', 'Female']\n        staff_table_birth_date = ['1992-04-23', '1995-01-16']\n\n        rowline = 0\n        for row in staff_table_data:\n            if row['id'] != rowline + 1:\n                return wrong(f\"Incorrect data order: {row['id']}\")\n            if row['full_name'] != staff_table_full_name[rowline]:\n                return wrong(f\"Incorrect staff name: {row['full_name']}\")\n            if row['gender'] != staff_table_gender[rowline]:\n                return wrong(f\"Incorrect staff gender: {row['gender']}\")\n            if row['date_of_birth'] != staff_table_birth_date[rowline]:\n                return wrong(f\"Incorrect staff date of birth: {row['date_of_birth']}\")\n\n            rowline += 1\n\n        global today\n        today = datetime.now().strftime('%Y-%m-%d')\n        four_days_ago = datetime.now() - timedelta(days=4)\n        yesterday = datetime.now() - timedelta(days=1)\n        six_days_later = datetime.now() + timedelta(days=6)\n        ten_days_later = datetime.now() + timedelta(days=10)\n        thirteen_days_later = datetime.now() + timedelta(days=13)\n        fourteen_days_later = datetime.now() + timedelta(days=14)\n\n        operation_table_student_id = [3, 1, 2, 4]\n        operation_table_staff_id = [1, 1, 2, 2]\n        operation_table_book_id = [1, 3, 2, 2]\n        operation_table_res_date = [four_days_ago.strftime('%Y-%m-%d'), yesterday.strftime('%Y-%m-%d'),\n                                    yesterday.strftime('%Y-%m-%d'), today]\n        operation_table_iss_date = [ten_days_later.strftime('%Y-%m-%d'), thirteen_days_later.strftime('%Y-%m-%d'),\n                                    six_days_later.strftime('%Y-%m-%d'), fourteen_days_later.strftime('%Y-%m-%d')]\n        operation_table_is_iss = [0, 0, 0, 0]\n\n        rowline = 0\n        for row in operation_table_data:\n            if row['id'] != rowline + 1:\n                return wrong(f\"Incorrect data order: {row['id']}\")\n            if row['student_id'] != operation_table_student_id[rowline]:\n                return wrong(f\"Incorrect student id: {row['student_id']}\")\n            if row['staff_id'] != operation_table_staff_id[rowline]:\n                return wrong(f\"Incorrect staff id: {row['staff_id']}\")\n            if row['book_id'] != operation_table_book_id[rowline]:\n                return wrong(f\"Incorrect book id: {row['book_id']}\")\n            if row['iss_date'] != operation_table_res_date[rowline]:\n                return wrong(f\"Incorrect reservation date: {row['iss_date']}\")\n            if row['return_date'] != operation_table_iss_date[rowline]:\n                return wrong(f\"Incorrect issue date: {row['return_date']}\")\n            if row['return_indicator'] != operation_table_is_iss[rowline]:\n                return wrong(f\"Incorrect issue information: {row['return_indicator']}\")\n            rowline += 1\n\n        return correct()\n\n    @dynamic_test()\n    def test_data_update(self):\n\n        self.execute('update_staff_inf')\n        self.execute('update_operation_inf')\n        self.execute('update_book_inf')\n\n        result_staff_name = self.execute_and_fetch_all(\"SELECT * FROM staff WHERE id=2;\")\n        result_operation_inf = self.execute_and_fetch_all(\"SELECT * FROM operation WHERE id=1;\")\n        result_book_inf = self.execute_and_fetch_all(\"SELECT * FROM book WHERE id=1\")\n\n        if not result_staff_name:\n            return wrong(\"Staff table is empty\")\n        if not result_operation_inf:\n            return wrong(\"Operation table is empty\")\n        if not result_book_inf:\n            return wrong(\"Book table is empty\")\n\n        if \"Ashley Bailey\" != result_staff_name[0]['full_name']:\n            return wrong(\"Staff name is incorrect in update_staff_inf query!\")\n\n        if today != result_operation_inf[0]['return_date']:\n            return wrong(\"iss_date incorrect in update_operation_inf query!\")\n        if 1 != result_operation_inf[0]['return_indicator']:\n            return wrong(\"is_iss incorrect in update_operation_inf query!\")\n\n        if 3 != result_book_inf[0]['book_count']:\n            return wrong(\"The amount of books in the update_book_inf query is incorrect!\")\n\n        return correct()\n\n    @dynamic_test()\n    def test_student_information(self):\n        result_student_information = self.execute_and_fetch_all('student_inf')\n        if(\"JOIN\" not in self.queries['student_inf']):\n            return wrong(\"You have to build your query using 'JOIN'\")\n\n        if len(result_student_information) != 2:\n            return wrong(\"Your result contains missing or extra row\")\n\n        if len(result_student_information[0].keys()) != 1:\n            return wrong(\"The result has columns other than full_name.\")\n        if result_student_information[0].keys()[0] != \"full_name\":\n            return wrong(\"Your result should only contain student full name\")\n\n        true_ans_name = ['Bob Lee','Stefany Ferenz']\n\n        if result_student_information[0][0] != true_ans_name[0] and result_student_information[1][0] != true_ans_name[1]:\n            return wrong(\"You chose the wrong students\")\n\n        return correct()\n\n\nif __name__ == '__main__':\n    Test().run_tests()\n"
+            },
+            {
+              "is_visible": false,
+              "name": "tests.py",
+              "placeholders": [],
+              "text": "from test.tests import Test\n\nif __name__ == '__main__':\n    Test().run_tests()"
+            }
+          ],
+          "format_version": 14,
+          "hyperskill": {
+            "files": [
+              {
+                "is_visible": true,
+                "name": "requirements.txt",
+                "text": "https://github.com/hyperskill/hs-test-python/archive/release.tar.gz"
+              }
+            ]
+          },
+          "language": "",
+          "lesson_type": "framework",
+          "limits": null,
+          "samples": null,
+          "solution_hidden": null,
+          "task_type": "edu",
+          "title": "stage4"
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<p></p>\n<h5 id=\"description\">Description</h5>\n<p>In a real library, hundreds of students borrow hundreds of different books every day. By combining different tables, we can solve all kinds of problems that arise. For example, having received a fresh sequel of  \"Harry Potter\", we can easily choose exactly those students who are most likely to be interested in it and offer it to them.</p>\n<h5 id=\"objectives\">Objectives</h5>\n<p>Let's remember what our database looks like:</p>\n<p style=\"text-align: center;\"><picture><img alt=\" Library Management System: database\" height=\"299\" src=\"https://ucarecdn.com/d1abdf6e-1472-4d1e-b0cc-7b610950a314/\" width=\"629\"/></picture></p>\n<p>Write a query where we can find the names of the students who bought the book with <code class=\"language-sql\">id = 2</code>. The results should be sorted by <code class=\"language-sql\">full_name</code>, and you should build your query using the <code class=\"language-sql\">JOIN</code> keyword.</p>\n<h5 id=\"example\">Example</h5>\n<p> </p>\n<p> </p>\n<p></p><div class=\"alert alert-warning\">\n<p> </p>\n<p>Do not delete the code you've composed in the previous stage. Assign your queries to the variables, as in the example. It is required for testing only.</p>\n<p> </p>\n<p></p></div>\n<p> </p>\n<p> </p>\n<p><strong>Example 1</strong>: <em>an extract from the program</em></p>\n<pre><code class=\"language-sql\">student_inf = \"SELECT full_name FROM ... ;\"</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "hyperskill_python",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 6
+        },
+        {
+          "thread": "hint",
+          "total_count": 7
+        },
+        {
+          "thread": "useful link",
+          "total_count": 0
+        },
+        {
+          "thread": "solutions",
+          "total_count": 31
+        }
+      ],
+      "content_created_at": "2023-05-22T23:40:02.128000Z",
+      "content_updated_at": "2023-05-22T23:40:02.303000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 21077,
+      "is_abandoned": false,
+      "is_beta": true,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": false,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": true,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 2,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 1,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 9,
+          "value": 2
+        }
+      ],
+      "modes": [
+        "code_editor"
+      ],
+      "popular_ide": null,
+      "position": 4,
+      "progress_updated_at": null,
+      "project": 272,
+      "readiness": "stable",
+      "seconds_to_complete": 299.972426,
+      "solved_by": 142,
+      "stage": 1382,
+      "success_rate": 0.3073005093378608,
+      "title": "Practice 3155807",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2023-06-01T00:24:53.138874Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    }
+  ]
+}

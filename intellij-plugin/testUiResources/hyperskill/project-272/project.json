@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "has_next": false,
+    "has_previous": false,
+    "page": 1
+  },
+  "projects": [
+    {
+      "content_group": 520,
+      "default_score": 60.0,
+      "description": "<p>Good library management is all about keeping records. In the past, special logbooks were reserved for these purposes. The modern solution are databases, an excellent tool for storing big chunks of information — anything, from images to text, single-character data to thousands of digits. You don't even need to keep this data on your computer! Let's see how databases can help you with running a library.</p>",
+      "environment": "",
+      "first_publish_at": "2022-07-22T10:08:56.487989Z",
+      "id": 272,
+      "ide_files": "https://hyperskill.org/api/projects/272/additional-files/additional_files.json",
+      "illustration": null,
+      "is_beta": false,
+      "is_deprecated": false,
+      "is_free": false,
+      "is_ide_required": true,
+      "is_lti": false,
+      "is_public": true,
+      "is_template_based": false,
+      "language": "sql",
+      "match_percent": 0,
+      "n_first_prerequisites": 18,
+      "n_last_prerequisites": 30,
+      "preview_step": null,
+      "progress_id": "29-272",
+      "provider_id": 2,
+      "rating": 4.27,
+      "readiness": 4,
+      "results": "<p>Learn the basics of SQL by operating a database. Study what data types can be used for management systems and how structures are created. Discover how to process data and define functions in SQL. Learn the data types and constraints that work with SQLite.</p>",
+      "stages_count": 4,
+      "stages_ids": [
+        1379,
+        1380,
+        1381,
+        1382
+      ],
+      "title": "Library Management System",
+      "tracks": {
+        "30": {
+          "kind": "auto",
+          "level": "medium"
+        },
+        "40": {
+          "kind": "auto",
+          "level": "medium"
+        }
+      },
+      "use_ide": true
+    }
+  ]
+}

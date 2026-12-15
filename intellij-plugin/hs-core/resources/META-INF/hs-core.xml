@@ -269,6 +269,7 @@
                  defaultValue="18000"/>
 
     <projectViewPane implementation="org.hyperskill.academy.learning.projectView.CourseViewPane"/>
+    <projectViewPane implementation="org.hyperskill.academy.learning.projectView.DataGripCourseViewPane"/>
 
     <defaultLiveTemplates file="liveTemplates/hint.xml"/>
     <editorNotificationProvider implementation="org.hyperskill.academy.learning.yaml.GeneratedRemoteInfoNotificationProvider"/>

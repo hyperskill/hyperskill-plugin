@@ -1,0 +1,564 @@
+{
+  "meta": {
+    "has_next": false,
+    "has_previous": false,
+    "page": 1
+  },
+  "steps": [
+    {
+      "block": {
+        "name": "sql",
+        "options": {
+          "is_run_user_code_allowed": true,
+          "language": ""
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<p></p><h5 id=\"description\">Description</h5><p>Сreate a database to store manufacturers, products, sales, customers, employees, and inventory data. With that goal in mind, we will create tables with the appropriate relations, attributes, and data types for our car dealership. </p><h5 id=\"objectives\">Objectives</h5><p>Kindly review the entity-relationship diagram (ERD) for our sales database provided below:</p><p><picture><source media=\"(max-width: 480px)\" srcset=\"https://ucarecdn.com/948d8c4a-4097-48cb-bb58-8643e767c1ed/-/stretch/off/-/resize/480x/-/format/webp/ 1x,https://ucarecdn.com/948d8c4a-4097-48cb-bb58-8643e767c1ed/-/stretch/off/-/resize/960x/-/format/webp/ 2x,https://ucarecdn.com/948d8c4a-4097-48cb-bb58-8643e767c1ed/-/stretch/off/-/resize/1440x/-/format/webp/ 3x\" type=\"image/webp\"/><source media=\"(max-width: 800px)\" srcset=\"https://ucarecdn.com/948d8c4a-4097-48cb-bb58-8643e767c1ed/-/stretch/off/-/resize/800x/-/format/webp/ 1x,https://ucarecdn.com/948d8c4a-4097-48cb-bb58-8643e767c1ed/-/stretch/off/-/resize/1600x/-/format/webp/ 2x,https://ucarecdn.com/948d8c4a-4097-48cb-bb58-8643e767c1ed/-/stretch/off/-/resize/2400x/-/format/webp/ 3x\" type=\"image/webp\"/><source srcset=\"https://ucarecdn.com/948d8c4a-4097-48cb-bb58-8643e767c1ed/-/stretch/off/-/resize/1100x/-/format/webp/ 1x,https://ucarecdn.com/948d8c4a-4097-48cb-bb58-8643e767c1ed/-/stretch/off/-/resize/2200x/-/format/webp/ 2x,https://ucarecdn.com/948d8c4a-4097-48cb-bb58-8643e767c1ed/-/stretch/off/-/resize/3000x/-/format/webp/ 3x\" type=\"image/webp\"/><img alt=\"\" height=\"561\" src=\"https://ucarecdn.com/948d8c4a-4097-48cb-bb58-8643e767c1ed/\" width=\"716\"/></picture></p><p>The <code class=\"language-sql\">manufacturers</code> table contains the information about manufacturers of cars in our dealership. The attributes of this table are the <code class=\"language-sql\">manufacturer_id</code>, <code class=\"language-sql\">name</code>, and <code class=\"language-sql\">country</code>.</p><p>The <code class=\"language-sql\">products</code> table contains information describing the cars in our dealership. You can view information such as the car <code class=\"language-sql\">model</code>, <code class=\"language-sql\">price</code>, <code class=\"language-sql\">horsepower</code>, and <code class=\"language-sql\">fuel_efficiency</code>. Customers want the best deals, and this information helps them decide. </p><p>You can find the current car inventory information on the <code class=\"language-sql\">inventory</code> table; information on car sales is on the <code class=\"language-sql\">sales</code> table. Information about our customers and employees is stored in the <code class=\"language-sql\">customers</code> and <code class=\"language-sql\">employees</code> tables respectively.</p><p>Your task is to create the <code class=\"language-sql\">manufacturers</code>, <code class=\"language-sql\">products</code>, and <code class=\"language-sql\">inventory</code> tables with the ERD's required attributes, data types, and relations. </p><p>Take note of the following:</p><ul><li><p>There is a one-to-many identifying relationship between the <code class=\"language-sql\">products</code> and <code class=\"language-sql\">inventory</code> tables.</p></li><li><p>The <code class=\"language-sql\">product_id</code> attribute in the <code class=\"language-sql\">inventory</code> table is a <code class=\"language-sql\">FOREIGN KEY</code> referenced to the <code class=\"language-sql\">products</code> table.</p></li><li><p>The <code class=\"language-sql\">TINYINT</code> datatype stores boolean values where <code class=\"language-sql\">0</code> represents false, and <code class=\"language-sql\">1</code> represents true.</p></li><li><p>Restrict the attributes of all the tables to <code class=\"language-sql\">NOT NULL</code> except for attributes set as <code class=\"language-sql\">PRIMARY KEY</code>.</p></li><li><p><code class=\"language-sql\">AUTO_INCREMENT</code> the attributes set as <code class=\"language-sql\">PRIMARY KEY</code>except in the <code class=\"language-sql\">inventory</code> table.</p></li><li><p>The dealership reorders a car from the manufacturer when the inventory <code class=\"language-sql\">quantity</code> drops to two cars.</p></li></ul><p></p><div class=\"alert alert-primary\"><p>Please use <code class=\"language-sql\">IF NOT EXISTS</code> when creating tables.</p></div><p></p><h5 id=\"example\">Example</h5><p><em>Input:</em></p><pre><code class=\"language-sql\">CREATE TABLE IF NOT EXISTS sales (\n    sale_id INT PRIMARY KEY AUTO_INCREMENT,\n    sale_date DATE NOT NULL,\n    customer_id INT NOT NULL,\n    product_id INT NOT NULL,\n    employee_id INT NOT NULL,\n    quantity INT NOT NULL,\n    total_price DECIMAL NOT NULL,\n    FOREIGN KEY (customer_id) REFERENCES customers (customer_id),\n    FOREIGN KEY (product_id) REFERENCES products (product_id),\n    FOREIGN KEY (employee_id) REFERENCES employees (employee_id)\n);</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 14
+        },
+        {
+          "thread": "hint",
+          "total_count": 6
+        },
+        {
+          "thread": "useful link",
+          "total_count": 0
+        },
+        {
+          "thread": "solutions",
+          "total_count": 37
+        }
+      ],
+      "content_created_at": "2023-05-25T18:38:56.161000Z",
+      "content_updated_at": "2023-08-11T14:54:33.440000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 29241,
+      "is_abandoned": false,
+      "is_beta": true,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": false,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 5,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 3,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 1,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 1,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 8,
+          "value": 2
+        }
+      ],
+      "modes": [
+        "code_editor",
+        "ide"
+      ],
+      "popular_ide": null,
+      "position": 1,
+      "progress_updated_at": null,
+      "project": 358,
+      "readiness": "stable",
+      "seconds_to_complete": 1636.4027859999978,
+      "solved_by": 267,
+      "stage": 2098,
+      "success_rate": 0.108,
+      "title": "Practice 48290",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2023-08-11T14:54:40.054684Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "sql",
+        "options": {
+          "is_run_user_code_allowed": true,
+          "language": ""
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<h5 id=\"description\">Description</h5>\n<p>In the previous stage, you have shown your ability to create tables and establish relationships by analyzing the ERD. To avoid redundancy, we have prepared all the tables and their corresponding relationships in this stage.</p>\n<p>We currently have agreements with Toyota and General Motors (GM) car makes. Our inventory comprises the Camry and Corolla models for Toyota and Silverado and Camaro for GM. These car models are among the most highly demanded vehicles in our locality.</p>\n<p>To maintain precise records of our car sales and inventory, we must constantly update the <code class=\"language-sql\">inventory</code> table whenever a deal is made. While it is possible to update the <code class=\"language-sql\">sales</code> table first and then the <code class=\"language-sql\">inventory </code>table, this approach has the potential for errors, as there is a risk of forgetting to update one of these tables. Consequently, if we stock our inventory, our records may not balance properly.</p>\n<p>Presently, our <code class=\"language-sql\">inventory</code> table, which has been initialized, for us look like this:</p>\n<table border=\"1\" cellpadding=\"1\" cellspacing=\"1\" style=\"width: 500px;\">\n<thead>\n<tr>\n<th>product_id</th>\n<th>quantity</th>\n<th>reorder_level</th>\n<th>last_inventory_date</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>50</td>\n<td>2</td>\n<td>2023-04-30</td>\n</tr>\n<tr>\n<td>2</td>\n<td>30</td>\n<td>2</td>\n<td>2023-04-30</td>\n</tr>\n<tr>\n<td>3</td>\n<td>25</td>\n<td>2</td>\n<td>2023-04-30</td>\n</tr>\n<tr>\n<td>4</td>\n<td>30</td>\n<td>2</td>\n<td>2023-04-30</td>\n</tr>\n</tbody>\n</table>\n<p>Since our opening, we have made some sales. After setting the trigger, the next step is to insert our sales into the sales table in the database:</p>\n<pre><code class=\"language-sql\">INSERT INTO sales (sale_date, customer_id, product_id, employee_id, quantity, total_price) \nVALUES\n    (DATE('2023-05-01'), 1, 1, 1, 2, 56000.00),\n    (DATE('2023-05-02'), 2, 2, 1, 1, 22000.00),\n    (DATE('2023-05-02'), 1, 3, 2, 1, 41250.00),\n    (DATE('2023-05-03'), 2, 4, 2, 2, 60000.00),\n    (DATE('2023-05-03'), 1, 1, 2, 3, 84000.00);\n</code></pre>\n<p>Next, you will output the <code class=\"language-sql\">inventory</code> table and observe that, indeed, it has automatically been updated:</p>\n<pre><code class=\"language-sql\">SELECT * FROM inventory;</code></pre>\n<p>So, your code submission will comprise three SQL queries: a query to <code class=\"language-sql\">update_inventory</code> trigger, a query to insert into the <code class=\"language-sql\">sales</code> table, and a query to output the <code class=\"language-sql\">inventory</code> table.</p>\n<h5 id=\"objectives\">Objectives</h5>\n<ol>\n<li>Set up the trigger, <code class=\"language-sql\">update_inventory</code>, which automatically updates the <code class=\"language-sql\">inventory</code> table whenever there is a sale.</li>\n</ol>\n<h5 id=\"example\">Example</h5>\n<p><em>Output:</em></p>\n<pre><code class=\"language-no-highlight\">+------------+----------+---------------+---------------------+\n| product_id | quantity | reorder_level | last_inventory_date |\n+------------+----------+---------------+---------------------+\n| 1          | 45       | 2             | 2023-05-03          |\n| 2          | 29       | 2             | 2023-05-02          |\n| 3          | 24       | 2             | 2023-05-02          |\n| 4          | 28       | 2             | 2023-05-03          |\n+------------+----------+---------------+---------------------+\n</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 4
+        },
+        {
+          "thread": "hint",
+          "total_count": 8
+        },
+        {
+          "thread": "useful link",
+          "total_count": 0
+        },
+        {
+          "thread": "solutions",
+          "total_count": 38
+        }
+      ],
+      "content_created_at": "2023-05-25T18:38:56.175000Z",
+      "content_updated_at": "2023-05-25T18:38:56.339000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 29242,
+      "is_abandoned": false,
+      "is_beta": true,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": false,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 3,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 9,
+          "value": 2
+        }
+      ],
+      "modes": [
+        "code_editor",
+        "ide"
+      ],
+      "popular_ide": null,
+      "position": 2,
+      "progress_updated_at": null,
+      "project": 358,
+      "readiness": "stable",
+      "seconds_to_complete": 1181.1677770000003,
+      "solved_by": 253,
+      "stage": 2099,
+      "success_rate": 0.138,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2023-05-25T18:53:33.525187Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "sql",
+        "options": {
+          "is_run_user_code_allowed": true,
+          "language": ""
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<h5 id=\"description\">Description</h5>\n<p>Since the opening of the car dealership, the sales team has performed impressively, and in anticipation of increased sales, the sales manager has hired a new sales associate. Recently, the team has sold more cars, and as a result, the sales manager is interested in optimizing the product mix of the dealership. The sales manager requires data on the number of cars sold for each brand to achieve this.</p>\n<p>As our database grows, the time to execute the query that outputs this information to the sales manager increases. The sales manager also finds it frustrating to connect the tables required to get this information over the ERD. Since it is a query the sales manager runs very often, the manager would like this process to be simplified.</p>\n<h5 id=\"objectives\">Objectives</h5>\n<ol>\n<li>Create the composite index, <code class=\"java\">customer_sales_product,</code> which will speed up the query execution</li>\n<li>Create a view, <code class=\"java\">sales_summary,</code> which outputs the <code class=\"java\">model</code> and <code class=\"java\">total_sold</code> attributes</li>\n<li>Run the <code class=\"java\">sales_summary</code> view to output its table</li>\n</ol>\n<h5 id=\"example\">Example</h5>\n<p><em>Output:</em></p>\n<pre><code class=\"language-no-highlight\">+-----------+------------+\n| model     | total_sold |\n+-----------+------------+\n| Camry     | 10         |\n| Corrola   | 5          |\n| Camaro    | 5          |\n| Silverado | 4          |\n+-----------+------------+</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 12
+        },
+        {
+          "thread": "hint",
+          "total_count": 8
+        },
+        {
+          "thread": "useful link",
+          "total_count": 1
+        },
+        {
+          "thread": "solutions",
+          "total_count": 43
+        }
+      ],
+      "content_created_at": "2023-05-25T18:38:56.176000Z",
+      "content_updated_at": "2023-07-03T12:45:36.311000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 29243,
+      "is_abandoned": false,
+      "is_beta": true,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": false,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 6,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 1,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 1,
+          "value": 0
+        },
+        {
+          "subject": "",
+          "total_count": 1,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 5,
+          "value": 2
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 1,
+          "value": 1
+        }
+      ],
+      "modes": [
+        "code_editor",
+        "ide"
+      ],
+      "popular_ide": null,
+      "position": 3,
+      "progress_updated_at": null,
+      "project": 358,
+      "readiness": "stable",
+      "seconds_to_complete": 816.5209580000001,
+      "solved_by": 238,
+      "stage": 2100,
+      "success_rate": 0.168,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2023-07-03T14:09:37.140618Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "sql",
+        "options": {
+          "is_run_user_code_allowed": true,
+          "language": ""
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<h5 id=\"description\">Description</h5>\n<p>The sales manager is satisfied with sales; 24 were sold in the last couple of days. To appreciate the commitment, the manager intends to implement a sales incentive program based on the total sales of each associate in comparison to the total sales for the month:</p>\n<table border=\"1\" cellpadding=\"1\" cellspacing=\"1\" style=\"width: 500px;\">\n<tbody>\n<tr>\n<td><code class=\"java\">percent_revenue</code></td>\n<td><code class=\"java\">employee_bonus</code></td>\n</tr>\n<tr>\n<td>Less than 5</td>\n<td>0</td>\n</tr>\n<tr>\n<td> 5 - 10</td>\n<td>2,000</td>\n</tr>\n<tr>\n<td>10 - 20</td>\n<td>5,000</td>\n</tr>\n<tr>\n<td>20 - 30</td>\n<td>10,000</td>\n</tr>\n<tr>\n<td>30 - 40</td>\n<td>15,000</td>\n</tr>\n<tr>\n<td>Greater than 40</td>\n<td>25,000</td>\n</tr>\n</tbody>\n</table>\n<h5 id=\"objectives\">Objectives</h5>\n<ol>\n<li>Generate a table that shows the <code class=\"java\">employee_name</code>, <code class=\"java\">position</code>, <code class=\"java\">month_year</code>, and <code class=\"java\">employee_bonus</code>.</li>\n</ol>\n<h5 id=\"example\">Example</h5>\n<pre><code class=\"language-no-highlight\">+---------------+-----------------+------------+----------------+\n| employee_name | position        | month_year | employee_bonus |\n+---------------+-----------------+------------+----------------+\n| Emily Dan     | Sales Associate | May 2023   | 10000          |\n| Sophia Nguyen | Sales Associate | May 2023   | 15000          |\n+---------------+-----------------+------------+----------------+</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 13
+        },
+        {
+          "thread": "hint",
+          "total_count": 6
+        },
+        {
+          "thread": "useful link",
+          "total_count": 1
+        },
+        {
+          "thread": "solutions",
+          "total_count": 48
+        }
+      ],
+      "content_created_at": "2023-05-25T18:38:56.269000Z",
+      "content_updated_at": "2023-05-25T18:38:56.435000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 29244,
+      "is_abandoned": false,
+      "is_beta": true,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": false,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 1,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 3,
+          "value": -1
+        },
+        {
+          "subject": "",
+          "total_count": 2,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 5,
+          "value": 2
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 3,
+          "value": -1
+        },
+        {
+          "subject": "cheatsheet",
+          "total_count": 1,
+          "value": 0
+        }
+      ],
+      "modes": [
+        "code_editor",
+        "ide"
+      ],
+      "popular_ide": null,
+      "position": 4,
+      "progress_updated_at": null,
+      "project": 358,
+      "readiness": "stable",
+      "seconds_to_complete": 2537.2571760000124,
+      "solved_by": 182,
+      "stage": 2101,
+      "success_rate": 0.079,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2023-05-25T18:53:33.862855Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    },
+    {
+      "block": {
+        "name": "sql",
+        "options": {
+          "is_run_user_code_allowed": true,
+          "language": ""
+        },
+        "table_of_contents": [
+          {
+            "id": "description",
+            "title": "Description"
+          },
+          {
+            "id": "objectives",
+            "title": "Objectives"
+          },
+          {
+            "id": "example",
+            "title": "Example"
+          }
+        ],
+        "text": "<h5 id=\"description\">Description</h5>\n<p>The car dealership is a capital-intensive business requiring substantial inventory investment. The sales manager can use this knowledge to make definable choices regarding the quantities of cars to carry for each car model and the level at which to restock them. Following the implementation of the sales incentive program, the sales manager wants to continue the innovations to secure the product mix and maximize profits.</p>\n<p>Suppose we have equivalent profit margins for each car model and similar levels of customer satisfaction. In this scenario, the sales manager intends to use the sales inventory ratio to determine which car models to select. The sales inventory ratio is calculated by dividing the total sales per car model by its corresponding inventory. The manager will raise the percentage of models with a high sales inventory ratio and their reorder level.</p>\n<h5 id=\"objectives\">Objectives</h5>\n<ol>\n<li>Generate a table that shows the <code class=\"java\">model</code>, <code class=\"java\">price</code>, <code class=\"java\">total_sales_per_model</code>, <code class=\"java\">inventory_per_model</code>, and <code class=\"java\">sales_inventory_ratio</code></li>\n</ol>\n<h5 id=\"example\">Example</h5>\n<pre><code class=\"language-no-highlight\">+-----------+-------+----------------------+---------------------+-----------------------+\n| model     | price | total_sale_per_model | inventory_per_model | sales_inventory_ratio |\n+-----------+-------+----------------------+---------------------+-----------------------+\n| Silverado | 41250 | 165000               | 21                  | 7857.1429             |\n| Camry     | 28000 | 280000               | 40                  | 7000.0000             |\n| Camaro    | 30000 | 150000               | 25                  | 6000.0000             |\n| Corrola   | 22000 | 110000               | 25                  | 4400.0000             |\n+-----------+-------+----------------------+---------------------+-----------------------+</code></pre>",
+        "video": null
+      },
+      "can_abandon": false,
+      "can_see_admin_toolbar": false,
+      "can_skip": false,
+      "check_profile": "",
+      "comments_statistics": [
+        {
+          "thread": "comment",
+          "total_count": 9
+        },
+        {
+          "thread": "hint",
+          "total_count": 5
+        },
+        {
+          "thread": "useful link",
+          "total_count": 0
+        },
+        {
+          "thread": "solutions",
+          "total_count": 52
+        }
+      ],
+      "content_created_at": "2023-05-25T18:38:56.403000Z",
+      "content_updated_at": "2023-07-03T12:45:41.932000Z",
+      "error_issues": [],
+      "error_issues_count": null,
+      "framework": null,
+      "has_ai_editor": false,
+      "id": 29245,
+      "is_abandoned": false,
+      "is_beta": true,
+      "is_completed": false,
+      "is_cribbed": false,
+      "is_deprecated": false,
+      "is_diagnostics": false,
+      "is_ide_compatible": true,
+      "is_indexing_needed": false,
+      "is_next": false,
+      "is_recommended": false,
+      "is_remote_tested": false,
+      "is_skipped": false,
+      "last_completed_at": null,
+      "likes_statistics": [
+        {
+          "subject": "",
+          "total_count": 2,
+          "value": -2
+        },
+        {
+          "subject": "",
+          "total_count": 2,
+          "value": 1
+        },
+        {
+          "subject": "",
+          "total_count": 5,
+          "value": 2
+        }
+      ],
+      "modes": [
+        "code_editor",
+        "ide"
+      ],
+      "popular_ide": null,
+      "position": 5,
+      "progress_updated_at": null,
+      "project": 358,
+      "readiness": "stable",
+      "seconds_to_complete": 984.2589430000417,
+      "solved_by": 234,
+      "stage": 2102,
+      "success_rate": 0.09,
+      "title": "Practice None",
+      "topic": null,
+      "topic_theory": null,
+      "type": "practice",
+      "updated_at": "2023-07-03T14:09:39.777736Z",
+      "warning_issues": [],
+      "warning_issues_count": null
+    }
+  ]
+}

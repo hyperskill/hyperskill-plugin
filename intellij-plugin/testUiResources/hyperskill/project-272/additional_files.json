@@ -1,0 +1,9 @@
+{
+  "additional_files": [
+    {
+      "is_visible": true,
+      "name": "requirements.txt",
+      "text": "https://github.com/hyperskill/hs-test-python/archive/release.tar.gz"
+    }
+  ]
+}

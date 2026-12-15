@@ -81,6 +81,7 @@ object EduFormatNames {
   const val CPP = "ObjectiveC"
   const val GO = "go"
   const val CSHARP = "C#"
+  const val SQL = "SQL"
 
   const val PYTHON_2_VERSION = "2.x"
   const val PYTHON_3_VERSION = "3.x"

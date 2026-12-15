@@ -26,6 +26,7 @@ object IdeDetector {
   fun isWebStorm(): Boolean = currentProductCode == "WS"
   fun isRider(): Boolean = currentProductCode == "RD"
   fun isDataSpell(): Boolean = currentProductCode == "DS"
+  fun isDataGrip(): Boolean = currentProductCode == "DB"
 
   // Android Studio
   fun isAndroidStudio(): Boolean = currentProductCode == "AI"
