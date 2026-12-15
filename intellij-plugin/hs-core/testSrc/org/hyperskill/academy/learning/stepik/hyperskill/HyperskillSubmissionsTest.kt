@@ -17,6 +17,9 @@ class HyperskillSubmissionsTest : SubmissionsTestBase() {
 
   private val mockConnector: MockHyperskillConnector get() = HyperskillConnector.getInstance() as MockHyperskillConnector
 
+  /** What the server answers to a posted solution, if not the list of [submissions] */
+  private var postedSubmissionResponse: String? = null
+
   override fun setUp() {
     super.setUp()
     logInFakeHyperskillUser()
@@ -36,11 +39,13 @@ class HyperskillSubmissionsTest : SubmissionsTestBase() {
   }
 
   private fun configureResponses() {
-    mockConnector.withResponseHandler(testRootDisposable) { _, path ->
+    mockConnector.withResponseHandler(testRootDisposable) { request, path ->
       MockResponseFactory.fromString(
         when {
           "/api/ws.*".toRegex().matches(path) -> webSocketConfiguration
           "/api/attempts.*".toRegex().matches(path) -> attempt
+          "/api/submissions.*".toRegex().matches(path) && request.method == "POST" && postedSubmissionResponse != null ->
+            postedSubmissionResponse!!
           "/api/submissions.*".toRegex().matches(path) -> submissions
           else -> "{}"
         }
@@ -124,6 +129,8 @@ class HyperskillSubmissionsTest : SubmissionsTestBase() {
         }
       }
     }
+    // A solved stage whose solution the server answered with another status counts as rejected, and isn't kept
+    postedSubmissionResponse = acceptedEduSubmission
     doTestSubmissionAddedAfterTaskCheck(3, CORRECT)
   }
 
@@ -215,6 +222,27 @@ class HyperskillSubmissionsTest : SubmissionsTestBase() {
           "status": "correct",
           "step": 5,
           "time": "2020-04-29T11:46:20.422Z",
+          "user": 6242591
+        }
+      ]
+    }
+  """
+
+  @Language("JSON")
+  private val acceptedEduSubmission = """
+    {
+      "meta": {
+        "page": 1,
+        "has_next": false,
+        "has_previous": false
+      },
+      "submissions": [
+        {
+          "attempt": "7565801",
+          "id": "7565004",
+          "status": "evaluation",
+          "step": 3,
+          "time": "2020-04-29T11:47:20.422Z",
           "user": 6242591
         }
       ]
