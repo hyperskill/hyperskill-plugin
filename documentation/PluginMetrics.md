@@ -31,6 +31,7 @@ Hyperskill stores every frontend event in ClickHouse, table `hyperskill.content`
 | `sdk_install` | An attempt to install a JDK or a Python interpreter the course needs has ended | `/projects/<id>`, or `/ide` for a course without a project | `installed`, `failed`, `canceled` | `sdk` (`jdk`, `python`), `sdk_version`, `duration_ms`; `reason` for `failed` |
 | `login`       | The learner has logged in to Hyperskill from the IDE | `/ide`                                                  | Where the login was started       | `duration_ms`, `attempts`; `sign_up: true` after **Create a Free Account** |
 | `course_dialog` | The course dialog has been opened               | `/ide`                                                    | `menu` (**File \| Hyperskill Academy \| Browse Courses**), `greeting` (the notification shown once after installation) | — |
+| `choose_course` | The learner has chosen a course, or a project of it, with **Start Learning** in the course dialog, and the choice has been saved or rejected | `/tracks/<id>` for a course, `/projects/<id>` for a project | `saved`, `premium_required` (a free account chose a project), `failed` | — |
 
 A check that gives no verdict on the solution (`unchecked`) is **not** sent as a submission: it used to count as a
 wrong answer. Its `reason` is one of `UncheckedReason`:
@@ -93,6 +94,11 @@ Whether the account is new comes from the server, see `new_accounts` below.
 `course_dialog` doesn't count the **Hyperskill Academy** tab of the Welcome screen, which is not a dialog. Like every
 event, it waits in the queue until the learner logs in: a person who opens the dialog and never logs in is never
 counted.
+
+`choose_course` is sent only when **Start Learning** saves a choice: for a course of the catalog, or for a project picked
+under the course's description. Starting the course the learner has already selected saves nothing and sends nothing.
+A free account sees projects as Premium and can't pick one, so `premium_required` is expected only when the plugin
+couldn't read the subscription. The choice itself is in the profile on the server, as if it was made on the website.
 
 ## Submissions from the IDE
 

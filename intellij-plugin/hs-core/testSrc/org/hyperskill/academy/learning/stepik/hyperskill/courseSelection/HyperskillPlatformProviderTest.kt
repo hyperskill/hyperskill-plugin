@@ -1,9 +1,11 @@
 package org.hyperskill.academy.learning.stepik.hyperskill.courseSelection
 
+import com.intellij.openapi.application.ApplicationNamesInfo
 import kotlinx.coroutines.runBlocking
 import org.hyperskill.academy.learning.EduTestCase
 import org.hyperskill.academy.learning.MockResponseFactory
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
+import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.newproject.coursesStorage.CoursesStorage
 import org.hyperskill.academy.learning.pathWithoutPrams
 import org.hyperskill.academy.learning.stepik.hyperskill.api.*
@@ -102,6 +104,62 @@ class HyperskillPlatformProviderTest : EduTestCase() {
   }
 
   @Test
+  fun `test catalog lists the courses for this IDE after the selected one`() {
+    logInFakeHyperskillUser()
+    mockCatalog(HyperskillUserInfo().apply { trackId = TRACK_ID }, subscriptionType = "premium")
+
+    val groups = loadCourses()
+
+    assertEquals(
+      listOf(
+        EduCoreBundle.message("course.dialog.hyperskill.group.yours"),
+        EduCoreBundle.message("course.dialog.hyperskill.group.for.ide", ApplicationNamesInfo.getInstance().fullProductName)
+      ),
+      groups.map { it.name }
+    )
+    val selected = groups[0].courses.single() as HyperskillTrackCourse
+    assertEquals(TRACK_ID, selected.id)
+    assertTrue(selected.isSelected)
+    // The course whose projects are all in a language the plugin doesn't know isn't listed
+    val catalog = groups[1].courses.map { it as HyperskillTrackCourse }
+    assertEquals(listOf(OTHER_TRACK_ID), catalog.map { it.id })
+    assertFalse(catalog.single().isSelected)
+    assertEquals("TEXT", catalog.single().hyperskillLanguage)
+  }
+
+  @Test
+  fun `test course lists only the projects the IDE can open`() {
+    logInFakeHyperskillUser()
+    mockCatalog(HyperskillUserInfo(), subscriptionType = "premium")
+
+    val course = loadCourses().single().courses.first { it.id == TRACK_ID } as HyperskillTrackCourse
+
+    // Project 3 is done on the website only, project 4 is in a language the plugin doesn't know
+    assertEquals(listOf(1, 2), course.projects.map { it.id })
+    assertFalse(course.projectsNeedPremium)
+  }
+
+  @Test
+  fun `test free account sees the projects as premium`() {
+    logInFakeHyperskillUser()
+    mockCatalog(HyperskillUserInfo(), subscriptionType = "freemium")
+
+    val courses = loadCourses().single().courses.map { it as HyperskillTrackCourse }
+
+    assertTrue(courses.all { it.projectsNeedPremium })
+  }
+
+  @Test
+  fun `test account without a subscription sees the projects as premium`() {
+    logInFakeHyperskillUser()
+    mockCatalog(HyperskillUserInfo(), subscriptionType = null)
+
+    val courses = loadCourses().single().courses.map { it as HyperskillTrackCourse }
+
+    assertTrue(courses.all { it.projectsNeedPremium })
+  }
+
+  @Test
   fun `test local content added`() {
     val localHyperskillCourse = defaultHyperskillCourse()
     CoursesStorage.getInstance().addCourse(localHyperskillCourse, "", 1, 4)
@@ -154,12 +212,73 @@ class HyperskillPlatformProviderTest : EduTestCase() {
     return requestedProjects
   }
 
+  /**
+   * The profile and the catalog: the course [TRACK_ID] with the projects 1 to 4, [OTHER_TRACK_ID] with the project 5
+   * and a course whose only project is in a language the plugin doesn't know.
+   * @param subscriptionType the type of the learner's subscription, `null` for none
+   */
+  private fun mockCatalog(profile: HyperskillUserInfo, subscriptionType: String?) {
+    fun project(id: Int, language: String, useIde: Boolean = true) = HyperskillProject().apply {
+      this.id = id
+      title = "Project $id"
+      this.language = language
+      this.useIde = useIde
+    }
+
+    val projects = listOf(
+      project(1, FAKE_LANGUAGE),
+      project(2, FAKE_LANGUAGE),
+      project(3, FAKE_LANGUAGE, useIde = false),
+      project(4, "haskell"),
+      project(5, "TEXT"),
+      project(6, "haskell")
+    ).associateBy { it.id }
+
+    fun track(id: Int, projectIds: List<Int>) = HyperskillTrack().apply {
+      this.id = id
+      title = "Course $id"
+      this.projects = projectIds
+    }
+
+    val tracks = listOf(track(TRACK_ID, listOf(1, 2, 3, 4)), track(OTHER_TRACK_ID, listOf(5)), track(HASKELL_TRACK_ID, listOf(6)))
+
+    mockConnector.withResponseHandler(testRootDisposable) { request, _ ->
+      val mapper = mockConnector.objectMapper
+      when (request.pathWithoutPrams) {
+        "/api/profiles/current" -> MockResponseFactory.fromString(mapper.writeValueAsString(ProfilesList().apply { profiles = listOf(profile) }))
+        "/api/subscriptions/current" -> {
+          if (subscriptionType == null) {
+            MockResponseFactory.notFound()
+          }
+          else {
+            val subscription = HyperskillSubscription().apply { type = subscriptionType }
+            MockResponseFactory.fromString(mapper.writeValueAsString(SubscriptionsList().apply { subscriptions = listOf(subscription) }))
+          }
+        }
+
+        "/api/tracks" -> MockResponseFactory.fromString(mapper.writeValueAsString(TracksList().apply {
+          this.tracks = tracks
+          meta = PaginationMetaData()
+        }))
+
+        "/api/projects" -> {
+          val ids = request.requestUrl!!.queryParameter("ids")!!.split(",").map { it.toInt() }
+          MockResponseFactory.fromString(mapper.writeValueAsString(ProjectsList().also { it.projects = ids.mapNotNull { id -> projects[id] } }))
+        }
+
+        else -> null
+      }
+    }
+  }
+
   private fun loadCourses() = runBlocking {
     HyperskillPlatformProvider().loadCourses()
   }
 
   companion object {
     private const val TRACK_ID = 5
+    private const val OTHER_TRACK_ID = 6
+    private const val HASKELL_TRACK_ID = 7
     private const val FAKE_LANGUAGE = "FakeGradleBasedLanguage"
   }
 }

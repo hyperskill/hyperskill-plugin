@@ -1,7 +1,8 @@
 # Plugin entry and in-IDE catalog
 
-**Status:** Stage 1 is implemented in the branch `feature/plugin-entry` (see "Stage 1 as implemented"); Stage 2 is
-next. Written on 2026-12-14 against `main` at `b4fabfc9e`, updated on 2026-12-15 with the answers of the server's code.
+**Status:** Stage 1 is implemented in the branch `feature/plugin-entry` (see "Stage 1 as implemented"), Stage 2 in
+`feature/course-catalog`, which builds on it (see "Stage 2 as implemented"). Written on 2026-12-14 against `main` at
+`b4fabfc9e`, updated on 2026-12-15 with the answers of the server's code.
 
 ## Why
 
@@ -131,8 +132,8 @@ The plan as written before the implementation; see "Stage 1 as implemented" for 
    the list again each time the IDE is activated, until something shows up. The **I've chosen a course** link loads
    it at once.
 4. **The course card.** A course selected without a project is the first card of the list, named as on the website,
-   with **Start Learning**. Its language is the most common one among its first 20 projects that the plugin knows; if
-   there is none, no card is shown and the IDE log says why. **Start Learning** asks for the next activity:
+   with **Start Learning**. Its language is the most common one among its projects that the plugin knows; if there is
+   none, no card is shown and the IDE log says why. **Start Learning** asks for the next activity:
    - a topic: its first step opens in the `<Language> Problems` project, the same way **Solve in IDE** opens it, and
      the dialog closes; a step type the IDE can't show opens on the website;
    - a stage (Premium only): the project opens;
@@ -162,6 +163,46 @@ The plan as written before the implementation; see "Stage 1 as implemented" for 
   The language comes from the projects, as in Stage 1. There is no level: courses are listed by language only.
 - **Projects on a free account** can be seen but not selected: they are marked Premium, and choosing one opens the
   pricing page.
+
+### Stage 2 as implemented
+
+What the server offers was counted on 2026-12-15 through the public API: 87 public courses and 320 projects, none of
+the projects free. 71 courses have projects in a language the plugin knows (36 Python, 10 Java, 9 Kotlin,
+8 JavaScript, 2 Go, 2 Shell, 2 SQL, 1 Unity, 1 C++); the other 16 are about math or AI tools, or have no projects yet.
+A course lists 14 projects the IDE can open on average, 49 at most.
+
+1. **The list.** For a logged-in learner the Hyperskill tab has up to three groups:
+   - **Your courses**: the selected course or project and the courses opened before, as in Stage 1;
+   - **Courses for PyCharm**, named after the IDE: the courses whose language it opens, the most popular first, as
+     the website orders them (`ordering=rank`);
+   - **Courses that need plugins**: the courses the IDE could open after installing a plugin, marked as the dialog
+     marks them. Courses the IDE can't open at all aren't listed.
+
+   The card of a catalog course says how many of its projects the IDE can open. The list is read from the server each
+   time the dialog loads its courses: one request for the courses and one for each 100 of their projects. If it can't
+   be loaded, the tab shows what the learner has, as in Stage 1, and "Choose your course" with the website if there is
+   nothing.
+2. **The projects of a course** are listed under its description: the projects the IDE can open (`use_ide` and a
+   language the plugin knows), in the order of the course.
+   - A Premium account picks one, or "No project, learn the topics of the course", the default.
+   - A free account sees them with a **Premium** mark that opens the pricing page, and no choice. The plugin reads the
+     account's type from `GET api/subscriptions/current`: `freemium`, `mobile only` or no subscription is a free
+     account. If the subscription can't be read, the learner may choose, and a rejection by the server opens the
+     pricing page.
+3. **Start Learning** on a catalog course, or with a project picked, saves the choice with
+   `PUT api/profiles/{id}`: `{"id", "track_id"}`, plus `"project"` for a project. The server keeps the project the
+   learner had in that course when none is sent. Then the next activity opens, as in Stage 1, item 4. Starting the
+   course already selected saves nothing.
+4. **Event:** `choose_course`, see [`PluginMetrics.md`](PluginMetrics.md).
+
+Not done in Stage 2:
+
+- **The catalog before logging in.** `api/tracks` and `api/projects` are public, but a learner who isn't logged in still
+  sees the Stage 1 page with **Create a Free Account**. Showing the list there needs the banner and the list on one
+  page.
+- **Levels.** A course has no level on the server, so the list is grouped by what the IDE can open only.
+- **Free accounts with projects.** The server lets some free accounts choose a project
+  (`FREEMIUM_STUDY_PLAN_WITH_PROJECT`); the plugin can't tell them apart and shows them the Premium marks.
 
 ### Stage 3, later: a task before signing up
 
@@ -223,7 +264,7 @@ The path to measure, and what records each step after Stage 1:
 1. installations: Marketplace statistics;
 2. the course dialog is opened: `course_dialog`, with `greeting` or `menu`;
 3. an account is created from the IDE: `login` with `sign_up`, and the server's own date of the account;
-4. a course or a project is chosen: the profile on the server; in Stage 2 the IDE will save it itself;
+4. a course or a project is chosen: the profile on the server; `choose_course` when the IDE saved it (Stage 2);
 5. the first task is opened: `open_in_ide` with `source: course_dialog`, then `view`;
 6. the first task is solved: the submission on the server.
 

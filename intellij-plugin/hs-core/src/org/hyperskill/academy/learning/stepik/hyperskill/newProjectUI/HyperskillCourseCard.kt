@@ -20,7 +20,10 @@ class HyperskillCourseCard(course: Course) : CourseCardComponent(course) {
   override fun createBottomComponent(): JPanel {
     val comment = when (course) {
       is HyperskillCourseAdvertiser -> EduCoreBundle.message("course.dialog.jba.default.card.info")
-      is HyperskillTrackCourse -> EduCoreBundle.message("course.dialog.hyperskill.track.card.info")
+      is HyperskillTrackCourse -> {
+        if (course.isSelected) EduCoreBundle.message("course.dialog.hyperskill.track.card.info")
+        else EduCoreBundle.message("course.dialog.hyperskill.track.card.projects", course.projects.size)
+      }
       else -> null
     }
     return AcademyCourseInfoComponent(comment)

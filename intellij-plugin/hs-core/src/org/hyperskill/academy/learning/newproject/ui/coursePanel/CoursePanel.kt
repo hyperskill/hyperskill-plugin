@@ -26,6 +26,7 @@ import org.hyperskill.academy.learning.newproject.coursesStorage.CoursesStorage
 import org.hyperskill.academy.learning.newproject.ui.courseSettings.CourseSettingsPanel
 import org.hyperskill.academy.learning.newproject.ui.errors.*
 import org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.HyperskillTrackCourse
+import org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.HyperskillTrackProjectsPanel
 import org.jetbrains.annotations.VisibleForTesting
 import java.awt.CardLayout
 import java.awt.Component
@@ -67,6 +68,9 @@ abstract class CoursePanel(parentDisposable: Disposable, isLocationFieldNeeded: 
 
   @Suppress("LeakingThis")
   protected val courseDetailsPanel = createCourseDetailsPanel()
+
+  /** Shown for a course of Hyperskill that has projects to choose from */
+  private val trackProjectsPanel = HyperskillTrackProjectsPanel(HORIZONTAL_MARGIN)
   protected val settingsPanel: CourseSettingsPanel = CourseSettingsPanel(parentDisposable, isLocationFieldNeeded).apply {
     background = SelectCourseBackgroundColor
   }
@@ -142,6 +146,7 @@ abstract class CoursePanel(parentDisposable: Disposable, isLocationFieldNeeded: 
       add(errorComponent)
       add(buttonsPanel)
       add(courseDetailsPanel)
+      add(trackProjectsPanel)
       add(settingsPanel)
     }
 
