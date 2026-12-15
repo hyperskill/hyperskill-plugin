@@ -10,8 +10,11 @@ import com.intellij.ide.util.PropertiesComponent
 import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationType.ERROR
 import com.intellij.notification.NotificationType.INFORMATION
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ApplicationNamesInfo
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.application.runReadAction
+import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.util.PathUtil
@@ -40,9 +43,16 @@ class InitializationListener : AppLifecycleListener, DynamicPluginListener {
     init()
   }
 
+  /** The projects the IDE opens at startup are open by now: the greeting comes after them, when the IDE restarts after the installation */
+  override fun appStarted() {
+    greetOnce()
+  }
+
+  /** The plugin has been installed without a restart */
   override fun pluginLoaded(pluginDescriptor: IdeaPluginDescriptor) {
     if (pluginDescriptor.pluginId.idString == EduNames.PLUGIN_ID) {
       init()
+      greetOnce()
     }
   }
 
@@ -68,12 +78,30 @@ class InitializationListener : AppLifecycleListener, DynamicPluginListener {
     if (!RemoteEnvHelper.isRemoteDevServer() && isEducationalIde()) {
       showSwitchFromEduNotification()
     }
+  }
 
-    if (!propertiesComponent.isValueSet(GREETING_SHOWN)) {
-      propertiesComponent.setValue(GREETING_SHOWN, true)
-      if (needsGreeting()) {
-        showGreeting()
-      }
+  private fun greetOnce() {
+    if (isUnitTestMode) return
+    val propertiesComponent = PropertiesComponent.getInstance()
+    if (propertiesComponent.isValueSet(GREETING_SHOWN)) return
+    propertiesComponent.setValue(GREETING_SHOWN, true)
+    if (!needsGreeting()) return
+    // Not over a modal dialog, e.g. the settings where the plugin has just been installed before 2026.2:
+    // the course dialog opens when they are closed. Since 2026.2 the settings are a window of their own, and it opens at once
+    ApplicationManager.getApplication().invokeLater({ greet() }, ModalityState.nonModal())
+  }
+
+  /**
+   * The course dialog opens by itself: a notification is easy to miss, and without a course the plugin does nothing.
+   * If the learner closes the dialog without starting a course, a notification offers it again
+   */
+  private fun greet() {
+    // Meanwhile the learner may have logged in or opened a course from the website
+    if (!needsGreeting()) return
+    LOG.info("Opening the course dialog after the installation")
+    val courseStarted = BrowseCoursesDialog(CourseDialogPlace.INSTALL).showAndGet()
+    if (!courseStarted && needsGreeting()) {
+      showGreeting()
     }
   }
 
@@ -195,6 +223,7 @@ class InitializationListener : AppLifecycleListener, DynamicPluginListener {
     const val STEPIK_AUTH_RESET = "HyperskillEducational.stepikOAuthReset"
     const val GREETING_SHOWN = "HyperskillEducational.greetingShown"
     private const val SWITCH_TO_COMMUNITY_DO_NOT_ASK_OPTION_ID = "Edu IDEs aren't supported"
+    private val LOG = logger<InitializationListener>()
 
     private fun isEducationalIde(): Boolean = IdeDetector.isEducationalIde()
 

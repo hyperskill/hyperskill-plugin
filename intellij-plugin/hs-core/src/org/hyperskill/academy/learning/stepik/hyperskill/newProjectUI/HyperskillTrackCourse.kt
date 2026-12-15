@@ -32,6 +32,13 @@ class HyperskillTrackCourse(
   @Volatile
   var chosenProject: HyperskillProject? = null
 
+  /**
+   * The JetBrains IDE the course opens in, when this one can't open it even with plugins: the dialog offers to get it.
+   * `null` for a course this IDE can open
+   */
+  @Volatile
+  var otherIde: JetBrainsIde? = null
+
   init {
     id = track.id
     name = track.title
@@ -60,5 +67,28 @@ class HyperskillTrackCourse(
     }
 
     fun isKnownLanguage(hyperskillLanguage: String): Boolean = HyperskillLanguages.getLanguageIdAndVersion(hyperskillLanguage) != null
+
+    private val LANGUAGE_NAMES = mapOf(
+      "java" to "Java",
+      "kotlin" to "Kotlin",
+      "scala" to "Scala",
+      "scala3" to "Scala",
+      "python" to "Python",
+      "javascript" to "JavaScript",
+      "go" to "Go",
+      "shell" to "Shell Script",
+      "cpp" to "C/C++",
+      "c++" to "C/C++",
+      "unity" to "C#",
+      "sql" to "SQL"
+    )
   }
+
+  /**
+   * The name of the course's language for the language filter and the card, as the IDE names it when it supports it.
+   * It is used when the IDE knows neither the language nor its plugins, e.g. C++ in IntelliJ IDEA: the filter would hide
+   * a course without a language name
+   */
+  val languageName: String?
+    get() = LANGUAGE_NAMES[hyperskillLanguage]
 }

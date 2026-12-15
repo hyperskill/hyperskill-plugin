@@ -287,7 +287,8 @@ abstract class CoursePanel(parentDisposable: Disposable, isLocationFieldNeeded: 
     @VisibleForTesting
     val buttons: List<CourseButtonBase> = listOf(
       StartCourseButton(joinCourse = { course, courseMode -> joinCourse(course, courseMode) }),
-      OpenCourseButton { openCourseMetadata() }
+      OpenCourseButton { openCourseMetadata() },
+      GetIdeButton()
     )
 
     init {

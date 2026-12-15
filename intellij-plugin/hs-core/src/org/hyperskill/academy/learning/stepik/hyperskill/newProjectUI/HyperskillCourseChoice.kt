@@ -2,7 +2,9 @@ package org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI
 
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.ui.Messages
+import com.intellij.util.ui.UIUtil
 import org.hyperskill.academy.learning.EduBrowser
+import org.hyperskill.academy.learning.authUtils.AuthorizationPlace
 import org.hyperskill.academy.learning.computeUnderProgress
 import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.onError
@@ -26,9 +28,17 @@ object HyperskillCourseChoice {
 
   /**
    * **Start** on a course: saves the choice unless it's the course the learner has already selected,
-   * then opens what comes next, see [HyperskillTrackStart]. Called on the EDT
+   * then opens what comes next, see [HyperskillTrackStart]. Called on the EDT.
+   *
+   * Before the login it opens the sign-up page instead, and the course dialog starts the course once the learner has logged in,
+   * see [HyperskillCoursesPanel.startAfterLogin]
    */
   fun chooseAndStart(course: HyperskillTrackCourse, component: JComponent) {
+    if (HyperskillSettings.INSTANCE.account == null) {
+      UIUtil.getParentOfType(HyperskillCoursesPanel::class.java, component)?.startAfterLogin(course)
+      HyperskillConnector.getInstance().doSignUp(authorizationPlace = AuthorizationPlace.START_COURSE_DIALOG)
+      return
+    }
     if (!course.isSelected || course.chosenProject != null) {
       val outcome = computeUnderProgress(title = EduCoreBundle.message("hyperskill.course.choice.saving")) { save(course) }
       when (outcome) {

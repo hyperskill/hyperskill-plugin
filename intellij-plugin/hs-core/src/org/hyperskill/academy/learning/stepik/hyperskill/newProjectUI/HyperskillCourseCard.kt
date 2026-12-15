@@ -21,8 +21,12 @@ class HyperskillCourseCard(course: Course) : CourseCardComponent(course) {
     val comment = when (course) {
       is HyperskillCourseAdvertiser -> EduCoreBundle.message("course.dialog.jba.default.card.info")
       is HyperskillTrackCourse -> {
-        if (course.isSelected) EduCoreBundle.message("course.dialog.hyperskill.track.card.info")
-        else EduCoreBundle.message("course.dialog.hyperskill.track.card.projects", course.projects.size)
+        val otherIde = course.otherIde
+        when {
+          course.isSelected -> EduCoreBundle.message("course.dialog.hyperskill.track.card.info")
+          otherIde != null -> EduCoreBundle.message("course.dialog.hyperskill.other.ide.card", otherIde.displayName)
+          else -> EduCoreBundle.message("course.dialog.hyperskill.track.card.projects", course.projects.size)
+        }
       }
       else -> null
     }

@@ -1,8 +1,9 @@
 # Plugin entry and in-IDE catalog
 
-**Status:** Stage 1 is implemented in the branch `feature/plugin-entry` (see "Stage 1 as implemented"), Stage 2 in
-`feature/course-catalog`, which builds on it (see "Stage 2 as implemented"). Written on 2026-12-14 against `main` at
-`b4fabfc9e`, updated on 2026-12-15 with the answers of the server's code.
+**Status:** Stages 1 and 2 are implemented in the branch `feature/plugin-entry` (see "Stage 1 as implemented" and
+"Stage 2 as implemented"); Stage 2 came from `feature/course-catalog`. Written on 2026-12-14 against `main` at
+`b4fabfc9e`, updated on 2026-12-15 with the answers of the server's code, the catalog before logging in and the
+course dialog that opens after the installation.
 
 ## Why
 
@@ -125,7 +126,8 @@ The plan as written before the implementation; see "Stage 1 as implemented" for 
 1. **Greeting.** `InitializationListener` shows "Hyperskill Academy is installed" with **Choose a Course** once: on
    the first start of a plugin version with the greeting, if the learner isn't logged in and has opened no Hyperskill
    course in this IDE. Not in an Edu IDE or on a remote development server. Someone who updates the plugin and has used
-   it before doesn't get it.
+   it before doesn't get it. Later the course dialog itself took the place of the notification, see "Stage 2 as
+   implemented", item 6.
 2. **Signing up.** The banner has **Create a Free Account** (the default button) and **I Already Have an Account**. It
    is shown to every learner who isn't logged in, whether or not they have opened courses.
 3. **Get Started** keeps the dialog open, says "Choose a course on hyperskill.org and come back to the IDE", and loads
@@ -171,12 +173,28 @@ the projects free. 71 courses have projects in a language the plugin knows (36 P
 8 JavaScript, 2 Go, 2 Shell, 2 SQL, 1 Unity, 1 C++); the other 16 are about math or AI tools, or have no projects yet.
 A course lists 14 projects the IDE can open on average, 49 at most.
 
-1. **The list.** For a logged-in learner the Hyperskill tab has up to three groups:
+1. **The list.** The Hyperskill tab shows its courses in up to four tabs above the list, each with the number of its
+   courses, so that a learner sees every kind without scrolling past the first one. Each tab keeps the order of the
+   website, the most popular first (`ordering=rank`). The tabs are hidden when there is only one.
    - **Your courses**: the selected course or project and the courses opened before, as in Stage 1;
-   - **Courses for PyCharm**, named after the IDE: the courses whose language it opens, the most popular first, as
-     the website orders them (`ordering=rank`);
-   - **Courses that need plugins**: the courses the IDE could open after installing a plugin, marked as the dialog
-     marks them. Courses the IDE can't open at all aren't listed.
+   - **For PyCharm**, named after the IDE: the courses whose language it opens;
+   - **Need a plugin**: the courses the IDE could open after installing a plugin, e.g. Python in IntelliJ
+     IDEA, marked as the dialog marks them, with a link that installs the plugin. Until 2026-12-15 this group was
+     always empty: a course whose language the IDE had no support for counted as one it can't open, whatever plugin
+     could add the support;
+   - **Other JetBrains IDEs**: the courses this IDE can't open even with plugins, grouped by the IDE that opens them:
+     Python in PyCharm, JavaScript in WebStorm, Go in GoLand, C++ in CLion, Unity in Rider, SQL in DataGrip, and Java,
+     Kotlin, Scala and Shell in IntelliJ IDEA. The card says "Opens in CLion"; the course panel says "This course opens
+     in CLion." and has **Get CLion**, which opens the IDE's download page, in place of **Start Learning**. The IDE
+     for a language is in `JetBrainsIde`. A course whose language has no IDE there isn't listed.
+     IntelliJ IDEA without a subscription (since 2025.3 one distribution, which disables `com.intellij.modules.ultimate`)
+     opens neither JavaScript nor Go: Node.js is turned off there and the Go plugin is a paid one, so these courses are
+     offered in WebStorm and GoLand, while Python and Scala need a plugin. A course whose language the IDE doesn't know
+     still has its language name for the filter and the card, e.g. "C/C++"; until 2026-12-16 the language filter hid
+     the courses for C++, Unity and SQL in IntelliJ IDEA.
+
+   The tab selected stays when the list is loaded again; a course started from the website or after the login
+   selects its own tab.
 
    The card of a catalog course says how many of its projects the IDE can open. The list is read from the server each
    time the dialog loads its courses: one request for the courses and one for each 100 of their projects. If it can't
@@ -185,7 +203,8 @@ A course lists 14 projects the IDE can open on average, 49 at most.
 2. **The projects of a course** are listed under its description: the projects the IDE can open (`use_ide` and a
    language the plugin knows), in the order of the course.
    - A Premium account picks one, or "No project, learn the topics of the course", the default.
-   - A free account sees them with a **Premium** mark that opens the pricing page, and no choice. The plugin reads the
+   - A free account sees them listed, with no choice, under "Building projects requires a Premium subscription.",
+     whose **Premium** link opens the pricing page. The plugin reads the
      account's type from `GET api/subscriptions/current`: `freemium`, `mobile only` or no subscription is a free
      account. If the subscription can't be read, the learner may choose, and a rejection by the server opens the
      pricing page.
@@ -194,15 +213,33 @@ A course lists 14 projects the IDE can open on average, 49 at most.
    learner had in that course when none is sent. Then the next activity opens, as in Stage 1, item 4. Starting the
    course already selected saves nothing.
 4. **Event:** `choose_course`, see [`PluginMetrics.md`](PluginMetrics.md).
+5. **Before logging in** the dialog has two steps. The first is the Stage 1 page without its buttons: what Hyperskill
+   Academy is, how it works, and that progress is kept in a free account created when the first course starts. The
+   banner of that page has no background of its own, and the Hyperskill mascot waves on its right, see
+   `HyperskillMascot`: it swings its arm twice every 3 seconds while the page is shown. It
+   shows at once, while the courses load, and **Next** at the bottom right leads to it. The step with the courses has
+   no button at the bottom, for any learner: the dialog closes with its cross or Esc. The tab of the Welcome screen has no first step: it has no buttons at the bottom. There the same catalog is listed,
+   without **Your courses**, under a strip that says an account is
+   needed to start a course, with **Create a Free Account** and **I Already Have an Account**. The projects are shown
+   as for a free account. **Start Learning** opens the sign-up page, and the strip says the course starts as
+   soon as the learner signs up or logs in. After the login the list is loaded again for the account, and the course
+   starts by itself: the choice is saved and the next activity opens, as in item 3. The Stage 1 page with the banner
+   is shown only when the catalog can't be loaded, e.g. offline.
+6. **The course dialog opens by itself** once after the installation, for the learners the Stage 1 greeting was for:
+   at once when the plugin is installed without a restart, or after the IDE has started and opened its projects when
+   it needs a restart. It doesn't open over a modal dialog: before 2026.2, where the settings are a modal dialog, it
+   opens when they are closed; since 2026.2 the settings are a window of their own, and it opens over them. If the
+   learner closes it without starting a course, the Stage 1 notification offers it again. `course_dialog` tells it by
+   `install`.
 
 Not done in Stage 2:
 
-- **The catalog before logging in.** `api/tracks` and `api/projects` are public, but a learner who isn't logged in still
-  sees the Stage 1 page with **Create a Free Account**. Showing the list there needs the banner and the list on one
-  page.
+- **A request from the website while the dialog is open.** If the learner clicks **Solve in IDE** on the website
+  while the dialog that opened after the installation is still open, what happens isn't checked: the course may open
+  only after the dialog is closed.
 - **Levels.** A course has no level on the server, so the list is grouped by what the IDE can open only.
 - **Free accounts with projects.** The server lets some free accounts choose a project
-  (`FREEMIUM_STUDY_PLAN_WITH_PROJECT`); the plugin can't tell them apart and shows them the Premium marks.
+  (`FREEMIUM_STUDY_PLAN_WITH_PROJECT`); the plugin can't tell them apart and shows them the Premium note.
 
 ### Stage 3, later: a task before signing up
 
@@ -262,7 +299,7 @@ Two tags exist already, so a baseline can be taken before any change:
 The path to measure, and what records each step after Stage 1:
 
 1. installations: Marketplace statistics;
-2. the course dialog is opened: `course_dialog`, with `greeting` or `menu`;
+2. the course dialog is opened: `course_dialog`, with `install`, `greeting` or `menu`;
 3. an account is created from the IDE: `login` with `sign_up`, and the server's own date of the account;
 4. a course or a project is chosen: the profile on the server; `choose_course` when the IDE saved it (Stage 2);
 5. the first task is opened: `open_in_ide` with `source: course_dialog`, then `view`;

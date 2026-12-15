@@ -1,6 +1,8 @@
 package org.hyperskill.academy.learning.stepik.hyperskill.courseSelection
 
+import org.hyperskill.academy.learning.EduBrowser
 import org.hyperskill.academy.learning.EduTestCase
+import org.hyperskill.academy.learning.MockEduBrowser
 import org.hyperskill.academy.learning.MockResponseFactory
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillProject
 import org.hyperskill.academy.learning.messages.EduCoreBundle
@@ -21,6 +23,7 @@ import org.junit.Test
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
 import java.net.HttpURLConnection.HTTP_INTERNAL_ERROR
 import java.net.HttpURLConnection.HTTP_OK
+import javax.swing.JPanel
 
 class HyperskillCourseChoiceTest : EduTestCase() {
   private val mockConnector: MockHyperskillConnector get() = HyperskillConnector.getInstance() as MockHyperskillConnector
@@ -89,6 +92,19 @@ class HyperskillCourseChoiceTest : EduTestCase() {
     assertEquals(CourseChoiceOutcome.FAILED, outcome)
     assertFalse(course.isSelected)
     assertChoiceRecorded("/tracks/$TRACK_ID", "failed")
+  }
+
+  @Test
+  fun `test start before the login opens the sign-up page and saves nothing`() {
+    logOutFakeHyperskillUser()
+    val requests = mockChoice(HTTP_OK)
+    val course = course(projectsNeedPremium = true)
+
+    HyperskillCourseChoice.chooseAndStart(course, JPanel())
+
+    assertEmpty(requests)
+    assertFalse(course.isSelected)
+    assertTrue((EduBrowser.getInstance() as MockEduBrowser).lastVisitedUrl!!.contains("utm_content=signup"))
   }
 
   @Test

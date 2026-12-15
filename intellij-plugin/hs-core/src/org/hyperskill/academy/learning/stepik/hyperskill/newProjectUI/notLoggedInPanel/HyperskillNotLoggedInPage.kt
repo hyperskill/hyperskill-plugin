@@ -8,7 +8,12 @@ import com.intellij.ui.dsl.builder.AlignX
 import com.intellij.ui.dsl.builder.panel
 import javax.swing.ScrollPaneConstants
 
-class HyperskillNotLoggedInPanel : Wrapper() {
+/**
+ * The page for a learner who isn't logged in: the banner and how it works.
+ * It is the first step of the course dialog, without the login buttons, see [HyperskillTopLoginPanelWithBanner],
+ * and the page shown when the courses can't be loaded
+ */
+class HyperskillNotLoggedInPanel(showLoginButtons: Boolean = true) : Wrapper() {
   private val backgroundColor = JBColor.namedColor(
     "SelectCourse.Hyperskill.HyperskillNotLoggedInPanel.backgroundColor", 0xFFFFFF, 0x1E1F22
   )
@@ -16,7 +21,7 @@ class HyperskillNotLoggedInPanel : Wrapper() {
   private val oldUIBackgroundColor = JBColor(0xFFFFFF, 0x313335)
 
   init {
-    val loginPanel = HyperskillTopLoginPanelWithBanner()
+    val loginPanel = HyperskillTopLoginPanelWithBanner(showLoginButtons)
     val howItWorksPanel = HowItWorksPanel()
 
     // Build the content panel first to preserve background and styling

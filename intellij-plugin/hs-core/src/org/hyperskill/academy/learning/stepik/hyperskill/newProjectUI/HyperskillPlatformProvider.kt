@@ -14,6 +14,7 @@ import org.hyperskill.academy.learning.Err
 import org.hyperskill.academy.learning.Ok
 import org.hyperskill.academy.learning.compatibility.CourseCompatibility
 import org.hyperskill.academy.learning.computeUnderProgress
+import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.CourseMode
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL
 import org.hyperskill.academy.learning.courseFormat.ext.compatibility
@@ -32,6 +33,7 @@ import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenInIdeRequestHandler
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenProjectStageRequest
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillProjectAction
+import org.hyperskill.academy.learning.stepik.hyperskill.settings.HyperskillSettings
 import javax.swing.Icon
 
 class HyperskillPlatformProviderFactory : CoursesPlatformProviderFactory {
@@ -111,13 +113,15 @@ class HyperskillPlatformProvider : CoursesPlatformProvider() {
 
   /**
    * What the learner has, then the catalog: the courses this IDE can open, then those it needs plugins for.
+   * The catalog is public: it is listed before the learner logs in too, see [HyperskillCoursesPanel].
    * Without the catalog, e.g. when it can't be loaded, only what the learner has is listed, in a group with no title
    */
   override suspend fun doLoadCourses(): List<CoursesGroup> {
     val currentUserInfo = HyperskillConnector.getInstance().getCurrentUserInfo()
     val selectedProject = currentUserInfo?.hyperskillProjectId?.let { getProject(it) }
-    val projectsNeedPremium = currentUserInfo != null && HyperskillCatalog.isFreeAccount()
-    val catalog = if (currentUserInfo != null) HyperskillCatalog.loadCourses(projectsNeedPremium).orEmpty() else emptyList()
+    // Before the login the projects are shown as for a free account, which nearly every new learner has
+    val projectsNeedPremium = HyperskillSettings.INSTANCE.account == null || HyperskillCatalog.isFreeAccount()
+    val catalog = HyperskillCatalog.loadCourses(projectsNeedPremium).orEmpty()
 
     // With a project the learner continues with its stages, as before. Without one, e.g. on a free account, the course itself is shown
     val selectedTrackId = currentUserInfo?.trackId
@@ -128,6 +132,8 @@ class HyperskillPlatformProvider : CoursesPlatformProvider() {
       null
     }
     selectedTrack?.isSelected = true
+    selectedTrack?.let { markOtherIde(it) }
+    catalog.forEach { markOtherIde(it) }
     val storedCourses = CoursesStorage.getInstance().state.courses
       .filter { it.type == HYPERSKILL && it.id != selectedProject?.id }
       .map { it.toCourse() }
@@ -138,15 +144,37 @@ class HyperskillPlatformProvider : CoursesPlatformProvider() {
       return if (yourCourses.isNotEmpty()) CoursesGroup.fromCourses(yourCourses) else emptyList()
     }
 
-    // The others are those the IDE needs plugins for, as the dialog tells: the courses it can't open at all aren't listed
-    val (coursesForIde, otherCourses) = catalogCourses.partition { it.compatibility == CourseCompatibility.Compatible }
+    // The dialog shows each group in a tab of its own, see HyperskillCoursesPanel
+    val coursesForIde = mutableListOf<HyperskillTrackCourse>()
+    val coursesNeedingPlugins = mutableListOf<HyperskillTrackCourse>()
+    val coursesForOtherIdes = mutableListOf<HyperskillTrackCourse>()
+    for (course in catalogCourses) {
+      when {
+        course.otherIde != null -> coursesForOtherIdes += course
+        course.compatibility is CourseCompatibility.PluginsRequired -> coursesNeedingPlugins += course
+        else -> coursesForIde += course
+      }
+    }
     val productName = ApplicationNamesInfo.getInstance().fullProductName
     return listOf(
       CoursesGroup(EduCoreBundle.message("course.dialog.hyperskill.group.yours"), yourCourses),
       CoursesGroup(EduCoreBundle.message("course.dialog.hyperskill.group.for.ide", productName), coursesForIde),
-      CoursesGroup(EduCoreBundle.message("course.dialog.hyperskill.group.other"), otherCourses)
+      CoursesGroup(EduCoreBundle.message("course.dialog.hyperskill.group.other"), coursesNeedingPlugins),
+      // Grouped by the IDE, the most popular first within each
+      CoursesGroup(EduCoreBundle.message("course.dialog.hyperskill.group.other.ides"), coursesForOtherIdes.sortedBy { it.otherIde?.ordinal })
     ).filter { it.courses.isNotEmpty() }
   }
+
+  /**
+   * A course this IDE can't open even with plugins, e.g. C++ in IntelliJ IDEA, opens in another JetBrains IDE:
+   * it is listed, and the dialog offers to get that IDE
+   */
+  private fun markOtherIde(course: HyperskillTrackCourse) {
+    if (super.isListed(course)) return
+    course.otherIde = JetBrainsIde.forLanguage(course.hyperskillLanguage)?.takeIf { it != JetBrainsIde.current }
+  }
+
+  override fun isListed(course: Course): Boolean = (course as? HyperskillTrackCourse)?.otherIde != null || super.isListed(course)
 
   private val HyperskillProject.course: HyperskillCourse?
     get() = HyperskillOpenInIdeRequestHandler.createHyperskillCourse(

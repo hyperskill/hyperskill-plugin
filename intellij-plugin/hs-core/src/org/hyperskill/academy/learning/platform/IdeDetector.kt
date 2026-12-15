@@ -1,6 +1,8 @@
 package org.hyperskill.academy.learning.platform
 
+import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.application.ApplicationInfo
+import com.intellij.openapi.extensions.PluginId
 
 /**
  * IDE detection utilities using public APIs.
@@ -16,6 +18,12 @@ object IdeDetector {
   // IntelliJ IDEA
   fun isIntelliJ(): Boolean = currentProductCode in listOf("IC", "IU")
   fun isIdeaUltimate(): Boolean = currentProductCode == "IU"
+
+  /**
+   * IntelliJ IDEA without a subscription. Since 2025.3 it is one distribution, `IU`, which turns off the plugins of
+   * a subscription, e.g. Node.js, by disabling `com.intellij.modules.ultimate`; paid plugins such as Go don't work in it
+   */
+  fun isIdeaFreeMode(): Boolean = isIdeaUltimate() && PluginManagerCore.isDisabled(PluginId.getId("com.intellij.modules.ultimate"))
 
   // PyCharm
   fun isPyCharm(): Boolean = currentProductCode in listOf("PC", "PY", "DS")
