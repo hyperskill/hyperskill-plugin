@@ -1,0 +1,36 @@
+<idea-plugin package="org.hyperskill.academy.assistant">
+  <projectListeners>
+    <listener class="org.hyperskill.academy.assistant.AssistantEditorListener"
+              topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+  </projectListeners>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <registryKey key="hyperskill.assistant.enabled"
+                 description="Shows the prototype of the AI assistant in Hyperskill projects. \nRequires project reopening"
+                 defaultValue="false"/>
+    <registryKey key="hyperskill.assistant.backend"
+                 description="What answers in the AI assistant: the Claude Code command-line program of this machine, or prepared replies. `auto` takes Claude Code when it is installed and signed in"
+                 defaultValue="[auto*|claude|prepared]"/>
+    <registryKey key="hyperskill.assistant.claude.path"
+                 description="Path to the Claude Code executable for the AI assistant. Empty: look for `claude` in PATH"
+                 defaultValue=""/>
+    <registryKey key="hyperskill.assistant.claude.model"
+                 description="The model that Claude Code uses for the AI assistant"
+                 defaultValue="sonnet"/>
+    <registryKey key="hyperskill.assistant.claude.effort"
+                 description="The effort level that Claude Code uses for the AI assistant: low, medium or high. Empty: the default of Claude Code"
+                 defaultValue="low"/>
+
+    <toolWindow id="Assistant" anchor="left" secondary="true"
+                conditionClass="org.hyperskill.academy.assistant.AssistantCondition"
+                factoryClass="org.hyperskill.academy.assistant.ui.AssistantToolWindowFactory"
+                icon="org.hyperskill.academy.assistant.AssistantIcons.ToolWindow"/>
+    <!--suppress PluginXmlValidity -->
+    <postStartupActivity implementation="org.hyperskill.academy.assistant.AssistantStartupActivity"/>
+  </extensions>
+
+  <extensions defaultExtensionNs="HyperskillEducational">
+    <checkListener implementation="org.hyperskill.academy.assistant.AssistantCheckListener"/>
+    <taskNavigationExtension implementation="org.hyperskill.academy.assistant.AssistantNavigationListener"/>
+  </extensions>
+</idea-plugin>

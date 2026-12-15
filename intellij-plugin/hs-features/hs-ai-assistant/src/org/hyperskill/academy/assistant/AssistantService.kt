@@ -1,0 +1,350 @@
+package org.hyperskill.academy.assistant
+
+import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.readAction
+import com.intellij.openapi.application.runReadAction
+import com.intellij.openapi.components.Service
+import com.intellij.openapi.components.service
+import com.intellij.openapi.diagnostic.logger
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.wm.ToolWindowId
+import com.intellij.openapi.wm.ToolWindowManager
+import com.intellij.util.EventDispatcher
+import com.intellij.util.concurrency.annotations.RequiresEdt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.hyperskill.academy.assistant.backend.AssistantBackendException
+import org.hyperskill.academy.assistant.backend.AssistantBackends
+import org.hyperskill.academy.assistant.backend.BackendState
+import org.hyperskill.academy.assistant.backend.Reply
+import org.hyperskill.academy.assistant.backend.ReplyParser
+import org.hyperskill.academy.assistant.backend.ReplyRequest
+import org.hyperskill.academy.assistant.context.CheckSnapshot
+import org.hyperskill.academy.assistant.context.FailureKind
+import org.hyperskill.academy.assistant.context.PathCleaner
+import org.hyperskill.academy.assistant.context.TaskContext
+import org.hyperskill.academy.assistant.editor.LineHints
+import org.hyperskill.academy.assistant.messages.EduAssistantBundle.message
+import org.hyperskill.academy.assistant.model.AssistantSession
+import org.hyperskill.academy.assistant.model.Author
+import org.hyperskill.academy.assistant.model.ChatMessage
+import org.hyperskill.academy.assistant.model.CodeLocation
+import org.hyperskill.academy.assistant.model.HintMark
+import org.hyperskill.academy.assistant.model.QuickReply
+import org.hyperskill.academy.assistant.model.Step
+import org.hyperskill.academy.assistant.ui.AssistantToolWindowFactory
+import org.hyperskill.academy.learning.courseFormat.CheckResult
+import org.hyperskill.academy.learning.courseFormat.tasks.Task
+import org.hyperskill.academy.learning.isUnitTestMode
+import org.hyperskill.academy.learning.navigation.NavigationUtils
+import org.jetbrains.annotations.TestOnly
+import java.util.EventListener
+
+internal interface AssistantListener : EventListener {
+  /** Another task, a new message, a change in what the learner can ask for. */
+  fun conversationChanged()
+
+  /** The next part of a reply has arrived. */
+  fun messageChanged(message: ChatMessage)
+}
+
+/**
+ * Leads the conversation about the current task: decides when the assistant speaks and what it has to say.
+ *
+ * It is quiet by default and speaks at three moments: the learner asks, the check fails, the task is solved. The words come
+ * from an [org.hyperskill.academy.assistant.backend.AssistantBackend]. The service never changes the learner's files.
+ */
+@Service(Service.Level.PROJECT)
+internal class AssistantService(private val project: Project, private val scope: CoroutineScope) {
+  private val sessions: MutableMap<String, AssistantSession> = mutableMapOf()
+  private val listeners = EventDispatcher.create(AssistantListener::class.java)
+  private var replyJob: Job? = null
+  private var checkedFiles: Map<String, String>? = null
+
+  var session: AssistantSession? = null
+    private set
+
+  val isThinking: Boolean get() = replyJob?.isActive == true
+
+  val hasNextStage: Boolean get() = session?.task?.let { NavigationUtils.nextTask(it) } != null
+
+  fun addListener(listener: AssistantListener, parentDisposable: Disposable) {
+    listeners.addListener(listener, parentDisposable)
+  }
+
+  @RequiresEdt
+  fun openTask(task: Task) {
+    val newSession = sessionOf(task)
+    if (newSession === session) return
+    stop()
+    LineHints.getInstance(project).clear()
+    session = newSession
+    listeners.multicaster.conversationChanged()
+  }
+
+  private fun sessionOf(task: Task): AssistantSession {
+    val session = sessions.getOrPut(key(task)) { AssistantSession(task) }
+    // An update of the course may replace the object of the task
+    session.task = task
+    return session
+  }
+
+  @RequiresEdt
+  fun checkStarted(task: Task) {
+    LineHints.getInstance(project).clear()
+    checkedFiles = runReadAction { TaskContext.filesOf(project, task) }
+    if (isWindowVisible) {
+      scope.launch(Dispatchers.IO) { AssistantBackends.getInstance().current.prepare() }
+    }
+  }
+
+  @RequiresEdt
+  fun checkFinished(task: Task, result: CheckResult) {
+    if (result === CheckResult.CANCELED) return
+    if (session == null) openTask(task)
+    val checked = sessionOf(task)
+    val files = checkedFiles ?: runReadAction { TaskContext.filesOf(project, task) }
+    checkedFiles = null
+    val check = CheckSnapshot.of(result, files, PathCleaner.create(project))
+    checked.checkFinished(check)
+    // The learner may have gone to another stage while the check was running
+    if (checked !== session) return
+    if (isWindowVisible) {
+      // The balloon of the test runner covers the chat, and the assistant is about to say the same
+      ToolWindowManager.getInstance(project).getToolWindowBalloon(ToolWindowId.RUN)?.hide()
+      reply(checked, if (check.isSolved) Step.AskAboutSolution else Step.ExplainFailure)
+    }
+    else {
+      // Nobody reads the replies. When the learner opens the window, the buttons offer to explain the result
+      stop()
+      listeners.multicaster.conversationChanged()
+    }
+  }
+
+  /** The learner has typed [text]. */
+  @RequiresEdt
+  fun say(text: String) {
+    val session = session ?: return
+    if (text.isBlank()) return
+    stop()
+    session.add(ChatMessage.fromLearner(text.trim()))
+    reply(session, Step.Answer)
+  }
+
+  /** The learner has pressed a button. */
+  @RequiresEdt
+  fun pick(reply: QuickReply) {
+    val session = session ?: return
+    stop()
+    if (reply == QuickReply.NEXT_STAGE) {
+      val next = NavigationUtils.nextTask(session.task) ?: return
+      NavigationUtils.navigateToTask(project, next, session.task)
+      return
+    }
+    session.add(ChatMessage.fromLearner(reply))
+    when (reply) {
+      QuickReply.HINT, QuickReply.NEXT_HINT -> {
+        if (session.areHintsOver) offerWalkthrough(session) else reply(session, Step.Hint(session.hintLevel + 1))
+      }
+      QuickReply.TASK_IS_UNCLEAR -> reply(session, Step.ExplainTask)
+      QuickReply.WHERE_TO_START -> answer(session, message("answer.plan"), listOf(session.hintReply()))
+      QuickReply.CODE_DOES_NOT_WORK -> {
+        if (session.isFailed) reply(session, Step.ExplainFailure) else answer(session, message("answer.run.check"))
+      }
+      QuickReply.EXPLAIN_ERROR -> reply(session, Step.ExplainError)
+      QuickReply.WALK_ME_THROUGH -> offerWalkthrough(session)
+      QuickReply.AGREE_TO_WALKTHROUGH, QuickReply.NEXT_STEP -> reply(session, Step.Walkthrough(session.nextWalkthroughStep()))
+      QuickReply.NOT_NOW -> answer(session, message("answer.not.now"))
+      QuickReply.SKIP_QUESTION -> answer(session, nextStageText(session) ?: message("answer.skip"))
+      QuickReply.NEXT_STAGE -> {}
+    }
+  }
+
+  /** Stops the reply that is on its way. What has arrived stays in the conversation. */
+  @RequiresEdt
+  fun stop() {
+    val job = replyJob ?: return
+    replyJob = null
+    job.cancel()
+    val session = session ?: return
+    val unfinished = session.messages.lastOrNull { !it.isComplete } ?: return
+    if (unfinished.text.isBlank()) session.remove(unfinished) else unfinished.complete(unfinished.text)
+    listeners.multicaster.conversationChanged()
+  }
+
+  /** The walkthrough ends with the mark `solved with help`, so it starts only after the learner has agreed to that. */
+  private fun offerWalkthrough(session: AssistantSession) {
+    answer(session, message("answer.walkthrough.offer"), listOf(QuickReply.AGREE_TO_WALKTHROUGH, QuickReply.NOT_NOW))
+  }
+
+  /** What doesn't need a model is answered at once. */
+  private fun answer(session: AssistantSession, text: String, replies: List<QuickReply> = emptyList()) {
+    session.add(ChatMessage.fromAssistant(text, replies))
+    listeners.multicaster.conversationChanged()
+  }
+
+  private fun reply(session: AssistantSession, step: Step) {
+    stop()
+    val conversation = session.messages
+      .filter { it.author != Author.PLUGIN }
+      .map { ReplyRequest.Turn(it.author == Author.LEARNER, it.text, it.pressed, it.hint?.level) }
+    val message = session.add(ChatMessage.expectedFromAssistant())
+    val task = session.task
+    val check = session.lastCheck
+    val hintLevel = session.hintLevel
+    val isWalkthrough = session.isWalkthrough
+    replyJob = scope.launch {
+      try {
+        val context = readAction { TaskContext.of(project, task) }
+        val request = ReplyRequest(context, check, step, conversation, hintLevel, isWalkthrough)
+        val (raw, problem) = ask(request, message)
+        withContext(Dispatchers.EDT) {
+          finish(session, message, request, ReplyParser.parse(raw, isComplete = true), problem)
+        }
+      }
+      catch (e: CancellationException) {
+        throw e
+      }
+      catch (e: Exception) {
+        LOG.error("Failed to reply on ${task.name}", e)
+        withContext(Dispatchers.EDT) { fail(session, message) }
+      }
+    }
+    listeners.multicaster.conversationChanged()
+  }
+
+  /**
+   * @return the reply and, if the live model has failed and the reply is a prepared one, the reason
+   */
+  private suspend fun ask(request: ReplyRequest, message: ChatMessage): Pair<String, String?> {
+    val backends = AssistantBackends.getInstance()
+    val state = backends.refresh()
+    val backend = backends.current
+    return try {
+      streaming(message) { onText -> backend.reply(request, onText) } to null
+    }
+    catch (e: AssistantBackendException) {
+      if (!state.isLive) throw e
+      LOG.warn("The live model has failed: ${e.message}")
+      backends.forget()
+      streaming(message) { onText -> backends.fallback.reply(request, onText) } to e.message
+    }
+  }
+
+  /** Shows the reply while it arrives. The pieces come faster than it makes sense to draw them, so only the latest is shown. */
+  private suspend fun streaming(message: ChatMessage, reply: suspend ((String) -> Unit) -> String): String = coroutineScope {
+    val parts = Channel<String>(Channel.CONFLATED)
+    val painter = launch(Dispatchers.EDT) {
+      for (part in parts) {
+        val text = ReplyParser.parse(part, isComplete = false).text
+        if (text.isNotEmpty() && !message.isComplete) {
+          message.showPart(text)
+          listeners.multicaster.messageChanged(message)
+        }
+      }
+    }
+    try {
+      reply { parts.trySend(it) }
+    }
+    finally {
+      parts.close()
+      painter.cancel()
+    }
+  }
+
+  private fun finish(session: AssistantSession, message: ChatMessage, request: ReplyRequest, reply: Reply, problem: String?) {
+    val level = when {
+      request.step is Step.Hint -> request.step.level
+      // The learner asked for a hint in their own words
+      request.step is Step.Answer && reply.isHint && !session.areHintsOver && !session.isSolved -> session.hintLevel + 1
+      else -> null
+    }
+    if (level != null) session.hintGiven(level)
+    val step = if (level != null) Step.Hint(level) else request.step
+    val location = reply.location?.takeIf { request.mayShowLine(step) }?.let { findLine(session.task, request, it) }
+    val mark = if (level != null || location != null) HintMark(level, location) else null
+    message.complete(reply.text, mark, answersTo(session, request))
+    replyJob = null
+    if (problem != null) {
+      session.add(ChatMessage.note(message("note.live.model.failed", problem)))
+    }
+    if (mark?.location != null) {
+      LineHints.getInstance(project).show(session.task, message)
+    }
+    listeners.multicaster.conversationChanged()
+    if (isWindowVisible) {
+      scope.launch(Dispatchers.IO) { AssistantBackends.getInstance().current.prepare() }
+    }
+  }
+
+  private fun fail(session: AssistantSession, message: ChatMessage) {
+    replyJob = null
+    session.remove(message)
+    session.add(ChatMessage.note(message("note.failed")))
+    listeners.multicaster.conversationChanged()
+  }
+
+  private fun answersTo(session: AssistantSession, request: ReplyRequest): List<QuickReply> = when (request.step) {
+    is Step.ExplainFailure -> {
+      val needsHint = request.check?.failure in setOf(FailureKind.EXCEPTION, FailureKind.WRONG_ANSWER, FailureKind.TIMEOUT)
+      if (needsHint && !session.isWalkthrough) listOf(session.hintReply()) else emptyList()
+    }
+    is Step.AskAboutSolution -> listOf(QuickReply.SKIP_QUESTION)
+    else -> emptyList()
+  }
+
+  /**
+   * The model named a line of the text it was given. The learner may have typed something since then,
+   * so the line is looked up by its content.
+   */
+  private fun findLine(task: Task, request: ReplyRequest, location: CodeLocation): CodeLocation? {
+    val name = request.task.files.keys.singleOrNull { it == location.file }
+               ?: request.task.files.keys.singleOrNull { it.substringAfterLast('/') == location.file.substringAfterLast('/') }
+               ?: return null
+    val line = request.task.files.getValue(name).lines().getOrNull(location.line - 1)?.takeIf { it.isNotBlank() } ?: return null
+    val current = runReadAction { TaskContext.filesOf(project, task) }[name]?.lines() ?: return null
+    if (current.getOrNull(location.line - 1) == line) return CodeLocation(name, location.line)
+    val index = current.indices.singleOrNull { current[it] == line } ?: return null
+    return CodeLocation(name, index + 1)
+  }
+
+  private fun nextStageText(session: AssistantSession): String? =
+    TaskContext.nextStageTitle(session.task)?.let { message("answer.next.stage", it) }
+
+  private val isWindowVisible: Boolean
+    get() = isUnitTestMode || ToolWindowManager.getInstance(project).getToolWindow(AssistantToolWindowFactory.ID)?.isVisible == true
+
+  /** Asks again what answers now: the person may have signed in to Claude Code in the meantime. */
+  fun refreshBackend(onReady: (BackendState) -> Unit) {
+    scope.launch {
+      val backends = AssistantBackends.getInstance()
+      val state = backends.refresh()
+      withContext(Dispatchers.EDT) { onReady(state) }
+      withContext(Dispatchers.IO) { backends.current.prepare() }
+    }
+  }
+
+  @TestOnly
+  fun cleanUpState() {
+    replyJob?.cancel()
+    replyJob = null
+    checkedFiles = null
+    session = null
+    sessions.clear()
+  }
+
+  companion object {
+    private val LOG = logger<AssistantService>()
+
+    fun getInstance(project: Project): AssistantService = project.service()
+
+    private fun key(task: Task): String = "${task.lesson.name}/${task.name}/${task.id}"
+  }
+}

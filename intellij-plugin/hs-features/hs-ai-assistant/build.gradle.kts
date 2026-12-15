@@ -1,0 +1,18 @@
+plugins {
+  id("intellij-plugin-module-conventions")
+}
+
+dependencies {
+  intellijPlatform {
+    intellijIde(baseVersion)
+  }
+
+  implementation(project(":intellij-plugin:hs-core"))
+  // Both libraries are there at runtime: the IDE provides the first one, and `hs-core` brings the second one
+  compileOnly(libs.kotlinx.serialization) {
+    excludeKotlinDeps()
+  }
+  compileOnly(libs.jsoup)
+
+  testImplementation(project(":intellij-plugin:hs-core", "testOutput"))
+}

@@ -29,5 +29,6 @@
 
     <!-- feature modules -->
     <module name="hs-github"/>
+    <module name="hs-ai-assistant"/>
   </content>
 </idea-plugin>

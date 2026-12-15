@@ -1,0 +1,73 @@
+package org.hyperskill.academy.assistant.context
+
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Element
+import org.jsoup.nodes.Node
+import org.jsoup.nodes.TextNode
+
+/**
+ * Turns the HTML of a task statement into plain text with a bit of Markdown: headings, lists and code stay recognizable,
+ * styles, pictures and links don't take space in the request.
+ */
+internal object StatementText {
+  private val HEADINGS = setOf("h1", "h2", "h3", "h4", "h5", "h6")
+  private val BLOCKS = setOf("p", "div", "ul", "ol", "table", "blockquote", "section", "details", "summary")
+  private val SKIPPED = setOf("script", "style", "head", "noscript", "source", "iframe", "video")
+
+  fun fromHtml(html: String): String {
+    val out = StringBuilder()
+    append(Jsoup.parse(html), out)
+    return out.toString()
+      .replace(Regex("""[ \t]+\n"""), "\n")
+      .replace(Regex("""\n{3,}"""), "\n\n")
+      .trim()
+  }
+
+  private fun append(node: Node, out: StringBuilder) {
+    when (node) {
+      is TextNode -> {
+        val text = node.text()
+        out.append(if (out.isEmpty() || out.last().isWhitespace()) text.trimStart() else text)
+      }
+      is Element -> appendElement(node, out)
+      else -> node.childNodes().forEach { append(it, out) }
+    }
+  }
+
+  private fun appendElement(element: Element, out: StringBuilder) {
+    when (element.normalName()) {
+      in SKIPPED -> {}
+      "pre" -> out.append("\n\n```\n").append(element.wholeText().trim('\n', '\r')).append("\n```\n\n")
+      "code" -> out.append('`').append(element.text()).append('`')
+      "br" -> out.append('\n')
+      "img" -> element.attr("alt").takeIf { it.isNotBlank() }?.let { out.append("[picture: ").append(it).append(']') }
+      "li" -> {
+        out.append("\n- ")
+        appendChildren(element, out)
+      }
+      "td", "th" -> {
+        appendChildren(element, out)
+        out.append(" | ")
+      }
+      in HEADINGS -> {
+        out.append("\n\n## ")
+        appendChildren(element, out)
+        out.append("\n\n")
+      }
+      "tr" -> {
+        appendChildren(element, out)
+        out.append("\n")
+      }
+      in BLOCKS -> {
+        out.append("\n\n")
+        appendChildren(element, out)
+        out.append("\n\n")
+      }
+      else -> appendChildren(element, out)
+    }
+  }
+
+  private fun appendChildren(element: Element, out: StringBuilder) {
+    element.childNodes().forEach { append(it, out) }
+  }
+}

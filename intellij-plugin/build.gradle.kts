@@ -120,6 +120,7 @@ dependencies {
     pluginModule(implementation(project("hs-CSharp")))
     pluginModule(implementation(project("hs-sql")))
     pluginModule(implementation(project("hs-features:hs-github")))
+    pluginModule(implementation(project("hs-features:hs-ai-assistant")))
     // hs-remote-env is excluded - doesn't compile with 2025.2+
     pluginModule(implementation(project("hs-localization")))
 
@@ -213,6 +214,7 @@ tasks {
     systemProperty("allure.results.directory", layout.buildDirectory.dir("ui-tests/allure-results").get().asFile.absolutePath)
     // Screenshots show the whole screen, not only the IDE: `-PuiTestScreenshots=true` where the screen has nothing else
     systemProperty("ui.test.screenshots", providers.gradleProperty("uiTestScreenshots").getOrElse("false"))
+    systemProperty("ui.test.assistant", providers.gradleProperty("uiTestAssistant").getOrElse("prepared"))
     // Starter's JUnit extensions register themselves through the service loader
     systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
     testLogging {
@@ -256,6 +258,10 @@ tasks {
     jvmArgs("-Xmx2g")
     jvmArgs("-Dide.experimental.ui=true")
     jvmArgs("-Didea.kotlin.plugin.use.k2=true")
+
+    // The prototype of the AI assistant is on in an IDE started from the sources, see documentation/AiAssistantPrototype.md.
+    // Remove before the prototype goes to learners: everywhere else both keys are off by default
+    jvmArgs("-Dhyperskill.assistant.enabled=true", "-Dhyperskill.course.view.stages=true")
 
     // Uncomment to show localized messages
     // jvmArgs("-Didea.l10n=true")

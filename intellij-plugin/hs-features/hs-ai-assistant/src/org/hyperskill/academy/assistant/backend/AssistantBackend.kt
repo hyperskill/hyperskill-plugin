@@ -1,0 +1,62 @@
+package org.hyperskill.academy.assistant.backend
+
+import org.hyperskill.academy.assistant.context.CheckSnapshot
+import org.hyperskill.academy.assistant.context.FailureKind
+import org.hyperskill.academy.assistant.context.TaskContext
+import org.hyperskill.academy.assistant.model.HintLadder
+import org.hyperskill.academy.assistant.model.QuickReply
+import org.hyperskill.academy.assistant.model.Step
+
+/**
+ * What writes the assistant's replies. The chat knows nothing about the model behind it: the request holds everything
+ * that is known about the task, and the reply is a text in the format of [ReplyParser].
+ *
+ * The prototype has two of them: the command-line program of Claude Code on the learner's machine ([ClaudeCliBackend])
+ * and prepared texts ([PreparedBackend]). For real learners a Hyperskill server would take this place.
+ */
+internal interface AssistantBackend {
+  /**
+   * @param onText gets the whole text received so far every time a new piece arrives, on any thread
+   * @return the complete text
+   * @throws AssistantBackendException when there is no reply
+   */
+  suspend fun reply(request: ReplyRequest, onText: (String) -> Unit): String
+
+  /** Called when a reply is likely to be needed in a few seconds. */
+  fun prepare() {}
+}
+
+/**
+ * @param message says what went wrong in words that can be shown to the learner
+ */
+internal class AssistantBackendException(message: String) : Exception(message)
+
+internal class ReplyRequest(
+  val task: TaskContext,
+  val check: CheckSnapshot?,
+  val step: Step,
+  val conversation: List<Turn>,
+  /** The number of the last hint given on the current problem, 0 if there was none. */
+  val hintLevel: Int,
+  val isWalkthrough: Boolean
+) {
+  /** [hintLevel] is set for the messages of the assistant that were hints. */
+  class Turn(val isLearner: Boolean, val text: String, val pressed: QuickReply?, val hintLevel: Int?)
+
+  /**
+   * Whether the reply may name a line of the code. Until the third hint it may not, because finding the place is a part
+   * of the task. The exception is an error that points at a line itself, and even then the place is a hint already,
+   * unless the code doesn't compile: compiler errors are explained directly.
+   */
+  val mayShowLine: Boolean get() = mayShowLine(step)
+
+  fun mayShowLine(step: Step): Boolean = when (step) {
+    is Step.Hint -> step.level >= HintLadder.PLACE_LEVEL || check?.errorLocation != null
+    is Step.ExplainFailure -> check?.failure == FailureKind.COMPILATION && check.errorLocation != null
+    is Step.ExplainError -> check?.errorLocation != null
+    is Step.Walkthrough -> true
+    is Step.Answer, Step.ExplainTask, Step.AskAboutSolution -> false
+  }
+
+  val haveFilesChangedSinceCheck: Boolean get() = check != null && check.checkedFiles != task.files
+}

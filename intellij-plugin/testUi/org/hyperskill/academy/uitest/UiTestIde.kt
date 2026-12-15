@@ -87,8 +87,9 @@ object UiTestIde {
 
   fun projectsDir(testName: String): Path = workDir.resolve("projects").resolve(testName).createDirectories()
 
+  /** @param registry values of registry keys, as they are written in the descriptor of the plugin */
   @OptIn(ExperimentalPathApi::class)
-  fun start(testName: String, hyperskillUrl: String): BackgroundRun {
+  fun start(testName: String, hyperskillUrl: String, registry: Map<String, String> = emptyMap()): BackgroundRun {
     val context = Starter.newContext(testName, TestCase(ideInfo, NoProject))
     // Starter cleans only the system directory between runs: settings and plugins of the last run would stay
     for (dir in listOf(context.paths.configDir, context.paths.pluginsDir)) {
@@ -101,6 +102,7 @@ object UiTestIde {
     writeConfig(context.paths.configDir, hyperskillUrl)
 
     context.applyVMOptionsPatch {
+      for ((key, value) in registry) addSystemProperty(key, value)
       if (coverageAgent != null && coverageDir != null) {
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
         val destFile = Path(coverageDir).createDirectories().resolve("$testName-$stamp.exec")
@@ -118,6 +120,7 @@ object UiTestIde {
    * The account has no tokens: requests go to the mock without authorization, and the token never expires,
    * so the plugin doesn't try to refresh it. The tests check both through Driver once the IDE has started.
    * The application `PropertiesComponent` keeps its values in the `PropertyService` component of `other.xml`.
+   * The last value there turns off the notification about Microsoft Defender, which covers the Check button.
    */
   private fun writeConfig(configDir: Path, hyperskillUrl: String) {
     val options = configDir.resolve("options").createDirectories()
@@ -126,7 +129,8 @@ object UiTestIde {
       <application>
         <component name="PropertyService"><![CDATA[{
         "keyToString": {
-          "$HYPERSKILL_URL_PROPERTY": "$hyperskillUrl"
+          "$HYPERSKILL_URL_PROPERTY": "$hyperskillUrl",
+          "ignore.virus.scanning.warn.message": "true"
         }
       }]]></component>
       </application>

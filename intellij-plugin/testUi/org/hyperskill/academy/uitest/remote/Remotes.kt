@@ -3,6 +3,7 @@ package org.hyperskill.academy.uitest.remote
 import com.intellij.driver.client.Remote
 import com.intellij.driver.sdk.PluginDescriptor
 import com.intellij.driver.sdk.Project
+import com.intellij.driver.sdk.ui.remote.Component
 
 // Driver proxies of the IDE and plugin classes the UI tests call. A proxy names the class in the IDE process and
 // declares the methods used; `plugin` is needed for classes loaded by a plugin's class loader.
@@ -51,4 +52,38 @@ interface ProjectView {
 @Remote("org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector", plugin = PLUGIN_ID)
 interface HyperskillConnector {
   fun isLoggedIn(): Boolean
+}
+
+@Remote("javax.swing.text.JTextComponent")
+interface TextComponent {
+  fun setText(text: String)
+}
+
+/** Draws the windows of the IDE into files, and nothing else of what is on the screen */
+@Remote("com.jetbrains.performancePlugin.commands.TakeScreenshotCommandKt", plugin = "com.jetbrains.performancePlugin")
+interface WindowPictures {
+  fun takeScreenshotOfAllWindowsBlocking(childFolder: String)
+}
+
+@Remote("javax.swing.SwingUtilities")
+interface SwingUtilities {
+  fun getWindowAncestor(component: Component): Window
+}
+
+@Remote("java.awt.Window")
+interface Window {
+  fun setBounds(x: Int, y: Int, width: Int, height: Int)
+}
+
+@Remote("com.intellij.ide.ui.LafManager")
+interface LafManager {
+  fun getDefaultLightLaf(): ThemeInfo
+  fun getDefaultDarkLaf(): ThemeInfo
+  fun setCurrentUIThemeLookAndFeel(theme: ThemeInfo)
+  fun updateUI()
+}
+
+@Remote("com.intellij.ide.ui.laf.UIThemeLookAndFeelInfo")
+interface ThemeInfo {
+  fun isDark(): Boolean
 }

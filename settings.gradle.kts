@@ -32,6 +32,7 @@ include(
   "intellij-plugin:hs-sql",
   "intellij-plugin:hs-localization",
   "intellij-plugin:hs-features:hs-github",
+  "intellij-plugin:hs-features:hs-ai-assistant",
 )
 
 // Note: hs-remote-env is excluded - doesn't compile with 2025.2+

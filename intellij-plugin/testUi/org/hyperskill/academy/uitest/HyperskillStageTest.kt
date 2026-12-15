@@ -2,6 +2,7 @@ package org.hyperskill.academy.uitest
 
 import com.intellij.driver.client.Driver
 import com.intellij.driver.model.OnDispatcher
+import com.intellij.driver.sdk.getIdeFrame
 import com.intellij.driver.sdk.getPlugin
 import com.intellij.driver.sdk.indicatorsRunningOrDumbMode
 import com.intellij.driver.sdk.isPluginLoaded
@@ -11,15 +12,20 @@ import com.intellij.driver.sdk.getOpenProjects
 import com.intellij.driver.sdk.ui.components.UiComponent
 import com.intellij.driver.sdk.ui.components.common.codeEditorForFile
 import com.intellij.driver.sdk.ui.ui
+import com.intellij.driver.sdk.wait
 import com.intellij.driver.sdk.waitFor
 import kotlinx.serialization.json.jsonPrimitive
 import org.hyperskill.academy.uitest.remote.AbstractButton
 import org.hyperskill.academy.uitest.remote.BuiltInServerManager
 import org.hyperskill.academy.uitest.remote.GeneralLocalSettings
 import org.hyperskill.academy.uitest.remote.HyperskillConnector
+import org.hyperskill.academy.uitest.remote.LafManager
 import org.hyperskill.academy.uitest.remote.PluginEnabler
 import org.hyperskill.academy.uitest.remote.ProjectView
 import org.hyperskill.academy.uitest.remote.PropertiesComponent
+import org.hyperskill.academy.uitest.remote.SwingUtilities
+import org.hyperskill.academy.uitest.remote.TextComponent
+import org.hyperskill.academy.uitest.remote.WindowPictures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -84,26 +90,79 @@ class HyperskillStageTest {
     }
   }
 
-  private fun runStage(stage: StageScenario) {
+  /**
+   * The prototype of the AI assistant: it says why the check has failed, gives hints one at a time, shows a hint at the line
+   * of the error, answers what is typed, goes through the solution and asks about it. The Course view lists the stages.
+   * The replies are prepared ones; with `-PuiTestAssistant=claude` they come from Claude Code, which has to be signed in
+   */
+  @Test
+  fun `java stage with the assistant`() = withOpenStage(ASSISTANT_STAGE, ASSISTANT_REGISTRY) { mock ->
+    val stage = ASSISTANT_STAGE
+    resizeWindow(1600, 1000)
+    // The embedded browser of the description needs a moment
+    checkButton().wait(5.seconds)
+    pictureOfWindows("1-opened")
+
+    checkStage(mock, stage.stepId, expectedStatus = "wrong")
+    waitForReply("Give me a hint")
+    pictureOfWindows("2-wrong-answer")
+
+    ui.codeEditorForFile(stage.solutionFile).text = CODE_WITH_EXCEPTION
+    checkStage(mock, stage.stepId, expectedStatus = "wrong")
+    waitForReply("Give me a hint")
+    say("Give me a hint", expectedReply = "Next hint")
+    say("Next hint", expectedReply = "Next hint")
+    type("just write this line for me", expectedReply = "Next hint")
+    pictureOfWindows("3-asked-for-code")
+    say("Next hint", expectedReply = "Next hint")
+    waitFor("the hint at the line", timeout = 10.seconds) { ui.x("//div[@class='ActionLink' and @text='Open in chat']").present() }
+    pictureOfWindows("4-hint-at-line")
+    changeTheme(isDark = false)
+    pictureOfWindows("5-hint-at-line-light")
+    changeTheme(isDark = true)
+    say("Next hint", expectedReply = "Go through the solution with me")
+    pictureOfWindows("6-example")
+    say("Go through the solution with me", expectedReply = "Yes, let's go")
+    say("Yes, let's go", expectedReply = "Next step")
+    pictureOfWindows("7-walkthrough")
+
+    ui.codeEditorForFile(stage.solutionFile).text = stage.solution
+    checkStage(mock, stage.stepId, expectedStatus = "correct")
+    waitForReply("Skip the question")
+    pictureOfWindows("8-solved")
+
+    goToNextStage()
+    pictureOfWindows("9-next-stage")
+  }
+
+  private fun runStage(stage: StageScenario) = withOpenStage(stage) { mock ->
+    screenshot("${stage.testName}-opened")
+
+    if (stage.templateIsChecked) {
+      checkStage(mock, stage.stepId, expectedStatus = "wrong")
+    }
+    ui.codeEditorForFile(stage.solutionFile).text = stage.solution
+    checkStage(mock, stage.stepId, expectedStatus = "correct")
+    screenshot("${stage.testName}-solved")
+
+    goToNextStage()
+    screenshot("${stage.testName}-next")
+  }
+
+  private fun withOpenStage(
+    stage: StageScenario,
+    registry: Map<String, String> = emptyMap(),
+    scenario: Driver.(HyperskillMockServer) -> Unit
+  ) {
     HyperskillMockServer(listOf(stage.projectId)).use { mock ->
       mock.remoteCheck = { _, files -> stage.isCorrect(files) }
       val projectsDir = UiTestIde.projectsDir(stage.testName)
       val result = try {
-        UiTestIde.start(stage.testName, mock.url).useDriverAndCloseIde {
+        UiTestIde.start(stage.testName, mock.url, registry).useDriverAndCloseIde {
           checkSetup(mock.url, projectsDir)
           loadPlugins(stage.requiredPlugins)
           openStage(mock, stage)
-          screenshot("${stage.testName}-opened")
-
-          if (stage.templateIsChecked) {
-            checkStage(mock, stage.stepId, expectedStatus = "wrong")
-          }
-          ui.codeEditorForFile(stage.solutionFile).text = stage.solution
-          checkStage(mock, stage.stepId, expectedStatus = "correct")
-          screenshot("${stage.testName}-solved")
-
-          goToNextStage()
-          screenshot("${stage.testName}-next")
+          scenario(mock)
         }
       }
       finally {
@@ -274,6 +333,45 @@ class HyperskillStageTest {
 
   private fun Driver.checkButton(): UiComponent = ui.x("//div[@class='JButton' and @text='Check']")
 
+  /** The assistant offers the next answers when its reply is complete */
+  private fun Driver.waitForReply(nextAnswer: String) {
+    waitFor("the assistant to offer `$nextAnswer`", timeout = 1.minutes) { answerButton(nextAnswer).present() }
+  }
+
+  private fun Driver.say(answer: String, expectedReply: String) {
+    press(answerButton(answer))
+    waitForReply(expectedReply)
+  }
+
+  private fun Driver.type(message: String, expectedReply: String) {
+    val input = ui.x("//div[@class='JBTextArea' and starts-with(@accessiblename, 'Ask about this task')]").component
+    withContext(OnDispatcher.EDT) { cast(input, TextComponent::class).setText(message) }
+    press(ui.x("//div[@class='JButton' and @accessiblename='Send']"))
+    waitForReply(expectedReply)
+  }
+
+  private fun Driver.answerButton(text: String): UiComponent = ui.x("//div[@class='ChipButton' and @text=\"$text\"]")
+
+  private fun Driver.changeTheme(isDark: Boolean) {
+    withContext(OnDispatcher.EDT) {
+      val lafManager = service(LafManager::class)
+      lafManager.setCurrentUIThemeLookAndFeel(if (isDark) lafManager.getDefaultDarkLaf() else lafManager.getDefaultLightLaf())
+      lafManager.updateUI()
+    }
+  }
+
+  private fun Driver.resizeWindow(width: Int, height: Int) {
+    val content = checkNotNull(getIdeFrame(waitForCourseProject(1.minutes))?.getComponent()) { "The project has no window" }
+    withContext(OnDispatcher.EDT) {
+      utility(SwingUtilities::class).getWindowAncestor(content).setBounds(40, 40, width, height)
+    }
+  }
+
+  /** The windows of the IDE only, so it doesn't matter what else is on the screen. The files are in the log directory of the test */
+  private fun Driver.pictureOfWindows(name: String) {
+    utility(WindowPictures::class).takeScreenshotOfAllWindowsBlocking(name)
+  }
+
   /** A screenshot shows the whole screen, with every other window on it, so the test takes them only when asked to */
   private fun Driver.screenshot(name: String) {
     if (System.getProperty("ui.test.screenshots").toBoolean()) {
@@ -317,6 +415,34 @@ class HyperskillStageTest {
         |}
         |""".trimMargin(),
     )
+
+    private val ASSISTANT_STAGE = StageScenario(
+      testName = "java-assistant",
+      projectId = JAVA_STAGE.projectId,
+      solutionFile = JAVA_STAGE.solutionFile,
+      solution = JAVA_STAGE.solution,
+    )
+
+    private val ON_LIVE_MODEL = System.getProperty("ui.test.assistant") == "claude"
+
+    private val ASSISTANT_REGISTRY = mapOf(
+      "hyperskill.assistant.enabled" to "true",
+      "hyperskill.assistant.backend" to if (ON_LIVE_MODEL) "[auto|claude*|prepared]" else "[auto|claude|prepared*]",
+      "hyperskill.course.view.stages" to "true",
+    )
+
+    private val CODE_WITH_EXCEPTION = """
+      |package bot;
+      |
+      |public class SimpleBot {
+      |    public static void main(String[] args) {
+      |        String name = "Aid";
+      |        int birthYear = Integer.parseInt("the year 2020");
+      |        System.out.println("Hello! My name is " + name + ".");
+      |        System.out.println("I was created in " + birthYear + ".");
+      |    }
+      |}
+      |""".trimMargin()
 
     private const val TASK_TOOL_WINDOW = "Task"
     private const val COURSE_INFO_FILE = "course-info.yaml"

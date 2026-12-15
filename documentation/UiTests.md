@@ -12,6 +12,7 @@ of the Hyperskill API, so the tests need no account and see the same data on eve
 | `javascript stage in free mode`       | 220, Coffee Machine (JavaScript)  | Free IntelliJ IDEA has no Node.js: the website gets 404, the IDE says why   |
 | `sql stage checked remotely`          | 272, Library Management System    | `main.sql` sent to the server, which tests it: wrong, then correct; Next    |
 | `sql step stage`                      | 358, Databases for Sales          | A `sql` step: `query.sql` sent as the answer, correct; Next                 |
+| `java stage with the assistant`       | 113, Simple Chat Bot with Java    | The [AI assistant](AiAssistantPrototype.md): hints, walkthrough, Next       |
 
 Every stage test also checks that the Project tool window shows the course tree, and fails when the IDE reported an
 error and blamed the plugin for it (`Plugin to blame` in `idea.log`): a learner would see it in the IDE.
@@ -42,8 +43,12 @@ The tests take two to three minutes once Gradle, the JDK and the course's depend
 - **A desktop the IDE can take.** The IDE window comes to the front, and Starter captures the whole screen when a test
   fails (`log/screenshots` of the test's directory). The tests take their own screenshots only with
   `-PuiTestScreenshots=true`. Run them where the screen shows nothing private: a virtual machine, a separate user
-  session, CI.
+  session, CI. `java stage with the assistant` also leaves pictures of the IDE's own windows, with nothing else on them.
 - **One test IDE at a time.** Starter gives every IDE the same ports (11111 for the built-in server, 7777 for JMX).
+
+`java stage with the assistant` runs on prepared replies. With `-PuiTestAssistant=claude` the replies come from Claude
+Code, which has to be installed and signed in on the machine: about ten requests on that subscription. The test then
+checks that every reply arrives, and what they say is in the pictures.
 
 Everything a run leaves is in `intellij-plugin/build/ui-tests/`:
 
