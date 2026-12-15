@@ -95,10 +95,17 @@ open class CppCourseBuilder : EduCourseBuilder<CppProjectSettings> {
 
   override fun refreshProject(project: Project, cause: RefreshCause) {
     runInBackground(project, "Refreshing CMake project") {
+      val workspace = CMakeWorkspace.getInstance(project)
+      // An initialized workspace is reloaded, which fails until its watcher is ready.
+      // That happens while CLion is still loading the just opened project, and the loading picks up the current files anyway
+      if (workspace.isInitialized && !workspace.isWatcherInitialized) {
+        LOG.info("Skipping CMake project refresh: CMake workspace is still being initialized")
+        return@runInBackground
+      }
       //TODO(launch coroutine properly)
       runBlockingCancellable {
         // if it is a new project it will be initialized, else it will be reloaded only.
-        CMakeWorkspace.getInstance(project).linkCMakeProject(VfsUtil.virtualToIoFile(project.courseDir))
+        workspace.linkCMakeProject(VfsUtil.virtualToIoFile(project.courseDir))
       }
     }
   }
