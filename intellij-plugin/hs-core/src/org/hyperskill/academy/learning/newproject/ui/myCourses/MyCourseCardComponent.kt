@@ -6,7 +6,6 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.panels.Wrapper
 import com.intellij.util.ui.JBUI
 import org.hyperskill.academy.learning.courseFormat.Course
-import org.hyperskill.academy.learning.courseFormat.CourseMode
 import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.newproject.coursesStorage.CoursesStorage
 import org.hyperskill.academy.learning.newproject.ui.CourseCardComponent
@@ -99,11 +98,10 @@ private class MyCourseInfoComponent(courseMetaInfo: JBACourseFromStorage) : JPan
       add(progressBar)
     }
 
-    val isStudentMode = courseMetaInfo.courseMode == CourseMode.STUDENT
     val infoLabel = JLabel().apply {
       foreground = GRAY_COLOR
       text = when (tasksSolved) {
-        0 -> if (tasksTotal != 0 && isStudentMode) EduCoreBundle.message("course.dialog.my.courses.card.no.tasks") else ""
+        0 -> if (tasksTotal != 0) EduCoreBundle.message("course.dialog.my.courses.card.no.tasks") else ""
         tasksTotal -> EduCoreBundle.message("course.dialog.my.courses.card.completed")
         else -> "${tasksSolved}/${tasksTotal}"
       }

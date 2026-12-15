@@ -12,7 +12,7 @@ import com.jetbrains.python.sdk.setAssociationToModule
 
 private val LOG = logger<PythonPackageManager>()
 
-// BACKCOMPAT: 2025.1. Inline it.
+// BACKCOMPAT: 2025.2. Inline it.
 internal suspend fun installRequiredPackages(
   @Suppress("unused") reporter: SequentialProgressReporter,
   packageManager: PythonPackageManager,
@@ -50,7 +50,7 @@ internal suspend fun installRequiredPackages(
   }
 }
 
-// BACKCOMPAT: 2025.1. Inline it.
+// BACKCOMPAT: 2025.2. Inline it.
 internal fun setAssociationToModule(sdk: Sdk, module: Module) {
   runWithModalProgressBlocking(module.project, "") {
     sdk.setAssociationToModule(module)

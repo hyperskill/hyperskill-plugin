@@ -207,26 +207,14 @@ private class HardcodedServiceCollector : TestAwareServiceCollector {
   companion object {
     private val applicationServices = listOf(
       "org.hyperskill.academy.learning.EduBrowser",
-      "org.hyperskill.academy.learning.agreement.UserAgreementSettings",
       "org.hyperskill.academy.learning.newproject.coursesStorage.CoursesStorage",
       "org.hyperskill.academy.learning.stepik.hyperskill.metrics.HyperskillMetricsService",
       "org.hyperskill.academy.socialMedia.SocialMediaSettings",
     )
 
     private val projectServices = listOf(
-      "org.hyperskill.academy.aiHints.core.HintStateManager",
-      "org.hyperskill.academy.aiHints.core.context.TaskHintsDataHolder",
       "org.hyperskill.academy.learning.StudyTaskManager",
-      "org.hyperskill.academy.learning.ai.TranslationProjectSettings",
-      "org.hyperskill.academy.learning.ai.terms.TermsProjectSettings",
-      "org.hyperskill.academy.learning.featureManagement.EduFeatureManager",
       "org.hyperskill.academy.learning.framework.FrameworkLessonManager",
-      "org.hyperskill.academy.learning.marketplace.update.MarketplaceUpdateChecker",
-      "org.hyperskill.academy.learning.statistics.metadata.CourseMetadataManager",
-      // BACKCOMPAT: 2025.1. Drop `CoursePageExperimentManager` line together with the corresponding service
-      "org.hyperskill.academy.learning.statistics.metadata.CoursePageExperimentManager",
-      // BACKCOMPAT: 2025.1. Drop `EntryPointManager` line together with the corresponding service
-      "org.hyperskill.academy.learning.statistics.metadata.EntryPointManager",
       "org.hyperskill.academy.learning.stepik.hyperskill.update.HyperskillCourseUpdateChecker",
       "org.hyperskill.academy.learning.storage.LearningObjectsStorageManager",
       "org.hyperskill.academy.learning.submissions.SubmissionsManager",
