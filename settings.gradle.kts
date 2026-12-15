@@ -32,7 +32,6 @@ include(
   "intellij-plugin:hs-Shell",
   "intellij-plugin:hs-CSharp",
   "intellij-plugin:hs-sql",
-  "intellij-plugin:hs-sql:hs-sql-jvm",
   "intellij-plugin:hs-localization",
   "intellij-plugin:hs-features:hs-github",
 )

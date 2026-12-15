@@ -21,6 +21,8 @@ import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillAccount
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector
 import org.hyperskill.academy.learning.stepik.hyperskill.api.User
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.*
+import org.hyperskill.academy.learning.stepik.hyperskill.metrics.HyperskillMetricsService
+import org.hyperskill.academy.learning.stepik.hyperskill.metrics.OpenInIdeOutcome
 import org.hyperskill.academy.learning.stepik.hyperskill.settings.HyperskillSettings
 import org.jetbrains.annotations.NonNls
 import org.jetbrains.io.send
@@ -222,7 +224,15 @@ open class HyperskillRestService : OAuthRestService(HYPERSKILL) {
     context: ChannelHandlerContext
   ): String? {
     LOG.info("Opening ${EduNames.JBA} project: $openInProjectRequest")
-    return when (val result = ProjectOpener.getInstance().open(HyperskillOpenInIdeRequestHandler, openInProjectRequest)) {
+    val startTime = System.currentTimeMillis()
+    val result = ProjectOpener.getInstance().open(HyperskillOpenInIdeRequestHandler, openInProjectRequest)
+    HyperskillMetricsService.getInstance().openInIdeFinished(
+      openInProjectRequest,
+      OpenInIdeOutcome.of(result),
+      OpenInIdeOutcome.failureReason(result),
+      System.currentTimeMillis() - startTime
+    )
+    return when (result) {
       is Ok -> {
         sendOk(request, context)
         LOG.info("${EduNames.JBA} project opened: $openInProjectRequest")

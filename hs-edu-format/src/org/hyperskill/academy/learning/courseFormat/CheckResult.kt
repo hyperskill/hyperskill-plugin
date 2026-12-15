@@ -9,7 +9,9 @@ data class CheckResult(
   val status: CheckStatus,
   val severity: CheckResultSeverity = CheckResultSeverity.Info,
   val hyperlinkAction: (() -> Unit)? = null,
-  val executedTestsInfo: List<EduTestInfo> = emptyList()
+  val executedTestsInfo: List<EduTestInfo> = emptyList(),
+  /** Why the check gave no verdict, for a result with [CheckStatus.Unchecked] status */
+  val uncheckedReason: UncheckedReason? = null
 ) {
   private val firstFailedTest = executedTestsInfo.firstFailed()
 
@@ -31,8 +33,9 @@ data class CheckResult(
     diff: CheckResultDiff? = null,
     severity: CheckResultSeverity = CheckResultSeverity.Info,
     hyperlinkAction: (() -> Unit)? = null,
-    executedTestsInfo: List<EduTestInfo> = emptyList()
-  ) : this(status, severity, hyperlinkAction, executedTestsInfo) {
+    executedTestsInfo: List<EduTestInfo> = emptyList(),
+    uncheckedReason: UncheckedReason? = null
+  ) : this(status, severity, hyperlinkAction, executedTestsInfo, uncheckedReason) {
     this.details = details
     this.diff = diff
     this.message = message
@@ -43,20 +46,26 @@ data class CheckResult(
   val isSolved: Boolean get() = status == CheckStatus.Solved
 
   companion object {
-    val NO_LOCAL_CHECK = CheckResult(CheckStatus.Unchecked, message("check.result.local.check.unavailable"))
+    val NO_LOCAL_CHECK = CheckResult(
+      CheckStatus.Unchecked,
+      message("check.result.local.check.unavailable"),
+      uncheckedReason = UncheckedReason.NO_LOCAL_CHECK
+    )
     val SOLVED = CheckResult(CheckStatus.Solved)
-    val CANCELED = CheckResult(CheckStatus.Unchecked, message("check.result.canceled"))
+    val CANCELED = CheckResult(CheckStatus.Unchecked, message("check.result.canceled"), uncheckedReason = UncheckedReason.CANCELED)
 
     val noTestsRun: CheckResult
       get() = CheckResult(
         CheckStatus.Unchecked,
-        message("check.no.tests.with.help.guide", NO_TESTS_URL)
+        message("check.no.tests.with.help.guide", NO_TESTS_URL),
+        uncheckedReason = UncheckedReason.NO_TESTS_RUN
       )
 
     val failedToCheck: CheckResult
       get() = CheckResult(
         CheckStatus.Unchecked,
-        message("error.failed.to.launch.checking.with.help.guide", FAILED_TO_CHECK_URL)
+        message("error.failed.to.launch.checking.with.help.guide", FAILED_TO_CHECK_URL),
+        uncheckedReason = UncheckedReason.FAILED_TO_LAUNCH
       )
   }
 }

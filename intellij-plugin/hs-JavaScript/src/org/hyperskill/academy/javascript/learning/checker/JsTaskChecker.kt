@@ -12,6 +12,7 @@ import org.hyperskill.academy.learning.checker.tests.TestResultCollector
 import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
+import org.hyperskill.academy.learning.courseFormat.UncheckedReason
 import org.hyperskill.academy.learning.courseFormat.tasks.EduTask
 import org.hyperskill.academy.learning.messages.EduFormatBundle
 
@@ -29,7 +30,12 @@ open class JsTaskChecker(task: EduTask, envChecker: EnvironmentChecker, project:
     catch (e: RuntimeConfigurationError) {
       val packageJson = project.courseDir.findChild(NodeModuleNamesUtil.PACKAGE_JSON) ?: return null
       val message = """${EduFormatBundle.message("check.no.tests")}. ${EduJavaScriptBundle.message("install.dependencies")}."""
-      CheckResult(CheckStatus.Unchecked, message, hyperlinkAction = { installNodeDependencies(project, packageJson) })
+      CheckResult(
+        CheckStatus.Unchecked,
+        message,
+        hyperlinkAction = { installNodeDependencies(project, packageJson) },
+        uncheckedReason = UncheckedReason.PROJECT_NOT_IMPORTED
+      )
     }
   }
 

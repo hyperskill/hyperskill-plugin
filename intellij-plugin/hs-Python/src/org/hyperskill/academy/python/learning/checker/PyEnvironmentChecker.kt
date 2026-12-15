@@ -11,6 +11,7 @@ import org.hyperskill.academy.learning.EduNames.ENVIRONMENT_CONFIGURATION_LINK_P
 import org.hyperskill.academy.learning.checker.EnvironmentChecker
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
+import org.hyperskill.academy.learning.courseFormat.UncheckedReason
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.python.learning.messages.EduPythonBundle
 
@@ -20,7 +21,11 @@ class PyEnvironmentChecker : EnvironmentChecker() {
 
     // Logged only when the check fails, so that a user's log shows which SDKs the project and the IDE had
     LOG.warn(noInterpreterDiagnostics(project))
-    return CheckResult(CheckStatus.Unchecked, EduPythonBundle.message("error.no.python.interpreter", ENVIRONMENT_CONFIGURATION_LINK_PYTHON))
+    return CheckResult(
+      CheckStatus.Unchecked,
+      EduPythonBundle.message("error.no.python.interpreter", ENVIRONMENT_CONFIGURATION_LINK_PYTHON),
+      uncheckedReason = UncheckedReason.NO_SDK
+    )
   }
 
   private fun noInterpreterDiagnostics(project: Project): String = buildString {

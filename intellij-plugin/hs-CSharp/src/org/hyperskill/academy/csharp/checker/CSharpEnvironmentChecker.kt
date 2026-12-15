@@ -14,6 +14,7 @@ import org.hyperskill.academy.csharp.messages.EduCSharpBundle
 import org.hyperskill.academy.learning.checker.EnvironmentChecker
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
+import org.hyperskill.academy.learning.courseFormat.UncheckedReason
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 
 class CSharpEnvironmentChecker : EnvironmentChecker() {
@@ -35,7 +36,9 @@ class CSharpEnvironmentChecker : EnvironmentChecker() {
         EduCSharpBundle.message("error.could.not.launch.unity.test.session"),
         hyperlinkAction = {
           StartUnityAction.startUnity(project)
-        })
+        },
+        uncheckedReason = UncheckedReason.FAILED_TO_LAUNCH
+      )
     }
     return null
   }

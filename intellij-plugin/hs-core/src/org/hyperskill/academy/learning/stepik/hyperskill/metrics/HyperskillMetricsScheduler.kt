@@ -42,6 +42,7 @@ class HyperskillMetricsScheduler : AppLifecycleListener, DynamicPluginListener {
 
     scheduleEventsSendingJob { sendFrontendEvents() }
     scheduleEventsSendingJob { sendTimeSpentEvents() }
+    HyperskillErrorEventsHandler.install(HyperskillMetricsService.getInstance())
   }
 
   companion object {
