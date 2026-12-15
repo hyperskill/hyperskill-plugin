@@ -7,6 +7,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.projectRoots.Sdk
 import com.intellij.openapi.roots.ProjectRootManager
 import org.hyperskill.academy.learning.StudyTaskManager
+import org.hyperskill.academy.learning.courseFormat.Course
 
 private val LOG = logger<ProjectJdkRepair>()
 
@@ -28,7 +29,7 @@ object ProjectJdkRepair {
     val currentJdk = readAction { ProjectRootManager.getInstance(project).projectSdk }
     if (JdkLanguageSettings.isSuitableJdk(currentJdk, requiredVersion)) return
 
-    val jdk = suitableJdk(project, currentJdk, requiredVersion) ?: return
+    val jdk = suitableJdk(project, course, currentJdk, requiredVersion) ?: return
     edtWriteAction {
       // Course generation may have set a JDK while the download above was running: a post-startup activity is not
       // sequenced after it, so on a freshly generated project the two run at the same time.
@@ -42,12 +43,17 @@ object ProjectJdkRepair {
     }
   }
 
-  private suspend fun suitableJdk(project: Project, currentJdk: Sdk?, requiredVersion: JavaVersionParseSuccess): Sdk? {
+  private suspend fun suitableJdk(
+    project: Project,
+    course: Course,
+    currentJdk: Sdk?,
+    requiredVersion: JavaVersionParseSuccess
+  ): Sdk? {
     val installedJdk = JdkLanguageSettings.findSuitableJdkFromTable(requiredVersion)
     if (installedJdk != null) return installedJdk
 
     LOG.info("No installed JDK fits ${requiredVersion.javaSdkVersion.description}, downloading it")
-    val downloadedJdk = JdkAutoInstaller.installJdkInBackground(project, requiredVersion.javaSdkVersion)
+    val downloadedJdk = JdkAutoInstaller.installJdkInBackground(project, course, requiredVersion.javaSdkVersion)
     if (downloadedJdk == null) {
       // Nothing else to do: the checker will tell the learner to update the SDK by hand
       LOG.warn("Failed to provide JDK ${requiredVersion.javaSdkVersion.description}, keeping ${currentJdk?.name}")

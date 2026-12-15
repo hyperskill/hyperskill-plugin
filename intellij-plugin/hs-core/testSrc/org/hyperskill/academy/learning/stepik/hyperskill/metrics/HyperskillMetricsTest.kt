@@ -21,6 +21,7 @@ import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.findTask
 import org.hyperskill.academy.learning.pathWithoutPrams
 import org.hyperskill.academy.learning.stepik.hyperskill.api.*
+import org.hyperskill.academy.learning.stepik.hyperskill.hyperskillCourse
 import org.hyperskill.academy.learning.stepik.hyperskill.hyperskillCourseWithFiles
 import org.hyperskill.academy.learning.stepik.hyperskill.logInFakeHyperskillUser
 import org.hyperskill.academy.learning.stepik.hyperskill.logOutFakeHyperskillUser
@@ -146,6 +147,8 @@ class HyperskillMetricsTest : EduTestCase() {
     assertFalse(json, json.contains("\"target\""))
     assertFalse(json, json.contains("\"reason\""))
     assertFalse(json, json.contains("\"duration_ms\""))
+    assertFalse(json, json.contains("\"sdk\""))
+    assertFalse(json, json.contains("\"sdk_version\""))
   }
 
   @Test
@@ -216,6 +219,53 @@ class HyperskillMetricsTest : EduTestCase() {
     }
 
     assertEquals(HyperskillMetricsService.MAX_ERROR_EVENTS_PER_SESSION, metricsService.allFrontendEvents(emptyQueue = false).size)
+  }
+
+  @Test
+  fun `test SDK install events carry the outcome, the SDK and its version`() {
+    val course = hyperskillCourse(projectId = 41) {}
+
+    SdkInstallReport(course, SdkInstallReport.JDK, "17").installed()
+    SdkInstallReport(null, SdkInstallReport.PYTHON, "3.12.10").failed(SdkInstallReport.INSTALL_FAILED)
+    SdkInstallReport(course, SdkInstallReport.JDK, "21").canceled()
+
+    serializeAndDeserializeBack()
+
+    val events = metricsService.allFrontendEvents(emptyQueue = false)
+    assertEquals(listOf(HyperskillFrontendEventType.SDK_INSTALL), events.map { it.action }.distinct())
+    assertEquals(listOf("/projects/41", HyperskillMetricsService.IDE_ROUTE, "/projects/41"), events.map { it.route })
+    assertEquals(listOf("installed", "failed", "canceled"), events.map { it.target })
+    assertEquals(listOf("jdk", "python", "jdk"), events.map { it.context.sdk })
+    assertEquals(listOf("17", "3.12.10", "21"), events.map { it.context.sdkVersion })
+    assertEquals(listOf(null, "install_failed", null), events.map { it.context.reason })
+    assertTrue(events.all { it.context.durationMs != null })
+  }
+
+  @Test
+  fun `test only the first outcome of an SDK install is recorded`() {
+    val report = SdkInstallReport(null, SdkInstallReport.JDK, "17")
+
+    // The failure is reported where its cause is known, the caller only sees that there is no JDK
+    report.failed(SdkInstallReport.NOT_OFFERED)
+    report.failed(SdkInstallReport.REGISTER_FAILED)
+    report.installed()
+
+    val event = metricsService.allFrontendEvents(emptyQueue = false).single()
+    assertEquals("failed", event.target)
+    assertEquals(SdkInstallReport.NOT_OFFERED, event.context.reason)
+  }
+
+  @Test
+  fun `test SDK install event is sent with the SDK and its version`() {
+    SdkInstallReport(null, SdkInstallReport.JDK, "17").failed(SdkInstallReport.DOWNLOAD_FAILED)
+
+    val json = HyperskillConnector.getInstance().objectMapper.writeValueAsString(metricsService.allFrontendEvents(emptyQueue = false).single())
+
+    assertTrue(json, json.contains("\"action\":\"sdk_install\""))
+    assertTrue(json, json.contains("\"target\":\"failed\""))
+    assertTrue(json, json.contains("\"sdk\":\"jdk\""))
+    assertTrue(json, json.contains("\"sdk_version\":\"17\""))
+    assertTrue(json, json.contains("\"reason\":\"download_failed\""))
   }
 
   private fun failInPlugin(): Throwable = IllegalStateException(SECRET_MESSAGE)

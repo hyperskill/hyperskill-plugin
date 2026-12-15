@@ -84,7 +84,7 @@ open class JdkProjectSettings(val model: ProjectSdksModel, val jdk: Sdk?) : EduP
       return installedJdk
     }
 
-    val downloadedJdk = JdkAutoInstaller.installJdk(project, requiredVersion.javaSdkVersion)
+    val downloadedJdk = JdkAutoInstaller.installJdk(project, course, requiredVersion.javaSdkVersion)
     if (downloadedJdk == null) {
       LOG.warn("Failed to provide JDK ${requiredVersion.javaSdkVersion.description} required by the course, falling back to ${selectedJdk?.name}")
       return selectedJdk

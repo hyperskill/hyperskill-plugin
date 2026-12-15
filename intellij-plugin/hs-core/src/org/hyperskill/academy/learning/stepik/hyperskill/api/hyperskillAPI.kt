@@ -62,6 +62,8 @@ const val PROJECT = "project"
 const val PROJECTS = "projects"
 const val REASON = "reason"
 const val ROUTE = "route"
+const val SDK = "sdk"
+const val SDK_VERSION = "sdk_version"
 const val SOLUTIONS = "solutions"
 const val STAGES = "stages"
 const val STEP_ID = "step"
@@ -303,7 +305,10 @@ enum class HyperskillFrontendEventType {
   OPEN_IN_IDE,
 
   /** The plugin has failed with an exception. Its class is the event's target */
-  ERROR;
+  ERROR,
+
+  /** An attempt to install an SDK the course needs, a JDK or a Python interpreter, has ended. Its outcome is the event's target */
+  SDK_INSTALL;
 
   /**
    ** need this as enums are (de)serialized using toString
@@ -353,9 +358,20 @@ class HyperskillFrontendEventContext {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   var location: String? = null
 
+  /** The kind of SDK the plugin tried to install: `jdk` or `python` */
+  @JsonProperty(SDK)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var sdk: String? = null
+
+  /** The version of the SDK the plugin tried to install, e.g. `17` or `3.12.10` */
+  @JsonProperty(SDK_VERSION)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var sdkVersion: String? = null
+
   override fun toString(): String {
     return "HyperskillFrontendEventContext(client=$client, ideVersion=$ideVersion, ideEdition=$ideEdition, " +
-           "eduToolsVersion=$eduToolsVersion, reason=$reason, durationMs=$durationMs, location=$location)"
+           "eduToolsVersion=$eduToolsVersion, reason=$reason, durationMs=$durationMs, location=$location, " +
+           "sdk=$sdk, sdkVersion=$sdkVersion)"
   }
 }
 

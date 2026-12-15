@@ -20,6 +20,7 @@ import com.jetbrains.python.sdk.flavors.PythonSdkFlavor
 import org.hyperskill.academy.learning.EduCourseBuilder
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.newproject.CourseProjectGenerator
+import org.hyperskill.academy.learning.stepik.hyperskill.metrics.SdkInstallReport
 import org.hyperskill.academy.python.learning.installRequiredPackages
 import org.hyperskill.academy.python.learning.setAssociationToModule
 import org.jetbrains.annotations.VisibleForTesting
@@ -36,9 +37,15 @@ open class PyCourseProjectGenerator(
     onConfigurationFinished: () -> Unit
   ) {
     var sdk = projectSettings.sdk
+    val installReport = sdk?.takeIf { isSdkToInstall(it) }?.let {
+      SdkInstallReport(course, SdkInstallReport.PYTHON, pythonVersionOf(it))
+    }
     // Platform-dependent: installs Python first if the selected SDK is an "install Python" suggestion.
     // See `installSdkIfSuggested` implementations in `branches/<version>/src`.
     val installedSdk = installSdkIfSuggested(sdk)
+    if (installReport != null) {
+      if (installedSdk != null) installReport.installed() else installReport.failed(SdkInstallReport.INSTALL_FAILED)
+    }
     if (installedSdk != null) {
       sdk = createAndAddVirtualEnv(project, projectSettings, installedSdk)
     }
@@ -93,6 +100,15 @@ open class PyCourseProjectGenerator(
 
   companion object {
     private val LOG = logger<PyCourseProjectGenerator>()
+
+    private val VERSION_NUMBER = Regex("""\d+(\.\d+)*""")
+
+    /** The version of the interpreter an "install Python" suggestion offers, e.g. `3.12.10`, without the word `Python` */
+    @VisibleForTesting
+    fun pythonVersionOf(sdkToInstall: Sdk): String {
+      val version = sdkToInstall.versionString.orEmpty()
+      return VERSION_NUMBER.find(version)?.value ?: version
+    }
 
     /**
      * Turns an interpreter picked with the browse button of the interpreter combobox into a registered SDK.
