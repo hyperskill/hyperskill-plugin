@@ -52,4 +52,12 @@ class CoursesPanelWithTabs(
       coursesPanel.loadCourses()
     }
   }
+
+  /**
+   * Shows the courses loaded while the panel was hidden, e.g. behind the first step of [BrowseCoursesDialog]:
+   * the courses panel fills its list at the end of the loading only if it is shown then
+   */
+  fun onShown() {
+    coursesPanel.onTabSelection()
+  }
 }

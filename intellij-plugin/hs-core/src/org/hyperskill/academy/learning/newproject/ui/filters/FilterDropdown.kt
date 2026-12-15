@@ -65,7 +65,8 @@ abstract class FilterDropdown(
     }
 
     private fun createTree(): CheckboxTree {
-      val root = CheckedTreeNode(allSelectedTitle())
+      // Under the dropdown's own title the kind of the items goes without saying
+      val root = CheckedTreeNode(EduCoreBundle.message("course.dialog.filter.all"))
       for (node in nodes()) {
         root.add(node)
       }

@@ -14,6 +14,7 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import java.io.File
 import com.intellij.ui.JBColor
 import com.intellij.util.ui.UIUtil
+import org.hyperskill.academy.learning.EduBrowser
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.CourseMode
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
@@ -24,6 +25,7 @@ import org.hyperskill.academy.learning.newproject.ui.JoinCourseDialog
 import org.hyperskill.academy.learning.onError
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenInIdeRequestHandler
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenProjectStageRequest
+import org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.HyperskillTrackCourse
 import org.hyperskill.academy.learning.taskToolWindow.ui.TaskToolWindowView
 import java.awt.Color
 import java.awt.event.ActionListener
@@ -34,7 +36,8 @@ val SelectCourseBackgroundColor: Color
     JBColor(TaskToolWindowView.getTaskDescriptionBackgroundColor(), Color(0x313335))
   )
 private val GreenColor: Color = JBColor(0x5D9B47, 0x2B7B50)
-private val FillForegroundColor: Color = JBColor.namedColor("SelectCourse.Button.fillForeground", JBColor(Color.white, Color(0xBBBBBB)))
+// White in the dark theme too: the gray text on the green looked like a disabled button
+private val FillForegroundColor: Color = JBColor.namedColor("SelectCourse.Button.fillForeground", JBColor(Color.white, Color.white))
 private val FillBackgroundColor: Color = JBColor.namedColor("SelectCourse.Button.fillBackground", GreenColor)
 private val ForegroundColor: Color = JBColor.namedColor("SelectCourse.Button.foregroundColor", GreenColor)
 private val FocusedBackground: Color = JBColor.namedColor("SelectCourse.Button.focusedBackground", JBColor(0xE1F6DA, 0xE1F6DA))
@@ -183,7 +186,25 @@ class StartCourseButton(
   }
 
   override fun isVisible(course: Course): Boolean {
-    return !(CoursesStorage.getInstance().hasCourse(course))
+    // A course for another IDE is not started here, see GetIdeButton
+    return !(CoursesStorage.getInstance().hasCourse(course)) && (course as? HyperskillTrackCourse)?.otherIde == null
+  }
+}
+
+/** Opens the download page of the JetBrains IDE a course opens in, see [HyperskillTrackCourse.otherIde] */
+class GetIdeButton : CourseButtonBase(fill = true) {
+
+  override fun isVisible(course: Course): Boolean = (course as? HyperskillTrackCourse)?.otherIde != null
+
+  override fun actionListener(course: Course): ActionListener = ActionListener {
+    val ide = (course as? HyperskillTrackCourse)?.otherIde ?: return@ActionListener
+    EduBrowser.getInstance().browse(ide.downloadUrl)
+  }
+
+  override fun update(course: Course) {
+    super.update(course)
+    val ide = (course as? HyperskillTrackCourse)?.otherIde ?: return
+    text = EduCoreBundle.message("course.dialog.hyperskill.other.ide.get", ide.displayName)
   }
 }
 

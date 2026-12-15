@@ -2,22 +2,18 @@ package org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.notLogged
 
 import com.intellij.ide.ui.laf.darcula.ui.DarculaButtonUI
 import com.intellij.openapi.ui.VerticalFlowLayout
-import com.intellij.ui.JBColor
-import com.intellij.ui.NewUI
 import com.intellij.ui.components.panels.Wrapper
+import com.intellij.ui.dsl.builder.MAX_LINE_LENGTH_WORD_WRAP
 import com.intellij.ui.dsl.builder.TopGap
 import com.intellij.ui.dsl.builder.panel
-import com.intellij.ui.util.height
-import com.intellij.ui.util.width
 import com.intellij.util.IconUtil
-import com.intellij.util.ui.GraphicsUtil
 import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
 import org.hyperskill.academy.learning.authUtils.AuthorizationPlace
 import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector
-import java.awt.*
-import java.awt.geom.RoundRectangle2D
+import java.awt.BorderLayout
+import java.awt.Font
 import javax.swing.JLabel
 import javax.swing.JPanel
 
@@ -28,48 +24,27 @@ private const val ICON_PANEL_TOP_GAP = 20
 private const val ICON_PANEL_LEFT_GAP = 29
 private const val ICON_PANEL_BOTTOM_GAP = 10
 private const val ICON_PANEL_RIGHT_GAP = 0
-private const val DESCRIPTION_MAX_LENGTH = 43
 private const val TITLE_FONT_FACTOR = 7f
+private const val MASCOT_LEFT_GAP = 24
 
-class HyperskillTopLoginPanelWithBanner : Wrapper() {
-  private val backgroundColor = JBColor.namedColor(
-    "SelectCourse.Hyperskill.HyperskillNotLoggedInPanel.LoginBanner.backgroundColor", 0xF7F8FA, 0x2B2D30
-  )
-
-  private val oldUIBackgroundColor = JBColor(0xF2F2F2, 0x3C3F41)
-  private val radius = JBUI.scale(12)
+/**
+ * The banner of the page for a learner who isn't logged in: what Hyperskill Academy is, and how to start, with the
+ * waving mascot on the right. It has no background of its own: it is part of the page.
+ *
+ * @param showLoginButtons whether it has the buttons that create an account or log in. Without them the banner is the
+ * first step of the course dialog: it says why an account is needed, and the dialog's **Next** leads to the courses
+ */
+class HyperskillTopLoginPanelWithBanner(private val showLoginButtons: Boolean = true) : Wrapper() {
 
   init {
+    isOpaque = false
     border = JBUI.Borders.empty(PANEL_GAP)
 
     setContent(JPanel(BorderLayout()).apply {
+      isOpaque = false
       add(createLeftPanel(), BorderLayout.CENTER)
-    }.apply {
-      isOpaque = true
-      background = getBackgroundColor()
+      add(HyperskillMascot().apply { border = JBUI.Borders.emptyLeft(MASCOT_LEFT_GAP) }, BorderLayout.LINE_END)
     })
-  }
-
-  // copy-pasted from `com.intellij.ide.startup.importSettings.chooser.ui.RoundedPanel.RoundedJPanel`
-  override fun paintComponent(g: Graphics) {
-    val g2d = g as Graphics2D
-    val config = GraphicsUtil.setupAAPainting(g)
-
-    val ins = insets
-
-    g2d.clip(
-      RoundRectangle2D.Double(
-        ins.left.toDouble(),
-        ins.top.toDouble(),
-        (width - ins.width).toDouble(),
-        (height - ins.height).toDouble(),
-        radius.toDouble(),
-        radius.toDouble()
-      )
-    )
-    super.paintComponent(g2d)
-
-    config.restore()
   }
 
   private fun createLeftPanel(): JPanel {
@@ -77,6 +52,7 @@ class HyperskillTopLoginPanelWithBanner : Wrapper() {
     val labelAndButtonPanel = createLabelAndButtonPanel()
 
     return JPanel(VerticalFlowLayout()).apply {
+      isOpaque = false
       add(iconPanel)
       add(labelAndButtonPanel)
     }
@@ -90,21 +66,32 @@ class HyperskillTopLoginPanelWithBanner : Wrapper() {
       }
     }
     row {
+      // As wide as the banner
       text(
-        EduCoreBundle.message("course.dialog.hyperskill.jba.on.hyperskill.description"), maxLineLength = DESCRIPTION_MAX_LENGTH
+        EduCoreBundle.message("course.dialog.hyperskill.jba.on.hyperskill.description"), maxLineLength = MAX_LINE_LENGTH_WORD_WRAP
       )
     }
-    row {
-      button(EduCoreBundle.message("course.dialog.hyperskill.jba.on.hyperskill.log.in")) {
-        HyperskillConnector.getInstance().doAuthorize(authorizationPlace = AuthorizationPlace.START_COURSE_DIALOG)
-      }.applyToComponent {
-        this.putClientProperty(DarculaButtonUI.DEFAULT_STYLE_KEY, true)
-        requestFocus()
-      }
-    }.topGap(TopGap.SMALL)
+    if (!showLoginButtons) {
+      row {
+        text(EduCoreBundle.message("course.dialog.hyperskill.intro.account"), maxLineLength = MAX_LINE_LENGTH_WORD_WRAP)
+      }.topGap(TopGap.SMALL)
+    }
+    else {
+      row {
+        // Both open the same page of the website, see HyperskillConnector.doSignUp
+        button(EduCoreBundle.message("course.dialog.hyperskill.jba.on.hyperskill.sign.up")) {
+          HyperskillConnector.getInstance().doSignUp(authorizationPlace = AuthorizationPlace.START_COURSE_DIALOG)
+        }.applyToComponent {
+          this.putClientProperty(DarculaButtonUI.DEFAULT_STYLE_KEY, true)
+          requestFocus()
+        }
+        button(EduCoreBundle.message("course.dialog.hyperskill.jba.on.hyperskill.log.in")) {
+          HyperskillConnector.getInstance().doAuthorize(authorizationPlace = AuthorizationPlace.START_COURSE_DIALOG)
+        }
+      }.topGap(TopGap.SMALL)
+    }
   }.apply {
-    isOpaque = true
-    background = getBackgroundColor()
+    isOpaque = false
     border = JBUI.Borders.emptyLeft(30)
   }
 
@@ -114,20 +101,16 @@ class HyperskillTopLoginPanelWithBanner : Wrapper() {
     )
 
     val scale = JBUI.scale(LOGO_HEIGHT).toFloat() / jbaAcademyHyperskillLogoIcon.iconHeight
-    val label = object : JLabel(IconUtil.scale(jbaAcademyHyperskillLogoIcon, null, scale)) {
-      override fun setBackground(bg: Color?) {
-        super.setBackground(getBackgroundColor())
-      }
-    }
+    val label = JLabel(IconUtil.scale(jbaAcademyHyperskillLogoIcon, null, scale))
 
     val iconPanel = JPanel(BorderLayout()).apply {
+      isOpaque = false
       add(label, BorderLayout.WEST)
     }
 
     return Wrapper(iconPanel).apply {
+      isOpaque = false
       border = JBUI.Borders.empty(ICON_PANEL_TOP_GAP, ICON_PANEL_LEFT_GAP, ICON_PANEL_BOTTOM_GAP, ICON_PANEL_RIGHT_GAP)
     }
   }
-
-  private fun getBackgroundColor() = if (NewUI.isEnabled()) backgroundColor else oldUIBackgroundColor
 }

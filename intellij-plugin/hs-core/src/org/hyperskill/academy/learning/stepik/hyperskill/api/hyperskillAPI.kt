@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationNamesInfo
 import com.intellij.openapi.project.Project
+import com.intellij.util.xmlb.annotations.Transient
 import org.hyperskill.academy.learning.AdditionalFilesUtils
 import org.hyperskill.academy.learning.EduNames
 import org.hyperskill.academy.learning.authUtils.OAuthAccount
@@ -50,6 +51,7 @@ const val IDE_EDITION = "ide_edition"
 const val IDE_FILES = "ide_files"
 const val IDE_VERSION = "ide_version"
 const val IS_COMPLETED = "is_completed"
+const val IS_FREE = "is_free"
 const val IS_GUEST = "is_guest"
 const val IS_NEXT = "is_next"
 const val IS_RECOMMENDED = "is_recommended"
@@ -65,9 +67,13 @@ const val REASON = "reason"
 const val ROUTE = "route"
 const val SDK = "sdk"
 const val SDK_VERSION = "sdk_version"
+const val SIGN_UP = "sign_up"
 const val SOLUTIONS = "solutions"
+const val SOURCE = "source"
 const val STAGES = "stages"
 const val STEP_ID = "step"
+const val SUBSCRIPTIONS = "subscriptions"
+const val SUBSCRIPTION_TYPE = "type"
 const val TARGET = "target"
 const val THEORY_ID = "theory"
 const val TIME_SPENT_EVENTS = "time-spent-events"
@@ -75,6 +81,8 @@ const val TITLE = "title"
 const val TOKEN = "token"
 const val TOPIC = "topic"
 const val TOPIC_THEORY = "topic_theory"
+const val TRACK_ID = "track_id"
+const val TRACKS = "tracks"
 const val UPDATED_AT = "updated_at"
 const val URL = "url"
 const val USERS = "users"
@@ -114,6 +122,14 @@ class HyperskillUserInfo : UserInfo {
 
   @JsonProperty(PROJECT)
   var hyperskillProjectId: Int? = null
+
+  /**
+   * The course selected on the website. A course can be selected without a project, e.g. on a free account.
+   * Not saved with the account: the course dialog reads it from the server each time
+   */
+  @JsonProperty(TRACK_ID)
+  @get:Transient
+  var trackId: Int? = null
 
   override fun getFullName(): String {
     return fullname
@@ -215,6 +231,73 @@ class ProjectsList {
   lateinit var projects: List<HyperskillProject>
 }
 
+/**
+ * A course of Hyperskill, e.g. "Python Developer". The API calls it a track.
+ * It has no programming language: only its projects do
+ */
+class HyperskillTrack {
+  @JsonProperty(ID)
+  var id: Int = -1
+
+  @JsonProperty(TITLE)
+  var title: String = ""
+
+  @JsonProperty(DESCRIPTION)
+  var description: String = ""
+
+  /** Whether the whole course is available on a free account */
+  @JsonProperty(IS_FREE)
+  var isFree: Boolean = false
+
+  @JsonProperty(PROJECTS)
+  var projects: List<Int> = emptyList()
+}
+
+class TracksList : WithPaginationMetaData() {
+  @JsonProperty(TRACKS)
+  lateinit var tracks: List<HyperskillTrack>
+}
+
+/** What the learner pays for. Only its type is read: it tells whether the learner can choose a project */
+class HyperskillSubscription {
+  @JsonProperty(SUBSCRIPTION_TYPE)
+  var type: String = ""
+
+  /** Free accounts learn topics only: the server doesn't let them choose a project */
+  val isFree: Boolean
+    get() = type in FREE_TYPES
+
+  companion object {
+    /** The types the server calls "freemium-like" */
+    private val FREE_TYPES: Set<String> = setOf("freemium", "mobile only")
+  }
+}
+
+/** How saving the learner's choice of a course has ended. [code] is the target of the `choose_course` event */
+enum class CourseChoiceOutcome(val code: String) {
+  SAVED("saved"),
+
+  /** A free account chose a project: only Premium accounts can */
+  PREMIUM_REQUIRED("premium_required"),
+
+  FAILED("failed")
+}
+
+class SubscriptionsList {
+  @JsonProperty(SUBSCRIPTIONS)
+  var subscriptions: List<HyperskillSubscription> = emptyList()
+}
+
+/**
+ * The learner's choice of a course, sent the same way the website sends it. Without a [project] the learner learns the course's topics
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+class HyperskillCourseChoiceUpdate(
+  @field:JsonProperty(ID) val id: Int,
+  @field:JsonProperty(TRACK_ID) val trackId: Int,
+  @field:JsonProperty(PROJECT) val project: Int?
+)
+
 class LearningActivitiesList {
   @JsonProperty("learning-activities")
   var activities: List<HyperskillLearningActivity> = emptyList()
@@ -312,7 +395,13 @@ enum class HyperskillFrontendEventType {
   SDK_INSTALL,
 
   /** The learner has logged in to Hyperskill from the IDE. Where they started is the event's target */
-  LOGIN;
+  LOGIN,
+
+  /** The course dialog has been opened. What opened it is the event's target, see [org.hyperskill.academy.learning.newproject.ui.CourseDialogPlace] */
+  COURSE_DIALOG,
+
+  /** The learner has chosen a course or a project in the course dialog. How saving the choice ended is the event's target */
+  CHOOSE_COURSE;
 
   /**
    ** need this as enums are (de)serialized using toString
@@ -377,10 +466,20 @@ class HyperskillFrontendEventContext {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   var attempts: Int? = null
 
+  /** Whether the learner started the login with **Create a free account** */
+  @JsonProperty(SIGN_UP)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var signUp: Boolean? = null
+
+  /** What asked the IDE to open a task when it wasn't the website, e.g. `course_dialog` */
+  @JsonProperty(SOURCE)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var source: String? = null
+
   override fun toString(): String {
     return "HyperskillFrontendEventContext(client=$client, ideVersion=$ideVersion, ideEdition=$ideEdition, " +
            "eduToolsVersion=$eduToolsVersion, reason=$reason, durationMs=$durationMs, location=$location, " +
-           "sdk=$sdk, sdkVersion=$sdkVersion, attempts=$attempts)"
+           "sdk=$sdk, sdkVersion=$sdkVersion, attempts=$attempts, signUp=$signUp, source=$source)"
   }
 }
 

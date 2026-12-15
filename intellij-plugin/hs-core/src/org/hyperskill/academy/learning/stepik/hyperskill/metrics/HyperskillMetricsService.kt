@@ -12,10 +12,12 @@ import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
+import org.hyperskill.academy.learning.newproject.ui.CourseDialogPlace
 import org.hyperskill.academy.learning.projectView.CourseViewUtils.isSolved
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenProjectStageRequest
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenRequest
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenStepRequest
+import org.hyperskill.academy.learning.stepik.hyperskill.api.CourseChoiceOutcome
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillFrontendEvent
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillFrontendEventType
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillTimeSpentEvent
@@ -111,14 +113,24 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
     frontendEvents.add(event)
   }
 
-  /** Records how a request from the website to open a stage or a problem ended, see [OpenInIdeOutcome] */
-  fun openInIdeFinished(request: HyperskillOpenRequest, outcome: OpenInIdeOutcome, reason: String?, durationMs: Long) {
+  /**
+   * Records how a request to open a stage or a problem ended, see [OpenInIdeOutcome].
+   * Requests come from the website; any other [source] is named, e.g. [COURSE_DIALOG_SOURCE]
+   */
+  fun openInIdeFinished(
+    request: HyperskillOpenRequest,
+    outcome: OpenInIdeOutcome,
+    reason: String?,
+    durationMs: Long,
+    source: String? = null
+  ) {
     val event = HyperskillFrontendEvent().apply {
       route = request.getRoute()
       action = HyperskillFrontendEventType.OPEN_IN_IDE
       target = outcome.code
       context.reason = reason
       context.durationMs = durationMs
+      context.source = source
     }
 
     frontendEvents.add(event)
@@ -148,15 +160,44 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
 
   /**
    * Records a login to Hyperskill from the IDE: where it was started, how long it took since the learner was sent to
-   * the browser, and how many times they started it before it succeeded
+   * the browser, how many times they started it before it succeeded, and whether they said they had no account yet
    */
-  fun loggedIn(place: AuthorizationPlace, durationMs: Long, attempts: Int) {
+  fun loggedIn(place: AuthorizationPlace, durationMs: Long, attempts: Int, signUp: Boolean = false) {
     val event = HyperskillFrontendEvent().apply {
       route = IDE_ROUTE
       action = HyperskillFrontendEventType.LOGIN
       target = place.name.lowercase()
       context.durationMs = durationMs
       context.attempts = attempts
+      context.signUp = signUp.takeIf { it }
+    }
+
+    frontendEvents.add(event)
+  }
+
+  /**
+   * Records that the course dialog has been opened and what opened it.
+   * A learner who isn't logged in yet can't send events: they wait in the queue until the learner logs in
+   */
+  fun courseDialogOpened(place: CourseDialogPlace) {
+    val event = HyperskillFrontendEvent().apply {
+      route = IDE_ROUTE
+      action = HyperskillFrontendEventType.COURSE_DIALOG
+      target = place.code
+    }
+
+    frontendEvents.add(event)
+  }
+
+  /**
+   * Records how saving the learner's choice of a course in the course dialog has ended.
+   * The route is the page of the chosen project, or of the course if no project was chosen
+   */
+  fun courseChosen(trackId: Int, projectId: Int?, outcome: CourseChoiceOutcome) {
+    val event = HyperskillFrontendEvent().apply {
+      route = if (projectId != null) "/projects/$projectId" else "/tracks/$trackId"
+      action = HyperskillFrontendEventType.CHOOSE_COURSE
+      target = outcome.code
     }
 
     frontendEvents.add(event)
@@ -302,6 +343,9 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
     /** Events that aren't about a page of the website, as errors, still need a route: the server rejects one without it */
     @VisibleForTesting
     const val IDE_ROUTE: String = "/ide"
+
+    /** The source of a task opened with **Start** on a course in the course dialog, see [openInIdeFinished] */
+    const val COURSE_DIALOG_SOURCE: String = "course_dialog"
 
     /** The server keeps no more of an event's target */
     private const val MAX_TARGET_LENGTH: Int = 255

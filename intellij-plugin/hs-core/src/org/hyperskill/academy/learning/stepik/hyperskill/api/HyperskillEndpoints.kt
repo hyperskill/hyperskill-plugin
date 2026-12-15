@@ -14,6 +14,13 @@ interface HyperskillEndpoints {
   @GET("api/profiles/current")
   fun getCurrentUserInfo(): Call<ProfilesList>
 
+  @PUT("api/profiles/{id}")
+  fun chooseCourse(@Path("id") userId: Int, @Body choice: HyperskillCourseChoiceUpdate): Call<ResponseBody>
+
+  /** 404 when the learner has no subscription at all */
+  @GET("api/subscriptions/current")
+  fun currentSubscription(): Call<SubscriptionsList>
+
   @GET("api/stages")
   fun stages(@Query("project") projectId: Int, @Query("page") page: Int, @Query("page_size") pageSize: Int = 100): Call<StagesList>
 
@@ -55,6 +62,20 @@ interface HyperskillEndpoints {
 
   @GET("api/projects/{id}")
   fun project(@Path("id") projectId: Int): Call<ProjectsList>
+
+  @GET("api/projects")
+  fun projects(@Query("ids", encoded = true) ids: String, @Query("page_size") pageSize: Int = 100): Call<ProjectsList>
+
+  @GET("api/tracks/{id}")
+  fun track(@Path("id") trackId: Int): Call<TracksList>
+
+  /** The public courses, the most popular first, as the website lists them */
+  @GET("api/tracks")
+  fun tracks(
+    @Query("page") page: Int,
+    @Query("page_size") pageSize: Int = 100,
+    @Query("ordering") ordering: String = "rank"
+  ): Call<TracksList>
 
   @GET("api/users/{id}")
   fun user(@Path("id") id: Int): Call<UsersList>

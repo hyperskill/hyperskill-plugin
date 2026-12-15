@@ -52,7 +52,10 @@ class CoursesSearchComponent(
 
   fun updateFilters(coursesGroups: List<CoursesGroup>) {
     val courses = coursesGroups.flatMap { it.courses }
-    humanLanguagesFilterDropdown.updateItems(humanLanguages(courses))
+    val humanLanguages = humanLanguages(courses)
+    humanLanguagesFilterDropdown.updateItems(humanLanguages)
+    // With one language, e.g. all the courses of Hyperskill are in English, there is nothing to choose
+    humanLanguagesFilterDropdown.isVisible = humanLanguages.size > 1
     programmingLanguagesFilterDropdown.updateItems(programmingLanguages(courses))
   }
 
