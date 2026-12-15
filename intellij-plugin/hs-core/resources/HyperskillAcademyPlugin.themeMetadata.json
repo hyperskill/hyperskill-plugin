@@ -139,24 +139,6 @@
       "source" : "org.hyperskill.academy.learning.ui.EduColors"
     },
     {
-      "key" : "AIGetHint.highlighterColor",
-      "description" : "Specifies the highlighter color",
-      "deprecated" : false,
-      "source" : "org.hyperskill.academy.learning.ui.EduColors"
-    },
-    {
-      "key" : "AIGetHint.inlineBannersBackgroundColor",
-      "description" : "Specifies the background color of inline banners used for showing AI hints",
-      "deprecated" : false,
-      "source" : "org.hyperskill.academy.learning.ui.EduColors"
-    },
-    {
-      "key" : "AIGetHint.inlineBannersBorderColor",
-      "description" : "Specifies the border color of inline banners used for showing AI hints",
-      "deprecated" : false,
-      "source" : "org.hyperskill.academy.learning.ui.EduColors"
-    },
-    {
       "key" : "TaskToolWindow.lessonNameForeground",
       "description" : "Lesson name label foreground",
       "deprecated" : false,

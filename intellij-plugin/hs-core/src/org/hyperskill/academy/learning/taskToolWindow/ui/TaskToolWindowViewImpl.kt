@@ -19,7 +19,6 @@ import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.ui.EditorNotificationPanel
 import com.intellij.ui.InlineBanner
-import com.intellij.ui.InlineBannerBase
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.content.ContentFactory
 import com.intellij.util.ui.JBEmptyBorder
@@ -283,11 +282,6 @@ class TaskToolWindowViewImpl(project: Project, scope: CoroutineScope) : TaskTool
 
   override fun addInlineBanner(inlineBanner: InlineBanner) {
     tabManager.descriptionTab.addInlineBanner(inlineBanner)
-  }
-
-  override fun addInlineBannerToCheckPanel(inlineBanner: InlineBannerBase) {
-    checkPanel.addHint(inlineBanner)
-    checkPanel.revalidate()
   }
 
   override fun showTaskDescriptionNotification(

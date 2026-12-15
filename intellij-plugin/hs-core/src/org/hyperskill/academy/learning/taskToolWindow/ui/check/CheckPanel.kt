@@ -8,7 +8,6 @@ import com.intellij.openapi.actionSystem.ActionToolbar
 // ActionManager.createActionToolbar() doesn't expose this customization.
 import com.intellij.openapi.actionSystem.impl.ActionToolbarImpl
 import com.intellij.openapi.project.Project
-import com.intellij.ui.InlineBannerBase
 import com.intellij.util.Alarm
 import com.intellij.util.ui.*
 import org.hyperskill.academy.learning.actions.*
@@ -119,10 +118,6 @@ class CheckPanel(private val project: Project, parentDisposable: Disposable) : J
     updateCheckButtonWrapper(task)
     updateCheckDetails(task)
     checkAdditionalInformationPanel.updateSize()
-  }
-
-  fun addHint(inlineBanner: InlineBannerBase) {
-    checkDetailsPlaceholder.add(inlineBanner, BorderLayout.NORTH)
   }
 
   private fun createRightActionToolbar(): ActionToolbar {
