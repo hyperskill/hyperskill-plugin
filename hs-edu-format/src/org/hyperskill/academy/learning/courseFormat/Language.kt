@@ -11,7 +11,6 @@ object Language {
     "kotlin" to "Kotlin",
     "Scala" to "Scala",
     "JavaScript" to "JavaScript",
-    "PHP" to "PHP",
     "Shell Script" to "Shell Script",
     "SQL" to "SQL",
     "C#" to "C#",

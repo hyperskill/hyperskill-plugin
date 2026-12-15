@@ -23,7 +23,6 @@ object IdeDetector {
   // Other IDEs
   fun isCLion(): Boolean = currentProductCode == "CL"
   fun isGoLand(): Boolean = currentProductCode == "GO"
-  fun isPhpStorm(): Boolean = currentProductCode == "PS"
   fun isWebStorm(): Boolean = currentProductCode == "WS"
   fun isRider(): Boolean = currentProductCode == "RD"
   fun isDataSpell(): Boolean = currentProductCode == "DS"

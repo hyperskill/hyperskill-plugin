@@ -22,7 +22,6 @@
     <module name="hs-CLion-Nova"/>
     <module name="hs-CLion-Classic"/>
     <module name="hs-Go"/>
-    <module name="hs-Php"/>
     <module name="hs-Shell"/>
     <module name="hs-Python"/>
     <module name="hs-CSharp"/>

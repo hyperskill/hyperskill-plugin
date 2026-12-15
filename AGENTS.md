@@ -62,7 +62,7 @@ To switch versions, change `environmentName` and reload Gradle.
 
 - **`intellij-plugin/hs-jvm-core`**: Shared JVM language support (Gradle, JUnit integration)
 
-- **Language modules** (`hs-Java`, `hs-Kotlin`, `hs-Python`, `hs-Cpp`, `hs-Go`, `hs-Php`, `hs-JavaScript`, `hs-Scala`,
+- **Language modules** (`hs-Java`, `hs-Kotlin`, `hs-Python`, `hs-Cpp`, `hs-Go`, `hs-JavaScript`, `hs-Scala`,
   `hs-Shell`, `hs-sql`, `hs-CSharp`): Language-specific configurators and checkers
 
 - **Feature modules** (`hs-features/*`): Optional features like AI debugger, GitHub integration, remote environments

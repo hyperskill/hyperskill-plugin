@@ -305,7 +305,6 @@ FAMILIES = {
     "Shell": {"language_id": "Shell Script", "modules": ["intellij-plugin/hs-Shell"]},
     "C++": {"language_id": "ObjectiveC", "modules": ["intellij-plugin/hs-Cpp"]},
     "C#": {"language_id": "C#", "modules": ["intellij-plugin/hs-CSharp"]},
-    "PHP": {"language_id": "PHP", "modules": ["intellij-plugin/hs-Php"]},
     "SQL": {"language_id": "SQL", "modules": ["intellij-plugin/hs-sql"]},
     "Plain text": {"language_id": "TEXT", "modules": []},
 }
@@ -493,13 +492,10 @@ def candidates(stats):
                        "note": note, "thin": thin})
 
     # ---- languages ----
-    for family, extra in (("PHP", [f"{core}/compatibility/PhpCourseCompatibilityProvider.kt"]),
-                          ("SQL", [f"{core}/compatibility/SqlGradleCourseCompatibilityProvider.kt"])):
+    for family, extra in (("SQL", [f"{core}/compatibility/SqlGradleCourseCompatibilityProvider.kt"]),):
         projects = [x for x in p.values() if family_of(x["language"]) == family]
         steps = [x for x in s.values() if family in x["families"]]
         note = ""
-        if family == "PHP":
-            note = "The steps are old ones with templates in many languages."
         if family == "SQL":
             ide = [x for x in projects if x["stage_blocks"].get("pycharm:edu") and not x["deprecated"]]
             note = ("`sql` steps are QuizTasks of hs-core and don't use this module. The server has "

@@ -116,7 +116,6 @@ dependencies {
     pluginModule(implementation(project("hs-Cpp:CLion-Classic")))
     pluginModule(implementation(project("hs-Cpp:CLion-Nova")))
     pluginModule(implementation(project("hs-Go")))
-    pluginModule(implementation(project("hs-Php")))
     pluginModule(implementation(project("hs-Shell")))
     pluginModule(implementation(project("hs-CSharp")))
     pluginModule(implementation(project("hs-sql")))
@@ -185,8 +184,7 @@ val ideToPlugins = mapOf(
     scalaPlugin,
     pythonProPlugin,
     pythonCommunityPlugin,
-    goPlugin,
-    phpPlugin
+    goPlugin
   ),
   AndroidStudio to listOf(pythonCommunityPlugin),
   GoLand to listOf(pythonCommunityPlugin)
@@ -321,7 +319,6 @@ tasks {
     customRunIdeTask(PyCharmCommunity, pycharmVersion, baseTaskName = "PyCharm")
     customRunIdeTask(WebStorm)
     customRunIdeTask(GoLand)
-    customRunIdeTask(PhpStorm)
     customRunIdeTask(DataSpell)
     customRunIdeTask(Rider, riderVersion)
   }

@@ -41,12 +41,12 @@ Compatibility" in `CLAUDE.md`; this file holds what those rules don't say.
 - Bundled plugins of the test IDE all land on the test classpath. One that breaks there is excluded via
   `org.jetbrains.intellij.platform.testIdeBundledPluginsClasspathExcludes` in `gradle.properties`; the
   property replaces the default list, so keep the existing entries when adding one.
-- Marketplace plugins (Python, Go, PHP, Scala) resolve as `:latest` compatible with the target IDE,
+- Marketplace plugins (Python, Go, Scala) resolve as `:latest` compatible with the target IDE,
   so a bump can change them too.
 
 ## Verify (Plugin Verifier)
 
-- **"Package not found"** for an optional-plugin API (`com.jetbrains.php.*`, `org.jetbrains.plugins.go.*`, ...), reported
+- **"Package not found"** for an optional-plugin API (`org.jetbrains.plugins.go.*`, `com.jetbrains.python.*`, ...), reported
   against hs-core: a lambda passed to an hs-core `inline` function (`invokeLater`,
   `runReadActionInSmartMode`) calls that API, and the inlined class is attributed to hs-core. Make the
   lambda body a single call to a private non-inline method that holds the optional-plugin calls.

@@ -50,7 +50,6 @@ val Project.pythonProPlugin: String get() = propertyOrDefault("pythonProPlugin",
 val Project.pythonCommunityPlugin: String get() = propertyOrDefault("pythonCommunityPlugin", "PythonCore:latest")
 val Project.scalaPlugin: String get() = propertyOrDefault("scalaPlugin", "org.intellij.scala:latest")
 val Project.goPlugin: String get() = propertyOrDefault("goPlugin", "org.jetbrains.plugins.go:latest")
-val Project.phpPlugin: String get() = propertyOrDefault("phpPlugin", "com.jetbrains.php:latest")
 val Project.psiViewerPlugin: String get() = propertyOrDefault("psiViewerPlugin", "PsiViewer:latest")
 
 val Project.pythonPlugin: String
