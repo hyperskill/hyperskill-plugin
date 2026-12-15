@@ -1,6 +1,7 @@
 package org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI
 
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.ApplicationNamesInfo
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.ui.DialogWrapperDialog
@@ -11,9 +12,11 @@ import org.hyperskill.academy.EducationalCoreIcons
 import org.hyperskill.academy.learning.EduNames
 import org.hyperskill.academy.learning.Err
 import org.hyperskill.academy.learning.Ok
+import org.hyperskill.academy.learning.compatibility.CourseCompatibility
 import org.hyperskill.academy.learning.computeUnderProgress
 import org.hyperskill.academy.learning.courseFormat.CourseMode
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL
+import org.hyperskill.academy.learning.courseFormat.ext.compatibility
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillProject
 import org.hyperskill.academy.learning.messages.EduCoreBundle
@@ -58,7 +61,7 @@ class HyperskillPlatformProvider : CoursesPlatformProvider() {
     val startTime = System.currentTimeMillis()
 
     if (course is HyperskillTrackCourse) {
-      HyperskillTrackStart.start(course, coursePanel)
+      HyperskillCourseChoice.chooseAndStart(course, coursePanel)
       return
     }
 
@@ -106,18 +109,43 @@ class HyperskillPlatformProvider : CoursesPlatformProvider() {
     }
   }
 
+  /**
+   * What the learner has, then the catalog: the courses this IDE can open, then those it needs plugins for.
+   * Without the catalog, e.g. when it can't be loaded, only what the learner has is listed, in a group with no title
+   */
   override suspend fun doLoadCourses(): List<CoursesGroup> {
     val currentUserInfo = HyperskillConnector.getInstance().getCurrentUserInfo()
     val selectedProject = currentUserInfo?.hyperskillProjectId?.let { getProject(it) }
+    val projectsNeedPremium = currentUserInfo != null && HyperskillCatalog.isFreeAccount()
+    val catalog = if (currentUserInfo != null) HyperskillCatalog.loadCourses(projectsNeedPremium).orEmpty() else emptyList()
+
     // With a project the learner continues with its stages, as before. Without one, e.g. on a free account, the course itself is shown
-    val selectedTrack = if (selectedProject == null) currentUserInfo?.trackId?.let { getTrackCourse(it) } else null
+    val selectedTrackId = currentUserInfo?.trackId
+    val selectedTrack = if (selectedProject == null && selectedTrackId != null) {
+      catalog.find { it.id == selectedTrackId } ?: HyperskillCatalog.loadCourse(selectedTrackId, projectsNeedPremium)
+    }
+    else {
+      null
+    }
+    selectedTrack?.isSelected = true
     val storedCourses = CoursesStorage.getInstance().state.courses
       .filter { it.type == HYPERSKILL && it.id != selectedProject?.id }
       .map { it.toCourse() }
 
-    val courses = run { listOfNotNull(selectedTrack, selectedProject?.course) + storedCourses }
+    val yourCourses = listOfNotNull(selectedTrack, selectedProject?.course) + storedCourses
+    val catalogCourses = catalog.filter { it !== selectedTrack }
+    if (catalogCourses.isEmpty()) {
+      return if (yourCourses.isNotEmpty()) CoursesGroup.fromCourses(yourCourses) else emptyList()
+    }
 
-    return if (courses.isNotEmpty()) CoursesGroup.fromCourses(courses) else emptyList()
+    // The others are those the IDE needs plugins for, as the dialog tells: the courses it can't open at all aren't listed
+    val (coursesForIde, otherCourses) = catalogCourses.partition { it.compatibility == CourseCompatibility.Compatible }
+    val productName = ApplicationNamesInfo.getInstance().fullProductName
+    return listOf(
+      CoursesGroup(EduCoreBundle.message("course.dialog.hyperskill.group.yours"), yourCourses),
+      CoursesGroup(EduCoreBundle.message("course.dialog.hyperskill.group.for.ide", productName), coursesForIde),
+      CoursesGroup(EduCoreBundle.message("course.dialog.hyperskill.group.other"), otherCourses)
+    ).filter { it.courses.isNotEmpty() }
   }
 
   private val HyperskillProject.course: HyperskillCourse?
@@ -132,24 +160,5 @@ class HyperskillPlatformProvider : CoursesPlatformProvider() {
       LOG.warn("Failed to load the selected project $projectId: $it")
       return null
     }
-  }
-
-  /** `null` if the course can't be loaded or its language can't be told: there is nothing to start then */
-  private fun getTrackCourse(trackId: Int): HyperskillTrackCourse? {
-    val connector = HyperskillConnector.getInstance()
-    val track = connector.getTrack(trackId).onError {
-      LOG.warn("Failed to load the selected course $trackId: $it")
-      return null
-    }
-    val projects = connector.getProjects(track.projects.take(HyperskillTrackCourse.PROJECTS_TO_TELL_LANGUAGE)).onError {
-      LOG.warn("Failed to load the projects of the selected course $trackId: $it")
-      return null
-    }
-    val language = HyperskillTrackCourse.languageOfProjects(projects)
-    if (language == null) {
-      LOG.warn("The language of the selected course $trackId is unknown: its projects are in ${projects.map { it.language }.distinct()}")
-      return null
-    }
-    return HyperskillTrackCourse(track, language)
   }
 }

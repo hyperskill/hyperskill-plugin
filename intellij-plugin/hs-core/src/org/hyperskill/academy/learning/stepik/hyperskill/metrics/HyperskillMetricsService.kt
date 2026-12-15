@@ -17,6 +17,7 @@ import org.hyperskill.academy.learning.projectView.CourseViewUtils.isSolved
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenProjectStageRequest
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenRequest
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillOpenStepRequest
+import org.hyperskill.academy.learning.stepik.hyperskill.api.CourseChoiceOutcome
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillFrontendEvent
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillFrontendEventType
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillTimeSpentEvent
@@ -183,6 +184,20 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
       route = IDE_ROUTE
       action = HyperskillFrontendEventType.COURSE_DIALOG
       target = place.code
+    }
+
+    frontendEvents.add(event)
+  }
+
+  /**
+   * Records how saving the learner's choice of a course in the course dialog has ended.
+   * The route is the page of the chosen project, or of the course if no project was chosen
+   */
+  fun courseChosen(trackId: Int, projectId: Int?, outcome: CourseChoiceOutcome) {
+    val event = HyperskillFrontendEvent().apply {
+      route = if (projectId != null) "/projects/$projectId" else "/tracks/$trackId"
+      action = HyperskillFrontendEventType.CHOOSE_COURSE
+      target = outcome.code
     }
 
     frontendEvents.add(event)

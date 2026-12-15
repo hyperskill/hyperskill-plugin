@@ -72,6 +72,8 @@ const val SOLUTIONS = "solutions"
 const val SOURCE = "source"
 const val STAGES = "stages"
 const val STEP_ID = "step"
+const val SUBSCRIPTIONS = "subscriptions"
+const val SUBSCRIPTION_TYPE = "type"
 const val TARGET = "target"
 const val THEORY_ID = "theory"
 const val TIME_SPENT_EVENTS = "time-spent-events"
@@ -251,10 +253,50 @@ class HyperskillTrack {
   var projects: List<Int> = emptyList()
 }
 
-class TracksList {
+class TracksList : WithPaginationMetaData() {
   @JsonProperty(TRACKS)
   lateinit var tracks: List<HyperskillTrack>
 }
+
+/** What the learner pays for. Only its type is read: it tells whether the learner can choose a project */
+class HyperskillSubscription {
+  @JsonProperty(SUBSCRIPTION_TYPE)
+  var type: String = ""
+
+  /** Free accounts learn topics only: the server doesn't let them choose a project */
+  val isFree: Boolean
+    get() = type in FREE_TYPES
+
+  companion object {
+    /** The types the server calls "freemium-like" */
+    private val FREE_TYPES: Set<String> = setOf("freemium", "mobile only")
+  }
+}
+
+/** How saving the learner's choice of a course has ended. [code] is the target of the `choose_course` event */
+enum class CourseChoiceOutcome(val code: String) {
+  SAVED("saved"),
+
+  /** A free account chose a project: only Premium accounts can */
+  PREMIUM_REQUIRED("premium_required"),
+
+  FAILED("failed")
+}
+
+class SubscriptionsList {
+  @JsonProperty(SUBSCRIPTIONS)
+  var subscriptions: List<HyperskillSubscription> = emptyList()
+}
+
+/**
+ * The learner's choice of a course, sent the same way the website sends it. Without a [project] the learner learns the course's topics
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+class HyperskillCourseChoiceUpdate(
+  @field:JsonProperty(ID) val id: Int,
+  @field:JsonProperty(TRACK_ID) val trackId: Int,
+  @field:JsonProperty(PROJECT) val project: Int?
+)
 
 class LearningActivitiesList {
   @JsonProperty("learning-activities")
@@ -356,7 +398,10 @@ enum class HyperskillFrontendEventType {
   LOGIN,
 
   /** The course dialog has been opened. What opened it is the event's target, see [org.hyperskill.academy.learning.newproject.ui.CourseDialogPlace] */
-  COURSE_DIALOG;
+  COURSE_DIALOG,
+
+  /** The learner has chosen a course or a project in the course dialog. How saving the choice ended is the event's target */
+  CHOOSE_COURSE;
 
   /**
    ** need this as enums are (de)serialized using toString
