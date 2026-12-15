@@ -1,8 +1,11 @@
 package org.hyperskill.academy.learning.configuration
 
 import com.intellij.lang.Language
+import com.intellij.openapi.diagnostic.ControlFlowException
+import com.intellij.openapi.diagnostic.Logger
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.PYCHARM
+import java.util.concurrent.ConcurrentHashMap
 
 object EduConfiguratorManager {
 
@@ -33,7 +36,30 @@ object EduConfiguratorManager {
    * Returns all extension points of [EduConfigurator] where instance of [EduConfigurator] is enabled
    */
   fun allExtensions(): List<EducationalExtensionPoint<EduConfigurator<*>>> =
-    EducationalExtensionPoint.EP_NAME.extensions.filter { it.instance.isEnabled }
+    EducationalExtensionPoint.EP_NAME.extensions.filter { it.isLoadedAndEnabled() }
+
+  /**
+   * A configurator that can't be instantiated (e.g., its class is missing) is skipped instead of failing the caller.
+   * Otherwise, it breaks everything that iterates over configurators, including opening any Hyperskill project from the browser.
+   */
+  private fun EducationalExtensionPoint<EduConfigurator<*>>.isLoadedAndEnabled(): Boolean {
+    val configurator = try {
+      instance
+    }
+    catch (e: Exception) {
+      if (e is ControlFlowException) throw e
+      // Report each broken configurator once, as configurators are iterated very often, e.g., on every settings update
+      if (reportedBrokenConfigurators.add(implementationClass.orEmpty())) {
+        LOG.error("Failed to load configurator `$implementationClass`", e)
+      }
+      return false
+    }
+    return configurator.isEnabled
+  }
+
+  private val reportedBrokenConfigurators: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+  private val LOG: Logger = Logger.getInstance(EduConfiguratorManager::class.java)
 
   private val compatibleCourseTypes: List<String> = listOf(HYPERSKILL)
 

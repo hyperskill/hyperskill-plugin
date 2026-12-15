@@ -22,7 +22,6 @@ import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.TASK
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
-import org.hyperskill.academy.learning.courseFormat.tasks.CodeTask
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.courseFormat.tasks.TheoryTask
 import org.hyperskill.academy.learning.courseGeneration.GeneratorUtils
@@ -48,12 +47,10 @@ val Task.dirName: String
     return TASK
   }
 
+// All tasks of a framework lesson share its content directory, whatever their type:
+// a project stage can be a code task (ALT-11074)
 val Task.targetDirName: String
-  get() = when {
-    this is TheoryTask || this is CodeTask -> name
-    isFrameworkTask -> dirName
-    else -> name
-  }
+  get() = if (isFrameworkTask) dirName else name
 
 fun Task.findSourceDir(taskDir: VirtualFile): VirtualFile? {
   val sourceDir = sourceDir ?: return null

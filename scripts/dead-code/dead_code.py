@@ -250,6 +250,18 @@ def inspection_ok(results):
     return path.exists() and "intellij-plugin/hs-core/src/" in path.read_text(encoding="utf-8", errors="replace")
 
 
+def inspection_failure(name, results, gradle_log, idea_log):
+    """Why an inspection has no results in hs-core, as far as its output tells."""
+    if not results.joinpath(".descriptions.xml").exists():
+        return f"the inspection {name} didn't run, see {gradle_log}"
+    if not any(p.name != ".descriptions.xml" for p in results.glob("*.xml")):
+        # The IDE drops an exception of its inspection task: the log doesn't say why it stopped
+        return (f"the inspection {name} stopped before it analyzed anything: only .descriptions.xml was written. "
+                f"See 'When it fails' in documentation/DeadCodeAnalysis.md and {idea_log}")
+    return (f"the inspection {name} found nothing in intellij-plugin/hs-core/src: the project has no module sources, "
+            f"the Gradle import didn't finish. See {idea_log}")
+
+
 def step_inspect(args, env, runner_env, devkit, sha, out, logs):
     work = Path(args.work_dir)
     runner = ensure_worktree(work / "dead-code-runner", sha)
@@ -269,9 +281,11 @@ def step_inspect(args, env, runner_env, devkit, sha, out, logs):
         for idea_log in sandbox_logs.glob("*/log_runIdea/idea.log"):
             shutil.copyfile(idea_log, logs / name)
 
-    # `inspect` doesn't wait for the Gradle import, so the project is imported and indexed first
-    if run([*run_idea, f"--args=warmup --project-dir={quoted(target)}"], runner, logs / "warmup.log") != 0:
-        keep_idea_log("idea-warmup.log")
+    # The first import takes a quarter of an hour: done here, so that `inspect` opens a project that is imported and
+    # indexed, and only waits for what changed since (the init script makes it wait)
+    code = run([*run_idea, f"--args=warmup --project-dir={quoted(target)}"], runner, logs / "warmup.log")
+    keep_idea_log("idea-warmup.log")
+    if code != 0:
         raise SystemExit(f"warmup failed, see {logs / 'warmup.log'} and {logs / 'idea-warmup.log'}")
 
     profile = quoted(SCRIPT_DIR / "inspection-profile.xml")
@@ -285,8 +299,8 @@ def step_inspect(args, env, runner_env, devkit, sha, out, logs):
                    runner, logs / f"inspect-{name}.log")
         keep_idea_log(f"idea-inspect-{name}.log")
         if code != 0 or not inspection_ok(results):
-            raise SystemExit(f"the inspection {name} found no module sources: the Gradle import didn't finish. "
-                             f"See {logs / f'idea-inspect-{name}.log'}")
+            raise SystemExit(inspection_failure(name, results, logs / f"inspect-{name}.log",
+                                                logs / f"idea-inspect-{name}.log"))
 
 
 def remove_test_sources(target):
