@@ -71,7 +71,7 @@ both unattended in a worktree, decides by a fixed policy and opens the pull requ
 - **Language modules** (`hs-Java`, `hs-Kotlin`, `hs-Python`, `hs-Rust`, `hs-Cpp`, `hs-Go`, `hs-Php`, `hs-JavaScript`, `hs-Scala`,
   `hs-Shell`, `hs-sql`, `hs-CSharp`): Language-specific configurators and checkers
 
-- **Feature modules** (`hs-features/*`): Optional features like AI debugger, GitHub integration, remote environments
+- **Feature modules** (`hs-features/*`): Optional features; today only the GitHub integration (`hs-github`)
 
 ### Source Layout
 

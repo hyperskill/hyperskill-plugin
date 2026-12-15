@@ -87,7 +87,6 @@ class EducationalCoreIconsTest(
      */
     private val excludedFromMappings = listOf(
       EducationalCoreIcons.Actions.IgnoreSyncFile,
-      EducationalCoreIcons.Actions.Hint,
       EducationalCoreIcons.CourseCreator.GuidedProject,
       EducationalCoreIcons.CourseCreator.GuidedProjectSelected,
       EducationalCoreIcons.CourseCreator.SimpleLesson,

@@ -83,7 +83,7 @@ object ProgressUtil {
     }
     val progress = countProgress(course)
     val pane = ProjectView.getInstance(project).currentProjectViewPane
-    if (pane is CourseViewPane && !ApplicationManager.getApplication().isUnitTestMode) {
+    if (pane is CourseProgressPane && !ApplicationManager.getApplication().isUnitTestMode) {
       pane.updateCourseProgress(progress)
     }
     val location = project.basePath

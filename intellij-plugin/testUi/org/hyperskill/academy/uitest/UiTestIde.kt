@@ -15,6 +15,7 @@ import com.intellij.ide.starter.path.GlobalPaths
 import com.intellij.ide.starter.project.NoProject
 import com.intellij.ide.starter.runner.Starter
 import com.intellij.ide.starter.utils.JvmUtils
+import com.intellij.tools.ide.starter.product.datagrip.DataGrip
 import com.intellij.tools.ide.starter.product.idea.ultimate.IdeaUltimate
 import com.intellij.util.system.LowLevelLocalMachineAccess
 import com.intellij.util.system.OS
@@ -69,11 +70,26 @@ object UiTestIde {
     }
   }
 
+  /**
+   * The IDE as Starter knows it. Starter checks that it is the product the IDE's `product-info.json` names, and an
+   * installed IDE given with `-PuiTestIdeHome` may be another product than IntelliJ IDEA
+   */
+  private val ideInfo: IdeInfo by lazy {
+    val productCode = Json.parseToJsonElement(ideHome.resolve("product-info.json").readText()).jsonObject
+      .getValue("productCode").jsonPrimitive.content
+    when (productCode) {
+      IdeInfo.DataGrip.productCode -> IdeInfo.DataGrip
+      else -> IdeInfo.IdeaUltimate
+    }
+  }
+
+  val isDataGrip: Boolean get() = ideInfo.productCode == IdeInfo.DataGrip.productCode
+
   fun projectsDir(testName: String): Path = workDir.resolve("projects").resolve(testName).createDirectories()
 
   @OptIn(ExperimentalPathApi::class)
   fun start(testName: String, hyperskillUrl: String): BackgroundRun {
-    val context = Starter.newContext(testName, TestCase(IdeInfo.IdeaUltimate, NoProject))
+    val context = Starter.newContext(testName, TestCase(ideInfo, NoProject))
     // Starter cleans only the system directory between runs: settings and plugins of the last run would stay
     for (dir in listOf(context.paths.configDir, context.paths.pluginsDir)) {
       dir.deleteRecursively()

@@ -97,7 +97,7 @@ def module_of(rel):
     if parts[1] in ("src", "resources", "testSrc", "testUi", "testResources", "build.gradle.kts"):
         return "intellij-plugin"
     nested = ("src", "resources", "testSrc", "testResources", "testData", "branches", "build.gradle.kts")
-    if parts[1] in ("hs-features", "hs-Cpp", "hs-sql") and len(parts) > 3 and parts[2] not in nested:
+    if parts[1] in ("hs-features", "hs-Cpp") and len(parts) > 3 and parts[2] not in nested:
         return "/".join(parts[1:3])
     return parts[1]
 

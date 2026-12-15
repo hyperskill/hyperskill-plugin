@@ -166,8 +166,10 @@ class HyperskillMockServer(projectIds: List<Int>) : AutoCloseable {
   /** A remotely checked submission gets its verdict when the IDE asks for it the first time */
   private fun decide(submission: JsonObject): JsonObject {
     if (submission.string("status") != EVALUATION) return submission
-    val files = submission["reply"]?.jsonObject?.get("solution")?.jsonArray.orEmpty()
-      .associate { it.jsonObject.string("name") to it.jsonObject.string("text") }
+    val reply = submission["reply"]?.jsonObject ?: JsonObject(emptyMap())
+    val files = reply["solution"]?.jsonArray.orEmpty().associate { it.jsonObject.string("name") to it.jsonObject.string("text") } +
+                // A `sql` step is answered with the text of its query file
+                listOfNotNull(reply["solve_sql"]?.jsonPrimitive?.content?.let { SQL_QUERY_FILE to it })
     val correct = remoteCheck(submission.int("step"), files)
     val decided = JsonObject(submission + mapOf(
       "status" to JsonPrimitive(if (correct) CORRECT else WRONG),
@@ -177,8 +179,12 @@ class HyperskillMockServer(projectIds: List<Int>) : AutoCloseable {
     return decided
   }
 
-  private fun isRemotelyChecked(step: Int): Boolean =
-    steps[step]?.get("is_remote_tested")?.jsonPrimitive?.content == "true"
+  /** Stages the server tests, and `sql` steps, whose query the server runs */
+  private fun isRemotelyChecked(step: Int): Boolean {
+    val source = steps[step] ?: return false
+    return source["is_remote_tested"]?.jsonPrimitive?.content == "true" ||
+           source["block"]?.jsonObject?.string("name") == SQL_BLOCK
+  }
 
   override fun close() {
     server.stop(0)
@@ -216,6 +222,10 @@ class HyperskillMockServer(projectIds: List<Int>) : AutoCloseable {
   companion object {
     const val USER_ID: Int = 1
     const val USER_NAME: String = "UI Test"
+
+    /** The file a `sql` step is answered with, `QuizTask.SQL_FILE_NAME` */
+    const val SQL_QUERY_FILE: String = "query.sql"
+    private const val SQL_BLOCK = "sql"
 
     private const val EVALUATION = "evaluation"
     private const val CORRECT = "correct"

@@ -51,6 +51,8 @@ KNOWN_ISSUES = [
      "Settings page reset when its window regained focus (logout after login)"),
     ("java-debugger-module", r"ClassNotFoundException: com\.intellij\.(debugger|execution)\.",
      "Java debugger/execution classes not visible to the AI debugger module"),
+    ("ai-debugger-click", r"Can't find test text for|An error occurred in the ai debugging session",
+     "Learner clicked the AI debugger banner after a failed check"),
     ("go-impl-module", r"ClassNotFoundException: com\.goide\.",
      "Go plugin classes not visible to hs-Go on 2026.3+"),
     ("learn-ide-module", r"ClassNotFoundException: com\.intellij\.openapi\.wm\.impl\.welcomeScreen\.learnIde\.",

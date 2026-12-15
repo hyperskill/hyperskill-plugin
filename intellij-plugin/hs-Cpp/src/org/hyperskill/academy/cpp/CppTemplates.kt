@@ -62,9 +62,14 @@ data class TemplateInfo(private val templateName: String, val generatedFileName:
 fun getCppTemplates(course: Course): CppTemplates =
   when {
     course is HyperskillCourse -> CppTemplates(
+      // Also builds the tasks that come with `src/main.cpp` only, without `CMakeLists.txt` (ALT-11074)
+      mainCMakeList = TemplateInfo("hyperskill.CMakeLists.txt", CMakeListsFileType.FILE_NAME),
       testTaskCMakeList = TemplateInfo(
         "hyperskill.task.executable.CMakeLists.txt",
         CMakeListsFileType.FILE_NAME
+      ),
+      extraTopLevelFiles = listOf(
+        TemplateInfo("hyperskill.cmake.utils.cmake", GeneratorUtils.joinPaths(CMAKE_DIRECTORY, CMAKE_UTILS))
       )
     )
 

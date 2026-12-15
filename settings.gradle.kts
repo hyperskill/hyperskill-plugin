@@ -32,12 +32,7 @@ include(
   "intellij-plugin:hs-Shell",
   "intellij-plugin:hs-CSharp",
   "intellij-plugin:hs-sql",
-  "intellij-plugin:hs-sql:hs-sql-jvm",
   "intellij-plugin:hs-localization",
-  "intellij-plugin:hs-features:ai-debugger-core",
-  "intellij-plugin:hs-features:ai-debugger-java",
-  "intellij-plugin:hs-features:ai-debugger-jvm",
-  "intellij-plugin:hs-features:ai-debugger-kotlin",
   "intellij-plugin:hs-features:hs-github",
 )
 

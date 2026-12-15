@@ -6,7 +6,6 @@ import com.intellij.openapi.util.NlsContexts.NotificationContent
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.ui.EditorNotificationPanel
 import com.intellij.ui.InlineBanner
-import com.intellij.ui.InlineBannerBase
 import com.intellij.util.ui.UIUtil
 import org.hyperskill.academy.learning.EduTestAware
 import org.hyperskill.academy.learning.EduUtilsKt.isEduProject
@@ -42,7 +41,6 @@ abstract class TaskToolWindowView(val project: Project) : EduTestAware {
   abstract fun checkStarted(task: Task, startSpinner: Boolean = false)
   abstract fun checkFinished(task: Task, checkResult: CheckResult)
   abstract fun addInlineBanner(inlineBanner: InlineBanner)
-  abstract fun addInlineBannerToCheckPanel(inlineBanner: InlineBannerBase)
 
   abstract fun showTaskDescriptionNotification(
     notificationId: String,

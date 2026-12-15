@@ -121,11 +121,6 @@ dependencies {
     pluginModule(implementation(project("hs-Shell")))
     pluginModule(implementation(project("hs-CSharp")))
     pluginModule(implementation(project("hs-sql")))
-    pluginModule(implementation(project("hs-sql:hs-sql-jvm")))
-    pluginModule(implementation(project("hs-features:ai-debugger-core")))
-    pluginModule(implementation(project("hs-features:ai-debugger-java")))
-    pluginModule(implementation(project("hs-features:ai-debugger-jvm")))
-    pluginModule(implementation(project("hs-features:ai-debugger-kotlin")))
     pluginModule(implementation(project("hs-features:hs-github")))
     // hs-remote-env is excluded - doesn't compile with 2025.2+
     pluginModule(implementation(project("hs-localization")))
@@ -213,10 +208,16 @@ tasks {
   // UI tests, run only on request: `./gradlew :intellij-plugin:testUi` (documentation/UiTests.md)
   named<org.jetbrains.intellij.platform.gradle.tasks.TestIdeUiTask>("testUi") {
     // The IDE the tests start is the one this build compiles against, as the platform plugin extracted it,
-    // with the JetBrains Runtime the plugin resolved for it
-    systemProperty("ui.test.ide.home", intellijPlatform.platformPath.toString())
+    // with the JetBrains Runtime the plugin resolved for it.
+    // `-PuiTestIdeHome=<installed IDE>` starts an installed IDE of the same platform instead, such as DataGrip,
+    // which has no Maven artifact the platform plugin could extract. Its own `jbr` is used when it has one
+    val installedIdeHome = providers.gradleProperty("uiTestIdeHome").orNull?.let { file(it) }
+    systemProperty("ui.test.ide.home", (installedIdeHome ?: intellijPlatform.platformPath.toFile()).absolutePath)
     val jbr = runtimeDirectory
-    jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dui.test.jbr=${jbr.get().asFile.absolutePath}") })
+    val installedJbr = installedIdeHome?.resolve("jbr")?.takeIf { it.isDirectory }
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+      listOf("-Dui.test.jbr=${(installedJbr ?: jbr.get().asFile).absolutePath}")
+    })
     systemProperty("ui.test.work.dir", layout.buildDirectory.dir("ui-tests").get().asFile.absolutePath)
     // Starter reports to Allure, whose results would go to the module's directory
     systemProperty("allure.results.directory", layout.buildDirectory.dir("ui-tests/allure-results").get().asFile.absolutePath)
@@ -332,6 +333,8 @@ tasks {
     customRunIdeTask(PhpStorm)
     customRunIdeTask(RustRover)
     customRunIdeTask(DataSpell)
+    // DataGrip has no Maven artifact, only an installer, so it runs from a local installation (`dataGripPath`)
+    customRunIdeTask(DataGrip)
     customRunIdeTask(Rider, riderVersion)
   }
 }

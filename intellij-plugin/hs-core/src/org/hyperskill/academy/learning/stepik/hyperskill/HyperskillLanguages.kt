@@ -19,8 +19,12 @@ enum class HyperskillLanguages(private val id: String, private val languageName:
   SCALA(EduFormatNames.SCALA, "scala"),
   SCALA3(EduFormatNames.SCALA, "scala3"),
   SHELL(EduFormatNames.SHELL, "shell"),
-  CPP(EduFormatNames.CPP, "cpp"),
+  CPP(EduFormatNames.CPP, "cpp") {
+    // Projects come with `cpp`, while requests to open a step come with `c++`
+    override val requestLanguageAliases: List<String> = listOf("c++")
+  },
   CSHARP(EduFormatNames.CSHARP, "unity"),
+  SQL(EduFormatNames.SQL, "sql"),
 
   // last three needed for tests
   PLAINTEXT("TEXT", "TEXT"),
@@ -40,11 +44,17 @@ enum class HyperskillLanguages(private val id: String, private val languageName:
    */
   open val requestLanguage: String = languageName
 
+  /**
+   * Other names of [requestLanguage] JBA uses in requests
+   */
+  open val requestLanguageAliases: List<String> = emptyList()
+
   override fun toString(): String = id.lowercase().capitalize() + if (languageVersion != null) " $languageVersion" else ""
 
   companion object {
     fun getLanguageIdAndVersion(hyperskillLanguage: String): Pair<String, String?>? {
-      val language = values().find { it.requestLanguage == hyperskillLanguage } ?: return null
+      val language = values().find { it.requestLanguage == hyperskillLanguage || hyperskillLanguage in it.requestLanguageAliases }
+                     ?: return null
       return Pair(language.id, language.languageVersion)
     }
 
