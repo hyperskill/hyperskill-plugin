@@ -105,7 +105,7 @@ open class HyperskillRestService : OAuthRestService(HYPERSKILL) {
   private fun withHyperskillAuthorization(userId: Int, action: () -> String?): String? {
     val connector = HyperskillConnector.getInstance()
     return if (!connector.isLoggedIn()) {
-      connector.doAuthorize({ action() })
+      connector.doAuthorize({ action() }, authorizationPlace = AuthorizationPlace.WEBSITE)
       null
     }
     else {
@@ -140,7 +140,7 @@ open class HyperskillRestService : OAuthRestService(HYPERSKILL) {
         HyperskillSettings.INSTANCE.account = null
 
         // login
-        HyperskillConnector.getInstance().doAuthorize({ action() })
+        HyperskillConnector.getInstance().doAuthorize({ action() }, authorizationPlace = AuthorizationPlace.WEBSITE)
         null
       }
 

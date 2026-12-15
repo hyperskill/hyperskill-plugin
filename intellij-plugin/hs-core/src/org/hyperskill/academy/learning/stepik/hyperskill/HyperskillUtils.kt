@@ -10,6 +10,7 @@ import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.Project
 import com.intellij.ui.HyperlinkAdapter
 import org.hyperskill.academy.learning.*
+import org.hyperskill.academy.learning.authUtils.AuthorizationPlace
 import org.hyperskill.academy.learning.configuration.EduConfiguratorManager
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.DEFAULT_ENVIRONMENT
@@ -137,14 +138,14 @@ object HyperskillLoginListener : HyperlinkAdapter() {
     doLogin()
   }
 
-  fun doLogin() {
+  fun doLogin(place: AuthorizationPlace = AuthorizationPlace.CHECK) {
     HyperskillConnector.getInstance().doAuthorize(Runnable {
       val fullName = HyperskillSettings.INSTANCE.account?.userInfo?.getFullName() ?: return@Runnable
       EduNotificationManager.showInfoNotification(
         title = EduCoreBundle.message("login.successful"),
         content = EduCoreBundle.message("logged.in.as", fullName)
       )
-    })
+    }, authorizationPlace = place)
   }
 }
 
@@ -172,7 +173,7 @@ fun notifyJBAUnauthorized(project: Project, specificMessage: String) {
   EduNotificationManager
     .create(ERROR, specificMessage, EduCoreBundle.message("notification.hyperskill.no.next.activity.login.content"))
     .addAction(NotificationAction.createSimpleExpiring(EduCoreBundle.message("notification.hyperskill.no.next.activity.login.action")) {
-      HyperskillLoginListener.doLogin()
+      HyperskillLoginListener.doLogin(AuthorizationPlace.NOTIFICATION)
     })
     .notify(project)
 }

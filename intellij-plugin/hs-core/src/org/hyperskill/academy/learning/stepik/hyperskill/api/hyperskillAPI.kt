@@ -30,6 +30,7 @@ import org.jetbrains.annotations.TestOnly
 import java.util.*
 
 const val ACTION = "action"
+const val ATTEMPTS = "attempts"
 const val CONTEXT = "context"
 const val CLIENT = "client"
 const val CLIENT_TIME = "client_time"
@@ -62,6 +63,8 @@ const val PROJECT = "project"
 const val PROJECTS = "projects"
 const val REASON = "reason"
 const val ROUTE = "route"
+const val SDK = "sdk"
+const val SDK_VERSION = "sdk_version"
 const val SOLUTIONS = "solutions"
 const val STAGES = "stages"
 const val STEP_ID = "step"
@@ -303,7 +306,13 @@ enum class HyperskillFrontendEventType {
   OPEN_IN_IDE,
 
   /** The plugin has failed with an exception. Its class is the event's target */
-  ERROR;
+  ERROR,
+
+  /** An attempt to install an SDK the course needs, a JDK or a Python interpreter, has ended. Its outcome is the event's target */
+  SDK_INSTALL,
+
+  /** The learner has logged in to Hyperskill from the IDE. Where they started is the event's target */
+  LOGIN;
 
   /**
    ** need this as enums are (de)serialized using toString
@@ -353,9 +362,25 @@ class HyperskillFrontendEventContext {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   var location: String? = null
 
+  /** The kind of SDK the plugin tried to install: `jdk` or `python` */
+  @JsonProperty(SDK)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var sdk: String? = null
+
+  /** The version of the SDK the plugin tried to install, e.g. `17` or `3.12.10` */
+  @JsonProperty(SDK_VERSION)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var sdkVersion: String? = null
+
+  /** How many times the learner started to log in before it succeeded, this time included */
+  @JsonProperty(ATTEMPTS)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var attempts: Int? = null
+
   override fun toString(): String {
     return "HyperskillFrontendEventContext(client=$client, ideVersion=$ideVersion, ideEdition=$ideEdition, " +
-           "eduToolsVersion=$eduToolsVersion, reason=$reason, durationMs=$durationMs, location=$location)"
+           "eduToolsVersion=$eduToolsVersion, reason=$reason, durationMs=$durationMs, location=$location, " +
+           "sdk=$sdk, sdkVersion=$sdkVersion, attempts=$attempts)"
   }
 }
 

@@ -6,8 +6,10 @@ import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.util.xmlb.annotations.XCollection
 import org.hyperskill.academy.learning.EduTestAware
+import org.hyperskill.academy.learning.authUtils.AuthorizationPlace
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
+import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.projectView.CourseViewUtils.isSolved
@@ -117,6 +119,44 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
       target = outcome.code
       context.reason = reason
       context.durationMs = durationMs
+    }
+
+    frontendEvents.add(event)
+  }
+
+  /** Records how an attempt to install an SDK the course needs ended, see [SdkInstallReport] */
+  fun sdkInstallFinished(
+    course: Course?,
+    sdk: String,
+    sdkVersion: String,
+    outcome: SdkInstallOutcome,
+    reason: String?,
+    durationMs: Long
+  ) {
+    val event = HyperskillFrontendEvent().apply {
+      route = course.getProjectRoute()
+      action = HyperskillFrontendEventType.SDK_INSTALL
+      target = outcome.code
+      context.sdk = sdk
+      context.sdkVersion = sdkVersion
+      context.reason = reason
+      context.durationMs = durationMs
+    }
+
+    frontendEvents.add(event)
+  }
+
+  /**
+   * Records a login to Hyperskill from the IDE: where it was started, how long it took since the learner was sent to
+   * the browser, and how many times they started it before it succeeded
+   */
+  fun loggedIn(place: AuthorizationPlace, durationMs: Long, attempts: Int) {
+    val event = HyperskillFrontendEvent().apply {
+      route = IDE_ROUTE
+      action = HyperskillFrontendEventType.LOGIN
+      target = place.name.lowercase()
+      context.durationMs = durationMs
+      context.attempts = attempts
     }
 
     frontendEvents.add(event)
@@ -270,6 +310,13 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
     fun HyperskillOpenRequest.getRoute(): String = when (this) {
       is HyperskillOpenStepRequest -> "/learn/step/$stepId"
       is HyperskillOpenProjectStageRequest -> if (stageId != null) "/projects/$projectId/stages/$stageId/implement" else "/projects/$projectId"
+    }
+
+    /** The page of the course's project, or [IDE_ROUTE] for a course without one */
+    @VisibleForTesting
+    fun Course?.getProjectRoute(): String {
+      val projectId = (this as? HyperskillCourse)?.hyperskillProject?.id ?: return IDE_ROUTE
+      return "/projects/$projectId"
     }
 
     @VisibleForTesting
