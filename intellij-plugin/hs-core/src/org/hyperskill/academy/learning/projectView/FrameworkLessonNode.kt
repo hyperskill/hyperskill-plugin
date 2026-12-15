@@ -21,6 +21,12 @@ class FrameworkLessonNode private constructor(
   override val item: FrameworkLesson
     get() = super.item as FrameworkLesson
 
+  override fun getChildrenImpl(): Collection<AbstractTreeNode<*>> =
+    if (StageNode.areStagesShown(item)) item.taskList.map { StageNode(this, it) } else fileNodes()
+
+  /** The files of the current task. */
+  internal fun fileNodes(): Collection<AbstractTreeNode<*>> = super.getChildrenImpl()
+
   override fun modifyChildNode(childNode: AbstractTreeNode<*>): AbstractTreeNode<*>? {
     val task = item.currentTask() ?: return null
     return CourseViewUtils.modifyTaskChildNode(myProject, childNode, task) { dir ->

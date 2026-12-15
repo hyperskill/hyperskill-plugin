@@ -218,6 +218,10 @@
                  description="The delay in ms before loading page by Task Description view. \nRequires project reopening"
                  defaultValue="300"/>
 
+    <registryKey key="hyperskill.course.view.stages"
+                 description="Show all stages of a Hyperskill project in the Course view, with the files under the current one"
+                 defaultValue="false"/>
+
     <applicationConfigurable groupId="tools" instance="org.hyperskill.academy.learning.settings.EduConfigurable"
                              id="Hyperskill"
                              key="settings.title" bundle="messages.EduCoreBundle"/>

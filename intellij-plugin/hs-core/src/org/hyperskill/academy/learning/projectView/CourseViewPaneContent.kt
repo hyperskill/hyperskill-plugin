@@ -13,9 +13,12 @@ import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
 import com.intellij.ui.ScrollPaneFactory
+import com.intellij.ui.tree.TreeVisitor
 import com.intellij.util.ArrayUtil
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
+import com.intellij.util.ui.tree.TreeModelAdapter
+import com.intellij.util.ui.tree.TreeUtil
 import org.hyperskill.academy.learning.CourseSetListener
 import org.hyperskill.academy.learning.StudyTaskManager
 import org.hyperskill.academy.learning.courseFormat.Course
@@ -45,6 +48,7 @@ internal class CourseViewPaneContent(private val project: Project, private val p
   /** The pane's component around [tree], which the pane has just created */
   fun createComponent(tree: JTree): JComponent {
     CourseViewPaneCustomization.customize(tree)
+    openCurrentStageWhenItAppears(tree)
 
     val panel = JPanel(BorderLayout())
     panel.background = UIUtil.getTreeBackground()
@@ -65,6 +69,20 @@ internal class CourseViewPaneContent(private val project: Project, private val p
       })
     }
     return ScrollPaneFactory.createScrollPane(panel)
+  }
+
+  /**
+   * The tree opens a node by itself only when it is the only child, and the current stage is one of several.
+   *
+   * The node appears anew when another stage becomes current and when the project model changes, for example during the
+   * Gradle sync of a new project. An update of the same node doesn't open it, so a stage closed by the learner stays closed.
+   */
+  private fun openCurrentStageWhenItAppears(tree: JTree) {
+    tree.model.addTreeModelListener(TreeModelAdapter.create { event, type ->
+      if (type != TreeModelAdapter.EventType.NodesInserted) return@create
+      val stage = event.children?.find { TreeUtil.getUserObject(StageNode::class.java, it)?.isCurrent == true } ?: return@create
+      TreeUtil.promiseExpand(tree, TreeVisitor.ByTreePath(event.treePath.pathByAddingChild(stage)) { it })
+    })
   }
 
   private fun createProgressPanel(): JPanel {
