@@ -15,8 +15,6 @@ class SqlHyperskillConfigurator : HyperskillConfigurator<EmptyProjectSettings>(S
 
 /**
  * The base of [SqlHyperskillConfigurator]: SQL files, nothing to build or run.
- *
- * Unlike the Gradle-based SQL courses, it doesn't wait for the `hyperskill.course.sql` experimental feature.
  */
 class SqlFilesConfigurator : PlainTextConfigurator() {
   override val isEnabled: Boolean
