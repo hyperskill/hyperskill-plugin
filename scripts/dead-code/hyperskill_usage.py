@@ -492,24 +492,6 @@ def candidates(stats):
                        "note": note, "thin": thin})
 
     # ---- languages ----
-    for family, extra in (("SQL", [f"{core}/compatibility/SqlGradleCourseCompatibilityProvider.kt"]),):
-        projects = [x for x in p.values() if family_of(x["language"]) == family]
-        steps = [x for x in s.values() if family in x["families"]]
-        note = ""
-        if family == "SQL":
-            ide = [x for x in projects if x["stage_blocks"].get("pycharm:edu") and not x["deprecated"]]
-            note = ("`sql` steps are QuizTasks of hs-core and don't use this module. The server has "
-                    f"{len(ide)} live `sql` projects with `pycharm` stages ("
-                    + ", ".join(f"{x['id']} {x.get('title', '')!r}{' in the catalog' if x['listed'] else ''}"
-                                for x in ide)
-                    + "); their files are `.sql` with Python tests (`hyperskill_python`), and the plugin refuses them "
-                      "as an unsupported language. Supporting them would mean a `sql` HyperskillLanguages entry, "
-                      "probably on the Python side, not this Gradle-based module.")
-        add(f"language-{family.lower()}", f"{family} language module ({', '.join(FAMILIES[family]['modules'])})",
-            projects + steps, counts(projects, "projects") + ", " + counts(steps, "steps in the language"),
-            False, "no: HyperskillLanguages has no entry for it, so no Hyperskill project or problem opens with it",
-            "high", note, paths=FAMILIES[family]["modules"] + extra)
-
     for family in sorted(stats.accepted_families):
         if family not in FAMILIES or not FAMILIES[family]["modules"]:
             continue

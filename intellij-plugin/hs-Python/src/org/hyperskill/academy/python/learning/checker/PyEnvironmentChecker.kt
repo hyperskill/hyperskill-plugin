@@ -10,6 +10,7 @@ import org.hyperskill.academy.learning.EduNames.ENVIRONMENT_CONFIGURATION_LINK_P
 import org.hyperskill.academy.learning.checker.EnvironmentChecker
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
+import org.hyperskill.academy.learning.courseFormat.UncheckedReason
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.python.learning.messages.EduPythonBundle
 
@@ -32,7 +33,11 @@ class PyEnvironmentChecker : EnvironmentChecker() {
     }
 
     return if (projectSdk == null) {
-      CheckResult(CheckStatus.Unchecked, EduPythonBundle.message("error.no.python.interpreter", ENVIRONMENT_CONFIGURATION_LINK_PYTHON))
+      CheckResult(
+        CheckStatus.Unchecked,
+        EduPythonBundle.message("error.no.python.interpreter", ENVIRONMENT_CONFIGURATION_LINK_PYTHON),
+        uncheckedReason = UncheckedReason.NO_SDK
+      )
     }
     else null
   }

@@ -51,7 +51,7 @@ def module_of(rel):
     parts = rel.split("/")
     if parts[0] != "intellij-plugin":
         return parts[0]
-    if parts[1] in ("hs-features", "hs-Cpp", "hs-sql") and parts[2] not in ("src", "resources", "testSrc", "branches"):
+    if parts[1] in ("hs-features", "hs-Cpp") and parts[2] not in ("src", "resources", "testSrc", "branches"):
         return "/".join(parts[1:3])
     return parts[1]
 
