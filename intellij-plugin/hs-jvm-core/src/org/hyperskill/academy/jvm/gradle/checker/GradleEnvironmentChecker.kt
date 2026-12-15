@@ -17,6 +17,7 @@ import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames
+import org.hyperskill.academy.learning.courseFormat.UncheckedReason
 import org.hyperskill.academy.learning.courseFormat.ext.getDir
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
@@ -50,7 +51,11 @@ open class GradleEnvironmentChecker : EnvironmentChecker() {
     private const val RELOAD_GRADLE_LINK: String = "reload_gradle"
 
     private val noSdkConfiguredResult: CheckResult
-      get() = CheckResult(CheckStatus.Unchecked, EduCoreBundle.message("error.no.sdk.gradle", ENVIRONMENT_CONFIGURATION_LINK_GRADLE))
+      get() = CheckResult(
+        CheckStatus.Unchecked,
+        EduCoreBundle.message("error.no.sdk.gradle", ENVIRONMENT_CONFIGURATION_LINK_GRADLE),
+        uncheckedReason = UncheckedReason.NO_SDK
+      )
 
     fun getFailedToLaunchCheckingResult(project: Project): CheckResult {
       return CheckResult(
@@ -58,14 +63,19 @@ open class GradleEnvironmentChecker : EnvironmentChecker() {
         EduCoreBundle.message(
           "error.failed.to.launch.checking.with.reload.gradle.message", RELOAD_GRADLE_LINK,
           EduFormatNames.NO_TESTS_URL
-        ), hyperlinkAction = { reloadGradle(project) })
+        ),
+        hyperlinkAction = { reloadGradle(project) },
+        uncheckedReason = UncheckedReason.FAILED_TO_LAUNCH
+      )
     }
 
     private fun getGradleNotImportedResult(project: Project): CheckResult {
       return CheckResult(
         CheckStatus.Unchecked,
         EduJVMBundle.message("error.gradle.not.imported", RELOAD_GRADLE_LINK, EduFormatNames.NO_TESTS_URL),
-        hyperlinkAction = { reloadGradle(project) })
+        hyperlinkAction = { reloadGradle(project) },
+        uncheckedReason = UncheckedReason.PROJECT_NOT_IMPORTED
+      )
     }
 
     private const val OPEN_MODULE_SETTINGS = "open_module_settings"
@@ -74,7 +84,8 @@ open class GradleEnvironmentChecker : EnvironmentChecker() {
       return CheckResult(
         CheckStatus.Unchecked,
         EduJVMBundle.message("error.hyperskill.incorrect.jdk", hyperskillJdkVersion.description, OPEN_MODULE_SETTINGS),
-        hyperlinkAction = { openModuleSettings(project) }
+        hyperlinkAction = { openModuleSettings(project) },
+        uncheckedReason = UncheckedReason.UNSUPPORTED_SDK
       )
     }
 

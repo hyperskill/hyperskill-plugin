@@ -6,6 +6,8 @@ import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.util.xmlb.annotations.XCollection
 import org.hyperskill.academy.learning.EduTestAware
+import org.hyperskill.academy.learning.courseFormat.CheckResult
+import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.projectView.CourseViewUtils.isSolved
@@ -77,6 +79,27 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
     val event = HyperskillFrontendEvent().apply {
       route = task.getRoute()
       action = HyperskillFrontendEventType.VIEW
+    }
+
+    frontendEvents.add(event)
+  }
+
+  /**
+   * Records the end of a check that the IDE ran itself. A check that gave no verdict carries the reason,
+   * because no submission is sent for it, see [org.hyperskill.academy.learning.stepik.hyperskill.checker.HyperskillCheckListener]
+   */
+  fun checkFinished(task: Task, result: CheckResult, durationMs: Long?) {
+    task.course as? HyperskillCourse ?: return
+    if (task.id == 0) return
+
+    val event = HyperskillFrontendEvent().apply {
+      route = task.getRoute()
+      action = HyperskillFrontendEventType.CHECK
+      target = result.status.name.lowercase()
+      context.durationMs = durationMs
+      if (result.status == CheckStatus.Unchecked) {
+        context.reason = result.uncheckedReason?.code ?: UNKNOWN_REASON
+      }
     }
 
     frontendEvents.add(event)
@@ -189,6 +212,9 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
     // time spent events are limited by the number of steps
     @VisibleForTesting
     const val FRONTEND_EVENTS_LIMIT: Int = 10000
+
+    @VisibleForTesting
+    const val UNKNOWN_REASON: String = "unknown"
 
     @VisibleForTesting
     fun Task.getRoute(): String {

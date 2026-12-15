@@ -13,8 +13,10 @@ import com.intellij.util.xmlb.XmlSerializer
 import org.hyperskill.academy.learning.EduNames
 import org.hyperskill.academy.learning.EduTestCase
 import org.hyperskill.academy.learning.MockResponseFactory
+import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL_PROBLEMS
+import org.hyperskill.academy.learning.courseFormat.UncheckedReason
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.findTask
 import org.hyperskill.academy.learning.pathWithoutPrams
@@ -93,6 +95,51 @@ class HyperskillMetricsTest : EduTestCase() {
     )
 
     compareFrontendEvents(expectedFrontendEvents, stateFromFile.events)
+  }
+
+  @Test
+  fun `test check event keeps its outcome, reason and duration after restart`() {
+    createHyperskillCourse()
+    val task = findTask(0, 0)
+
+    metricsService.checkFinished(task, CheckResult.noTestsRun, 1500)
+    metricsService.checkFinished(task, CheckResult(CheckStatus.Failed, "Wrong answer"), 2500)
+    metricsService.checkFinished(task, CheckResult(CheckStatus.Unchecked, "Something went wrong"), null)
+
+    serializeAndDeserializeBack()
+
+    val events = metricsService.allFrontendEvents(emptyQueue = false)
+    assertEquals(listOf(HyperskillFrontendEventType.CHECK), events.map { it.action }.distinct())
+    assertEquals(listOf(task.getRoute()), events.map { it.route }.distinct())
+    assertEquals(listOf("unchecked", "failed", "unchecked"), events.map { it.target })
+    assertEquals(listOf(UncheckedReason.NO_TESTS_RUN.code, null, HyperskillMetricsService.UNKNOWN_REASON), events.map { it.context.reason })
+    assertEquals(listOf(1500L, 2500L, null), events.map { it.context.durationMs })
+  }
+
+  @Test
+  fun `test check event is sent with its outcome and reason`() {
+    createHyperskillCourse()
+    metricsService.checkFinished(findTask(0, 0), CheckResult.noTestsRun, 1500)
+
+    val json = HyperskillConnector.getInstance().objectMapper.writeValueAsString(metricsService.allFrontendEvents(emptyQueue = false).single())
+
+    assertTrue(json, json.contains("\"action\":\"check\""))
+    assertTrue(json, json.contains("\"target\":\"unchecked\""))
+    assertTrue(json, json.contains("\"reason\":\"no_tests_run\""))
+    assertTrue(json, json.contains("\"duration_ms\":1500"))
+  }
+
+  @Test
+  fun `test view event is sent without the fields of a check event`() {
+    createHyperskillCourse()
+    addViewEvents(listOf(findTask(0, 0)))
+
+    val json = HyperskillConnector.getInstance().objectMapper.writeValueAsString(metricsService.allFrontendEvents(emptyQueue = false).single())
+
+    // The server rejects `null` in the fields it stores as text
+    assertFalse(json, json.contains("\"target\""))
+    assertFalse(json, json.contains("\"reason\""))
+    assertFalse(json, json.contains("\"duration_ms\""))
   }
 
   @Test

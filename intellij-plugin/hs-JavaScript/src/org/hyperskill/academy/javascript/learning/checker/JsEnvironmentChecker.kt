@@ -8,6 +8,7 @@ import org.hyperskill.academy.learning.EduNames.ENVIRONMENT_CONFIGURATION_LINK_J
 import org.hyperskill.academy.learning.checker.EnvironmentChecker
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
+import org.hyperskill.academy.learning.courseFormat.UncheckedReason
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 
 class JsEnvironmentChecker : EnvironmentChecker() {
@@ -16,7 +17,8 @@ class JsEnvironmentChecker : EnvironmentChecker() {
     return if (interpreter == null || interpreter.validate(project) != null) {
       return CheckResult(
         CheckStatus.Unchecked,
-        EduJavaScriptBundle.message("error.no.interpreter", NodeJS, ENVIRONMENT_CONFIGURATION_LINK_JS)
+        EduJavaScriptBundle.message("error.no.interpreter", NodeJS, ENVIRONMENT_CONFIGURATION_LINK_JS),
+        uncheckedReason = UncheckedReason.NO_SDK
       )
     }
     else null
