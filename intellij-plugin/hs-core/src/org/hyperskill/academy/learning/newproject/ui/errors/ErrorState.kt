@@ -14,9 +14,13 @@ import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.newproject.HyperskillCourseAdvertiser
 import org.hyperskill.academy.learning.newproject.coursesStorage.CoursesStorage
 import org.hyperskill.academy.learning.newproject.ui.errors.ErrorSeverity.*
+import org.hyperskill.academy.learning.newproject.ui.coursePanel.GetIdeButton
 import org.hyperskill.academy.learning.newproject.ui.errors.ValidationMessageType.ERROR
+import org.hyperskill.academy.learning.newproject.ui.errors.ValidationMessageType.INFO
 import org.hyperskill.academy.learning.newproject.ui.errors.ValidationMessageType.WARNING
 import org.hyperskill.academy.learning.newproject.ui.getRequiredPluginsMessage
+import org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.HyperskillTrackCourse
+import org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.JetBrainsIde
 import org.hyperskill.academy.learning.stepik.hyperskill.settings.HyperskillSettings
 import org.jetbrains.annotations.Nls
 
@@ -98,6 +102,16 @@ sealed class ErrorState(
     false
   )
 
+  /**
+   * A course this IDE can't open even with plugins, which opens in another JetBrains IDE, see [HyperskillTrackCourse.otherIde].
+   * It isn't started here: the dialog offers to get that IDE instead, see [GetIdeButton], so the buttons stay enabled
+   */
+  class OpensInOtherIde(ide: JetBrainsIde) : ErrorState(
+    UNSUPPORTED_COURSE,
+    ValidationMessage(EduCoreBundle.message("course.dialog.hyperskill.other.ide.message", ide.displayName), type = INFO),
+    true
+  )
+
   class UnsupportedCourse(@Nls(capitalization = Nls.Capitalization.Sentence) message: String) : ErrorState(
     UNSUPPORTED_COURSE,
     ValidationMessage(message),
@@ -116,6 +130,8 @@ sealed class ErrorState(
 
     private val Course.compatibilityError: ErrorState
       get() {
+        val otherIde = (this as? HyperskillTrackCourse)?.otherIde
+        if (otherIde != null) return OpensInOtherIde(otherIde)
         return when (val compatibility = compatibility) {
           CourseCompatibility.Unsupported -> UnsupportedCourse(unsupportedCourseMessage)
           CourseCompatibility.IncompatibleVersion -> IncompatibleVersion

@@ -41,6 +41,8 @@ import org.hyperskill.academy.learning.taskToolWindow.ui.TaskToolWindowView
 import org.hyperskill.academy.learning.taskToolWindow.ui.tab.TabType.TOPICS_TAB
 import org.jetbrains.ide.BuiltInServerManager
 import retrofit2.Call
+import java.net.HttpURLConnection.HTTP_BAD_REQUEST
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -56,20 +58,19 @@ abstract class HyperskillConnector : EduOAuthCodeFlowConnector<HyperskillAccount
       HyperskillSettings.INSTANCE.account = account
     }
 
-  override val authorizationUrlBuilder: URIBuilder
-    get() {
-      return URIBuilder(HYPERSKILL_URL)
-        .setPath("/oauth2/authorize/")
-        .addParameter("client_id", clientId)
-        .addParameter("grant_type", CODE_ARGUMENT)
-        .addParameter("redirect_uri", getRedirectUri())
-        .addParameter("response_type", CODE_ARGUMENT)
-        .addParameter("scope", "read write")
-        .addParameter("utm_source", "ide")
-        .addParameter("utm_medium", "ide")
-        .addParameter("utm_campaign", "ide")
-        .addParameter("utm_content", "login")
-    }
+  override fun authorizationUrlBuilder(signUp: Boolean): URIBuilder {
+    return URIBuilder(HYPERSKILL_URL)
+      .setPath("/oauth2/authorize/")
+      .addParameter("client_id", clientId)
+      .addParameter("grant_type", CODE_ARGUMENT)
+      .addParameter("redirect_uri", getRedirectUri())
+      .addParameter("response_type", CODE_ARGUMENT)
+      .addParameter("scope", "read write")
+      .addParameter("utm_source", "ide")
+      .addParameter("utm_medium", "ide")
+      .addParameter("utm_campaign", "ide")
+      .addParameter("utm_content", if (signUp) "signup" else "login")
+  }
 
   override val clientId: String
     get() = HyperskillOAuthBundle.value("hyperskillClientId")
@@ -95,8 +96,8 @@ abstract class HyperskillConnector : EduOAuthCodeFlowConnector<HyperskillAccount
     refreshTokens()
   }
 
-  override fun loginFinished(place: AuthorizationPlace, durationMs: Long, attempts: Int) {
-    HyperskillMetricsService.getInstance().loggedIn(place, durationMs, attempts)
+  override fun loginFinished(place: AuthorizationPlace, durationMs: Long, attempts: Int, signUp: Boolean) {
+    HyperskillMetricsService.getInstance().loggedIn(place, durationMs, attempts, signUp)
   }
 
   // Authorization requests:
@@ -157,6 +158,56 @@ abstract class HyperskillConnector : EduOAuthCodeFlowConnector<HyperskillAccount
       val result = it.body()?.projects?.firstOrNull()
       if (result == null) Err(it.message()) else Ok(result)
     }
+  }
+
+  fun getTrack(trackId: Int): Result<HyperskillTrack, String> {
+    return hyperskillEndpoints.track(trackId).executeParsingErrors(true).flatMap {
+      val result = it.body()?.tracks?.firstOrNull()
+      if (result == null) Err(it.message()) else Ok(result)
+    }
+  }
+
+  fun getProjects(projectIds: List<Int>): Result<List<HyperskillProject>, String> {
+    val projects = mutableListOf<HyperskillProject>()
+    // The server takes no more ids in one request
+    for (ids in projectIds.chunked(MAX_IDS_PER_REQUEST)) {
+      val response = hyperskillEndpoints.projects(ids.joinToString(separator = ",")).executeParsingErrors(true).onError {
+        return Err(it)
+      }
+      projects += response.body()?.projects.orEmpty()
+    }
+    return Ok(projects)
+  }
+
+  /** The public courses, the most popular first. Needs no login */
+  fun getTracks(): Result<List<HyperskillTrack>, String> {
+    return withPageIteration { page -> hyperskillEndpoints.tracks(page).executeAndExtractFromBody() }
+      .flatMap { lists -> Ok(lists.flatMap { it.tracks }) }
+  }
+
+  /** `null` if the learner has no subscription */
+  fun getCurrentSubscription(): Result<HyperskillSubscription?, String> {
+    val response = hyperskillEndpoints.currentSubscription().executeCall(omitErrors = true).onError { return Err(it) }
+    if (response.code() == HTTP_NOT_FOUND) return Ok(null)
+    return response.executeParsingErrors(true).flatMap { Ok(it.body()?.subscriptions?.firstOrNull()) }
+  }
+
+  /**
+   * Saves the learner's choice of a course, and of one of its projects if [projectId] is given, the same way the website saves it.
+   * The server keeps the course's project if [projectId] is `null`
+   */
+  fun chooseCourse(userId: Int, trackId: Int, projectId: Int?): Result<CourseChoiceOutcome, String> = withTokenRefreshIfFailed {
+    val choice = HyperskillCourseChoiceUpdate(userId, trackId, projectId)
+    val response = hyperskillEndpoints.chooseCourse(userId, choice).executeCall(omitErrors = true).onError {
+      return@withTokenRefreshIfFailed Err(it)
+    }
+    if (projectId != null && response.code() == HTTP_BAD_REQUEST) {
+      // "Please upgrade Subscription to PREMIUM to select a Project"
+      val error = response.errorBody()?.string().orEmpty()
+      LOG.warn("Choosing the project $projectId of the course $trackId was rejected: $error")
+      return@withTokenRefreshIfFailed if (error.contains(PREMIUM, ignoreCase = true)) Ok(CourseChoiceOutcome.PREMIUM_REQUIRED) else Err(error)
+    }
+    response.executeParsingErrors(true).map { CourseChoiceOutcome.SAVED }
   }
 
   private fun getStepSources(stepIds: List<Int>): Result<List<HyperskillStepSource>, String> =
@@ -529,6 +580,11 @@ abstract class HyperskillConnector : EduOAuthCodeFlowConnector<HyperskillAccount
 
   companion object {
     private val LOG: Logger = logger<HyperskillConnector>()
+
+    /** The most `ids` the server takes in one request */
+    private const val MAX_IDS_PER_REQUEST: Int = 100
+
+    private const val PREMIUM: String = "premium"
 
     fun getInstance(): HyperskillConnector = service()
 

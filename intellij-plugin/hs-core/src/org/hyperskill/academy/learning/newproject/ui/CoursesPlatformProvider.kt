@@ -9,6 +9,7 @@ import com.intellij.util.ui.UIUtil
 import kotlinx.coroutines.CoroutineScope
 import org.hyperskill.academy.learning.compatibility.CourseCompatibility
 import org.hyperskill.academy.learning.configuration.CourseCantBeStartedException
+import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.CourseMode
 import org.hyperskill.academy.learning.courseFormat.ext.compatibility
 import org.hyperskill.academy.learning.courseFormat.ext.configurator
@@ -58,17 +59,20 @@ abstract class CoursesPlatformProvider {
 
     return courseGroups.mapNotNull { courseGroup ->
       courseGroup.courses
-        .filter {
-          when (it.compatibility) {
-            is CourseCompatibility.Compatible,
-            is CourseCompatibility.IncompatibleVersion,
-            is CourseCompatibility.PluginsRequired -> true
-
-            else -> false
-          }
-        }
+        .filter { isListed(it) }
         .takeIf { it.isNotEmpty() }
         ?.let { courseGroup.copy(courses = it) }
+    }
+  }
+
+  /** Whether the dialog lists [course]: one the IDE can open, maybe after installing plugins or updating */
+  protected open fun isListed(course: Course): Boolean {
+    return when (course.compatibility) {
+      is CourseCompatibility.Compatible,
+      is CourseCompatibility.IncompatibleVersion,
+      is CourseCompatibility.PluginsRequired -> true
+
+      else -> false
     }
   }
 

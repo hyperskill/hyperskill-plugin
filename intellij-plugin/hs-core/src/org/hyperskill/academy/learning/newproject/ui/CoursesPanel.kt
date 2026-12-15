@@ -208,7 +208,11 @@ abstract class CoursesPanel(
     coursePanel.doValidation()
   }
 
-  fun updateModel(coursesGroups: List<CoursesGroup>, courseToSelect: Course?, filterCourses: Boolean = true) {
+  /** The groups the list shows out of [groups], all by default; e.g. one tab of them */
+  protected open fun groupsToShow(groups: List<CoursesGroup>): List<CoursesGroup> = groups
+
+  fun updateModel(allCoursesGroups: List<CoursesGroup>, courseToSelect: Course?, filterCourses: Boolean = true) {
+    val coursesGroups = groupsToShow(allCoursesGroups)
     if (filterCourses) {
       val filteredCoursesGroups = coursesGroups.map {
         CoursesGroup(it.name, coursesSearchComponent.filterCourses(it.courses))

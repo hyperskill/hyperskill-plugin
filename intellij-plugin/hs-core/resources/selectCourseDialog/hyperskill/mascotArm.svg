@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="64" viewBox="0 0 28 64">
+  <!-- The waving arm of mascot.svg, pointing down: narrow at the shoulder, a round mitten at the end.
+       It turns around (14, 8), where it joins the shoulder: see HyperskillMascot -->
+  <defs>
+    <linearGradient id="arm" x1="0" y1="2" x2="0" y2="61" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4CC3FF"/>
+      <stop offset="1" stop-color="#3E62F0"/>
+    </linearGradient>
+  </defs>
+  <path d="M8 3 C4 15 2 29 2 46 C2 55 8 61 14 61 C20 61 26 55 26 46 C26 29 24 15 20 3 C18 1 10 1 8 3 Z" fill="url(#arm)" stroke="#6CE7FF" stroke-width="2"/>
+</svg>

@@ -13,5 +13,8 @@ idea {
   }
   module {
     excludeDirs.add(file("dependencies"))
+    // The IntelliJ Platform Gradle plugin excludes this folder only in the subprojects that apply it,
+    // so the root module, whose content root contains it, has to exclude it itself
+    excludeDirs.add(file(".intellijPlatform"))
   }
 }

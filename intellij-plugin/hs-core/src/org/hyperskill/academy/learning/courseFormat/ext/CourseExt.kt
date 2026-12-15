@@ -21,6 +21,7 @@ import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.newproject.HyperskillCourseAdvertiser
+import org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.HyperskillTrackCourse
 
 val Course.configurator: EduConfigurator<*>?
   get() {
@@ -56,7 +57,7 @@ val Course.allTasks: List<Task>
 val Course.languageDisplayName: String get() = languageById?.displayName ?: languageId
 
 val Course.technologyName: String?
-  get() = compatibilityProvider?.technologyName ?: languageById?.displayName
+  get() = compatibilityProvider?.technologyName ?: languageById?.displayName ?: (this as? HyperskillTrackCourse)?.languageName
 
 val Course.supportedTechnologies: List<String>
   get() {
@@ -190,8 +191,12 @@ private fun IdeaPluginDescriptor.disabledDependencies(): List<IdeaPluginDescript
     .filter { PluginManagerCore.isDisabled(it) }
     .mapNotNull { PluginManagerCore.getPlugin(it) }
 
+/**
+ * Without a configurator the IDE can't open the course now. It may after installing or enabling the plugins of the course's
+ * language, e.g. Python in IntelliJ IDEA: then the course is listed, and the course dialog offers to install them
+ */
 private fun Course.configuratorCompatibility(): CourseCompatibility? {
-  return if (configurator == null) CourseCompatibility.Unsupported else null
+  return if (configurator == null) pluginCompatibility() ?: CourseCompatibility.Unsupported else null
 }
 
 fun Course.visitEduFiles(visitor: (EduFile) -> Unit) {
