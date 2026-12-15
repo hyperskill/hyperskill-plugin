@@ -3,4 +3,9 @@
   <dependencies>
     <plugin id="com.intellij.database"/>
   </dependencies>
+
+  <extensions defaultExtensionNs="HyperskillEducational">
+    <configurator language="SQL" courseType="Hyperskill"
+                  implementationClass="org.hyperskill.academy.sql.core.SqlHyperskillConfigurator"/>
+  </extensions>
 </idea-plugin>

@@ -24,6 +24,7 @@ enum class HyperskillLanguages(private val id: String, private val languageName:
     override val requestLanguageAliases: List<String> = listOf("c++")
   },
   CSHARP(EduFormatNames.CSHARP, "unity"),
+  SQL(EduFormatNames.SQL, "sql"),
 
   // last three needed for tests
   PLAINTEXT("TEXT", "TEXT"),
