@@ -17,7 +17,9 @@ import org.hyperskill.academy.learning.courseGeneration.ProjectOpener
 import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.newproject.ui.showNotificationFromCourseValidation
 import org.hyperskill.academy.learning.stepik.hyperskill.HyperskillRestService.Companion.ReLoginDialogResult.*
+import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillAccount
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector
+import org.hyperskill.academy.learning.stepik.hyperskill.api.User
 import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.*
 import org.hyperskill.academy.learning.stepik.hyperskill.metrics.HyperskillMetricsService
 import org.hyperskill.academy.learning.stepik.hyperskill.metrics.OpenInIdeOutcome
@@ -126,8 +128,16 @@ open class HyperskillRestService : OAuthRestService(HYPERSKILL) {
       return action()
     }
 
+    val browserAccount = HyperskillConnector.getInstance().getUser(userId).onError { error ->
+      // Usually a network problem, not a plugin bug: tell the user instead of reporting an internal IDE error
+      val message = "Failed to get Hyperskill user $userId: $error"
+      LOG.warn(message)
+      showError(ValidationErrorMessage(EduCoreBundle.message("hyperskill.accounts.check.failed")))
+      return message
+    }
+
     val reLoginAskResult = try {
-      askToReLogin(userId)
+      askToReLogin(localAccount, browserAccount)
     }
     catch (e: IllegalStateException) {
       LOG.error(e)
@@ -184,12 +194,7 @@ open class HyperskillRestService : OAuthRestService(HYPERSKILL) {
     return openInIDE(HyperskillOpenProjectStageRequest(projectId, stageId), request, context)
   }
 
-  private fun askToReLogin(userId: Int): ReLoginDialogResult {
-    val localAccount = HyperskillSettings.INSTANCE.account ?: error("Attempt to re-login unauthorized user")
-    val browserAccount = HyperskillConnector.getInstance().getUser(userId).onError {
-      error("Request to get user with $userId id is failed")
-    }
-
+  private fun askToReLogin(localAccount: HyperskillAccount, browserAccount: User): ReLoginDialogResult {
     return getInEdt {
       requestFocus()
       val localUserName = localAccount.userInfo?.getFullName() ?: ""
