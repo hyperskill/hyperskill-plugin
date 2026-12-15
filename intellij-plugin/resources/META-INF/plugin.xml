@@ -28,7 +28,6 @@
     <module name="hs-Python"/>
     <module name="hs-CSharp"/>
     <module name="hs-sql-core"/>
-    <module name="hs-sql-jvm"/>
 
     <!-- feature modules -->
     <module name="hs-github"/>
