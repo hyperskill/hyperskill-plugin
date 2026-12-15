@@ -27,7 +27,6 @@ public final class EducationalCoreIcons {
   public static final class Actions {
     public static final Icon ApplyCode = load("/icons/org/hyperskill/academy/learning/applyCode.svg");
     public static final Icon CommentTask = load("/icons/org/hyperskill/academy/learning/commentTask.svg");
-    public static final Icon Hint = load("/icons/org/hyperskill/academy/actions/hint.svg");
     public static final Icon ResetTask = load("/icons/org/hyperskill/academy/learning/resetTask.svg");
   }
 

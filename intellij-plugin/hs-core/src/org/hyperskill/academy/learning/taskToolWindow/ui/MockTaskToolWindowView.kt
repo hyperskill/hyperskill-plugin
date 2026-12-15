@@ -5,7 +5,6 @@ import com.intellij.openapi.util.NlsContexts.NotificationContent
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.ui.EditorNotificationPanel
 import com.intellij.ui.InlineBanner
-import com.intellij.ui.InlineBannerBase
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.taskToolWindow.ui.notification.TaskToolWindowNotification.ActionLabel
@@ -33,7 +32,6 @@ class MockTaskToolWindowView(project: Project) : TaskToolWindowView(project) {
   override fun checkStarted(task: Task, startSpinner: Boolean) {}
   override fun checkFinished(task: Task, checkResult: CheckResult) {}
   override fun addInlineBanner(inlineBanner: InlineBanner) {}
-  override fun addInlineBannerToCheckPanel(inlineBanner: InlineBannerBase) {}
   override fun showTaskDescriptionNotification(
     notificationId: String,
     status: EditorNotificationPanel.Status,

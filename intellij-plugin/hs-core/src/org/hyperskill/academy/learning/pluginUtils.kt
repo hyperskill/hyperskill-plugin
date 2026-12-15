@@ -4,6 +4,9 @@ package org.hyperskill.academy.learning
 
 import com.intellij.externalDependencies.DependencyOnPlugin
 import com.intellij.externalDependencies.ExternalDependenciesManager
+import com.intellij.ide.plugins.IdeaPluginDescriptor
+// BACKCOMPAT: IdeaPluginDescriptorImpl is internal API. Nothing public has the `<dependencies>` block of a descriptor
+import com.intellij.ide.plugins.IdeaPluginDescriptorImpl
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.extensions.PluginId
@@ -12,6 +15,7 @@ import com.intellij.openapi.updateSettings.impl.pluginsAdvertisement.installAndE
 import com.intellij.util.text.VersionComparatorUtil
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.ext.compatibilityProvider
+import org.jetbrains.annotations.VisibleForTesting
 import org.jsoup.Jsoup
 
 const val KOTLIN_PLUGIN_ID = "org.jetbrains.kotlin"
@@ -51,6 +55,23 @@ fun setUpPluginDependencies(project: Project, course: Course) {
 }
 
 fun installAndEnablePlugin(pluginIds: Set<PluginId>, onSuccess: Runnable) = installAndEnable(null, pluginIds, true, onSuccess = onSuccess)
+
+/**
+ * The plugins this plugin isn't loaded without: its `<depends>` elements that aren't optional, and the `<plugin>`
+ * elements of the `<dependencies>` block of its descriptor and of its required content modules.
+ *
+ * [IdeaPluginDescriptor.getDependencies] has only the `<depends>` elements, and the Go plugin says that it needs
+ * JetBrains Ultimate in the block.
+ */
+@VisibleForTesting
+fun IdeaPluginDescriptor.requiredDependencyIds(): Set<PluginId> {
+  if (this !is IdeaPluginDescriptorImpl) {
+    return dependencies.filterNot { it.isOptional }.mapTo(LinkedHashSet()) { it.pluginId }
+  }
+  // BACKCOMPAT: 2025.2. Deprecated in favor of `processAllNonOptionalDependencyIds`, which has other parameters there
+  @Suppress("DEPRECATION")
+  return PluginManagerCore.getNonOptionalDependenciesIds(this)
+}
 
 val TIME_LOGGER = Logger.getInstance("HyperskillAcademy.performance.measure")
 

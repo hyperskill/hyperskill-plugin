@@ -186,9 +186,9 @@ private fun Course.pluginCompatibility(): CourseCompatibility? {
 }
 
 private fun IdeaPluginDescriptor.disabledDependencies(): List<IdeaPluginDescriptor> =
-  dependencies
-    .filter { !it.isOptional && PluginManagerCore.isDisabled(it.pluginId) }
-    .mapNotNull { PluginManagerCore.getPlugin(it.pluginId) }
+  requiredDependencyIds()
+    .filter { PluginManagerCore.isDisabled(it) }
+    .mapNotNull { PluginManagerCore.getPlugin(it) }
 
 private fun Course.configuratorCompatibility(): CourseCompatibility? {
   return if (configurator == null) CourseCompatibility.Unsupported else null

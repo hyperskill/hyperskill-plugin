@@ -55,9 +55,6 @@ KNOWN = [
      "The EAP/snapshot build expired; use a release or a newer snapshot."),
     ("unresolvable-ide", "bump", r"Could not (find|resolve)[^\n]*(com\.jetbrains\.intellij|jetbrains\.intellij\.(idea|clion|pycharm|rider))",
      "The proposed IDE version is not in the IntelliJ Maven repository; pick another one."),
-    ("grazie-classpath", "known-cause", r"NoSuchMethodError[\s\S]{0,500}ai\.grazie|ai\.grazie[\s\S]{0,500}NoSuchMethodError|Language\.getEntries",
-     "A bundled plugin on the test classpath clashes with the AI debugger's ai.grazie libraries: add its id to "
-     "org.jetbrains.intellij.platform.testIdeBundledPluginsClasspathExcludes in gradle.properties."),
     ("bundled-plugin-init", "known-cause", r"lib[\\/]modules should be lib directory",
      "A bundled plugin fails to initialize on the test classpath: exclude it with the same gradle.properties key."),
     ("missing-test-dep", "known-cause", r"NoClassDefFoundError: okhttp3/mockwebserver",
