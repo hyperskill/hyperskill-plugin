@@ -3,6 +3,7 @@
 package org.hyperskill.academy.learning.stepik.hyperskill.api
 
 import com.fasterxml.jackson.annotation.JsonFormat
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationNamesInfo
@@ -34,6 +35,7 @@ const val CLIENT = "client"
 const val CLIENT_TIME = "client_time"
 const val DESCRIPTION = "description"
 const val DURATION = "duration"
+const val DURATION_MS = "duration_ms"
 const val EDUTOOLS = "edutools"
 const val EDUTOOLS_VERSION = "edutools_version"
 const val EMAIL = "email"
@@ -53,14 +55,17 @@ const val IS_RECOMMENDED = "is_recommended"
 const val IS_REMOTE_TESTED = "is_remote_tested"
 const val IS_TEMPLATE_BASED = "is_template_based"
 const val LANGUAGE = "language"
+const val LOCATION = "location"
 const val META = "meta"
 const val PROFILES = "profiles"
 const val PROJECT = "project"
 const val PROJECTS = "projects"
+const val REASON = "reason"
 const val ROUTE = "route"
 const val SOLUTIONS = "solutions"
 const val STAGES = "stages"
 const val STEP_ID = "step"
+const val TARGET = "target"
 const val THEORY_ID = "theory"
 const val TIME_SPENT_EVENTS = "time-spent-events"
 const val TITLE = "title"
@@ -274,17 +279,31 @@ class HyperskillFrontendEvent {
   @JsonProperty(CONTEXT)
   var context: HyperskillFrontendEventContext = HyperskillFrontendEventContext()
 
+  /** What the event is about, e.g. the outcome of a check. The server doesn't accept `null` here, so it is left out */
+  @JsonProperty(TARGET)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var target: String? = null
+
   /** The server never accepts an event without these fields, and rejects the whole batch that contains one */
   fun hasActionAndRoute(): Boolean = ::action.isInitialized && ::route.isInitialized
 
   override fun toString(): String {
-    return "HyperskillFrontendEvent(action=$action, route='$route', clientTime=$clientTime, context=$context)"
+    return "HyperskillFrontendEvent(action=$action, route='$route', target=$target, clientTime=$clientTime, context=$context)"
   }
 
 }
 
 enum class HyperskillFrontendEventType {
-  VIEW; // in the nearest future there will be more event types
+  VIEW,
+
+  /** A check of a solution in the IDE has ended. Its outcome is the event's target */
+  CHECK,
+
+  /** A request from the website to open a stage or a problem in the IDE has been handled. Its outcome is the event's target */
+  OPEN_IN_IDE,
+
+  /** The plugin has failed with an exception. Its class is the event's target */
+  ERROR;
 
   /**
    ** need this as enums are (de)serialized using toString
@@ -319,6 +338,25 @@ class HyperskillFrontendEventContext {
 
   @JsonProperty(EDUTOOLS_VERSION)
   var eduToolsVersion: String? = pluginVersion(EduNames.PLUGIN_ID)
+
+  /** Why the action failed, e.g. an [org.hyperskill.academy.learning.courseFormat.UncheckedReason] code */
+  @JsonProperty(REASON)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var reason: String? = null
+
+  @JsonProperty(DURATION_MS)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var durationMs: Long? = null
+
+  /** The plugin's code where an error was thrown: `class.method:line` */
+  @JsonProperty(LOCATION)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var location: String? = null
+
+  override fun toString(): String {
+    return "HyperskillFrontendEventContext(client=$client, ideVersion=$ideVersion, ideEdition=$ideEdition, " +
+           "eduToolsVersion=$eduToolsVersion, reason=$reason, durationMs=$durationMs, location=$location)"
+  }
 }
 
 class HyperskillFrontendEventList {

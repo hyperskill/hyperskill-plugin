@@ -17,6 +17,7 @@ import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.NO_TESTS_URL
+import org.hyperskill.academy.learning.courseFormat.UncheckedReason
 import org.hyperskill.academy.learning.courseFormat.ext.getDir
 import org.hyperskill.academy.learning.courseFormat.tasks.EduTask
 import org.hyperskill.academy.learning.messages.EduFormatBundle
@@ -42,7 +43,8 @@ class PyNewEduTaskChecker(task: EduTask, envChecker: EnvironmentChecker, project
         return CheckResult(
           CheckStatus.Unchecked,
           message,
-          hyperlinkAction = { installRequiredPackages(project, sdk) }
+          hyperlinkAction = { installRequiredPackages(project, sdk) },
+          uncheckedReason = UncheckedReason.PROJECT_NOT_IMPORTED
         )
       }
     }
@@ -81,7 +83,8 @@ class PyNewEduTaskChecker(task: EduTask, envChecker: EnvironmentChecker, project
         return CheckResult(
           CheckStatus.Unchecked,
           message,
-          hyperlinkAction = { installRequiredPackages(project, sdk) }
+          hyperlinkAction = { installRequiredPackages(project, sdk) },
+          uncheckedReason = UncheckedReason.PROJECT_NOT_IMPORTED
         )
       }
     }
