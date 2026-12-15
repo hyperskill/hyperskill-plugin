@@ -1,4 +1,4 @@
-package org.hyperskill.academy.coursecreator.actions
+package org.hyperskill.academy.learning
 
 import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.util.io.FileTooBigException

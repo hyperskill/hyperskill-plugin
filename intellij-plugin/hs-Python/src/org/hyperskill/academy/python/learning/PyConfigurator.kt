@@ -27,9 +27,6 @@ open class PyConfigurator : EduConfigurator<PyProjectSettings> {
   override val logo: Icon
     get() = EducationalCoreIcons.Language.Python
 
-  override val defaultPlaceholderText: String
-    get() = "# TODO"
-
   companion object {
     const val TESTS_PY = "tests.py"
     const val TASK_PY = "task.py"

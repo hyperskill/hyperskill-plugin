@@ -551,7 +551,7 @@ def candidates(stats):
                f"{core}/compatibility/ScalaSbtCourseCompatibilityProvider.kt",
                "intellij-plugin/hs-Scala/testSrc/org/hyperskill/academy/scala/coursecreator/ScalaSbtFileAttributesTest.kt"]
         + [f"intellij-plugin/hs-Scala/resources/fileTemplates/internal/{name}"
-           for name in ("build.sbt.ft", "build.properties.ft", "task-build.sbt.ft")],
+           for name in ("build.sbt.ft", "build.properties.ft")],
         refs=["ScalaSbtConfigurator", "ScalaSbtCourseCompatibilityProvider"])
 
     add("stepik-registrations", "<configurator> registrations for the `Stepik` course type and the Scala `Gradle` "

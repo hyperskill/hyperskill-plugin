@@ -42,9 +42,6 @@ class CSharpConfigurator : EduConfigurator<CSharpProjectSettings> {
     }
   }
 
-  override val defaultPlaceholderText: String
-    get() = "/* TODO */"
-
   override val isEnabled: Boolean
     get() = isFeatureEnabled(EduExperimentalFeatures.CSHARP_COURSES)
 

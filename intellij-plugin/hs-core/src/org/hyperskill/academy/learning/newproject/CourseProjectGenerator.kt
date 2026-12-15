@@ -35,7 +35,6 @@ import com.intellij.util.concurrency.annotations.RequiresEdt
 import com.intellij.util.messages.Topic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.hyperskill.academy.coursecreator.CCUtils.isLocalCourse
 import org.hyperskill.academy.learning.*
 import org.hyperskill.academy.learning.configuration.ArchiveInclusionPolicy
 import org.hyperskill.academy.learning.configuration.EduConfigurator
@@ -77,10 +76,6 @@ abstract class CourseProjectGenerator<S : EduProjectSettings>(
     openCourseParams: Map<String, String>,
     onConfigurationFinished: () -> Unit
   ) {
-    // project.isLocalCourse info is stored in PropertiesComponent to keep it after course restart on purpose
-    // not to show login widget for local course
-    project.isLocalCourse = course.isLocal
-
     val statusBarWidgetsManager = project.service<StatusBarWidgetsManager>()
     statusBarWidgetsManager.updateAllWidgets()
 

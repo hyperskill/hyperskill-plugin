@@ -604,10 +604,6 @@ class FileBasedFrameworkStorage(private val baseDir: Path) : Closeable {
     // Nothing special to close for file-based storage
   }
 
-  fun force() {
-    // Files are already synced by move
-  }
-
   fun closeAndClean() {
     close()
     try {

@@ -1,10 +1,5 @@
 package org.hyperskill.academy.learning.framework.impl
 
-import com.intellij.openapi.application.runReadAction
-import com.intellij.openapi.fileEditor.FileDocumentManager
-import com.intellij.openapi.vfs.VirtualFile
-import org.hyperskill.academy.learning.courseFormat.FrameworkLesson
-import org.hyperskill.academy.learning.courseFormat.LessonContainer
 import org.hyperskill.academy.learning.courseFormat.TaskFile
 import org.hyperskill.academy.learning.courseFormat.ext.shouldBePropagated
 import org.hyperskill.academy.learning.courseFormat.ext.testDirs
@@ -13,8 +8,6 @@ import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.framework.storage.Change
 import org.hyperskill.academy.learning.framework.storage.FileEntry
 import org.hyperskill.academy.learning.framework.storage.UserChanges
-import org.hyperskill.academy.learning.isToEncodeContent
-import org.hyperskill.academy.learning.loadEncodedContent
 
 typealias FLTaskState = Map<String, String>
 
@@ -67,37 +60,6 @@ fun calculateChanges(
   current.mapTo(changes) { Change.RemoveFile(it.key) }
   return UserChanges(changes)
 }
-
-fun getTaskStateFromFiles(initialFiles: Set<String>, taskDir: VirtualFile): FLTaskState {
-  val documentManager = FileDocumentManager.getInstance()
-  val currentState = HashMap<String, String>()
-  for (path in initialFiles) {
-    val file = taskDir.findFileByRelativePath(path) ?: continue
-
-    val text = if (file.isToEncodeContent) {
-      file.loadEncodedContent(isToEncodeContent = true)
-    }
-    else {
-      runReadAction { documentManager.getDocument(file)?.text }
-    }
-
-    if (text == null) {
-      continue
-    }
-
-    currentState[path] = text
-  }
-  return currentState
-}
-
-fun LessonContainer.visitFrameworkLessons(visit: (FrameworkLesson) -> Unit) {
-  visitLessons {
-    if (it is FrameworkLesson) {
-      visit(it)
-    }
-  }
-}
-
 // ============================================================
 // Conversion helpers between FLTaskState and Map<String, FileEntry>
 // ============================================================

@@ -86,22 +86,13 @@ class EducationalCoreIconsTest(
      * because they have already been created for the new UI
      */
     private val excludedFromMappings = listOf(
-      EducationalCoreIcons.Actions.IgnoreSyncFile,
       EducationalCoreIcons.Actions.Hint,
-      EducationalCoreIcons.CourseCreator.GuidedProject,
-      EducationalCoreIcons.CourseCreator.GuidedProjectSelected,
-      EducationalCoreIcons.CourseCreator.SimpleLesson,
-      EducationalCoreIcons.CourseCreator.SimpleLessonSelected,
-      EducationalCoreIcons.CourseView.SyncFilesModInfo,
-      EducationalCoreIcons.CourseView.SyncFilesModWarning,
       EducationalCoreIcons.Language.CSharp,
       EducationalCoreIcons.Submission.TaskFailed,
       EducationalCoreIcons.Submission.TaskFailedHighContrast,
       EducationalCoreIcons.Submission.TaskSolved,
       EducationalCoreIcons.Submission.TaskSolvedHighContrast,
-      EducationalCoreIcons.DOT,
-      EducationalCoreIcons.CourseCreator.NewTask,
-      EducationalCoreIcons.CourseCreator.NewLesson
+      EducationalCoreIcons.DOT
     )
 
     private fun getIconPathsFromClass(aClass: Class<*>): Collection<EduIconTestData> {

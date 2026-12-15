@@ -5,7 +5,6 @@ import com.intellij.ide.projectView.impl.nodes.PsiDirectoryNode
 import com.intellij.ide.util.treeView.AbstractTreeNode
 import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiDirectory
-import com.intellij.psi.PsiFile
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.navigation.NavigationUtils.navigateToTask
 import org.hyperskill.academy.learning.projectView.CourseViewUtils.modifyTaskChildNode
@@ -28,14 +27,10 @@ open class TaskNode(
   }
 
   public override fun modifyChildNode(childNode: AbstractTreeNode<*>): AbstractTreeNode<*>? {
-    return modifyTaskChildNode(myProject, childNode, item, this::createChildFileNode, this::createChildDirectoryNode)
+    return modifyTaskChildNode(myProject, childNode, item, this::createChildDirectoryNode)
   }
 
   open fun createChildDirectoryNode(value: PsiDirectory): PsiDirectoryNode {
     return DirectoryNode(myProject, value, settings, item)
-  }
-
-  open fun createChildFileNode(originalNode: AbstractTreeNode<*>, psiFile: PsiFile): AbstractTreeNode<*> {
-    return originalNode
   }
 }

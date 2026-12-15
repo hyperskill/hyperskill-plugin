@@ -20,7 +20,6 @@ import com.intellij.util.concurrency.annotations.RequiresBlockingContext
 import com.intellij.util.concurrency.annotations.RequiresEdt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.hyperskill.academy.coursecreator.framework.SyncChangesStateManager
 import org.hyperskill.academy.learning.EduUtilsKt.isEduProject
 import org.hyperskill.academy.learning.EduUtilsKt.isNewlyCreated
 import org.hyperskill.academy.learning.courseFormat.Course
@@ -79,8 +78,6 @@ class EduProjectActivity : ProjectActivity {
         coursesStorage.addCourse(course, location)
       }
     }
-
-    SyncChangesStateManager.getInstance(project).updateSyncChangesState(course)
 
     // `edtWriteAction` and not `writeAction`: since 2026.2 the latter takes the write lock on a background thread,
     // and `setHighlightLevelForFilesInTask` needs the EDT (see `VirtualFile.setHighlightLevelInsideWriteAction`).

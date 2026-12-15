@@ -212,10 +212,6 @@ object YamlFormatSynchronizer {
     return psiFile.text ?: text
   }
 
-  fun isConfigFile(file: VirtualFile): Boolean {
-    return isLocalConfigFile(file) || isRemoteConfigFile(file)
-  }
-
   fun isRemoteConfigFile(file: VirtualFile): Boolean {
     val name = file.name
     return isRemoteConfigFileName(name)

@@ -8,7 +8,6 @@ import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFile
-import org.hyperskill.academy.coursecreator.framework.SyncChangesStateManager
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.EduFileErrorHighlightLevel
 import org.hyperskill.academy.learning.courseFormat.TaskFile
@@ -42,19 +41,6 @@ class EduDocumentListener private constructor(
       if (project != null) {
         taskFile.getVirtualFile(project)?.setHighlightLevel(project, taskFile.errorHighlightLevel)
       }
-    }
-  }
-
-  override fun documentChanged(e: DocumentEvent) {
-    if (taskFile == null && !e.isInProjectContent()) return
-    val taskFile = (taskFile ?: e.taskFile) ?: return
-    if (!taskFile.isTrackChanges) {
-      return
-    }
-
-    val project = holder.course?.project
-    if (project != null) {
-      SyncChangesStateManager.getInstance(project).taskFileChanged(taskFile)
     }
   }
 

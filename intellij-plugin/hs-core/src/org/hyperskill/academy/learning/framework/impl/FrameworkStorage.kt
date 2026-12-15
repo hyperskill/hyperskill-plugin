@@ -302,10 +302,6 @@ class FrameworkStorage(private val storagePath: Path) : Disposable {
     isDisposed = true
   }
 
-  fun force() {
-    fileBasedStorage?.force()
-  }
-
   fun closeAndClean() {
     fileBasedStorage?.closeAndClean()
     isDisposed = true

@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationNamesInfo
 import com.intellij.openapi.project.Project
-import org.hyperskill.academy.coursecreator.AdditionalFilesUtils
+import org.hyperskill.academy.learning.AdditionalFilesUtils
 import org.hyperskill.academy.learning.EduNames
 import org.hyperskill.academy.learning.authUtils.OAuthAccount
 import org.hyperskill.academy.learning.courseFormat.EduFile

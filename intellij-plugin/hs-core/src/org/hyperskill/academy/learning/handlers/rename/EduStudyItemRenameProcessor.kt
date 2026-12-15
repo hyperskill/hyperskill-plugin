@@ -7,21 +7,14 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.PsiDirectory
 import com.intellij.psi.PsiDirectoryContainer
 import com.intellij.psi.PsiElement
-import com.intellij.psi.PsiReference
-import com.intellij.psi.search.SearchScope
 import com.intellij.refactoring.rename.RenameDialog
 import com.intellij.refactoring.rename.RenamePsiFileProcessor
-import org.hyperskill.academy.coursecreator.framework.CCFrameworkLessonManager
-import org.hyperskill.academy.coursecreator.handlers.StudyItemRefactoringHandler
-import org.hyperskill.academy.coursecreator.presentableTitleName
-import org.hyperskill.academy.learning.RefreshCause
+import org.hyperskill.academy.learning.presentableTitleName
 import org.hyperskill.academy.learning.course
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.StudyItem
-import org.hyperskill.academy.learning.courseFormat.ext.configurator
 import org.hyperskill.academy.learning.courseFormat.ext.studyItemType
 import org.hyperskill.academy.learning.messages.EduCoreBundle
-import org.hyperskill.academy.learning.yaml.YamlFormatSynchronizer
 
 abstract class EduStudyItemRenameProcessor : RenamePsiFileProcessor() {
 
@@ -45,15 +38,6 @@ abstract class EduStudyItemRenameProcessor : RenamePsiFileProcessor() {
     return createRenameDialog(project, element, nameSuggestionContext, editor, Factory(item))
   }
 
-  override fun findReferences(
-    element: PsiElement,
-    searchScope: SearchScope,
-    searchInCommentsAndStrings: Boolean
-  ): MutableCollection<PsiReference> {
-    val references = super.findReferences(element, searchScope, searchInCommentsAndStrings)
-    return StudyItemRefactoringHandler.processUsageReferences(references)
-  }
-
   protected open fun getDirectory(element: PsiElement, course: Course): PsiDirectory = element.toPsiDirectory()
 
   protected abstract fun getStudyItem(project: Project, course: Course, file: VirtualFile): StudyItem?
@@ -74,15 +58,6 @@ abstract class EduStudyItemRenameProcessor : RenamePsiFileProcessor() {
 
         init {
           title = EduCoreBundle.message("action.rename", item.studyItemType.presentableTitleName)
-        }
-
-        override fun performRename(newName: String) {
-          StudyItemRefactoringHandler.processBeforeRename(project, item, newName)
-          super.performRename(newName)
-          CCFrameworkLessonManager.getInstance(project).migrateRecordsRename(item, newName)
-          item.name = newName
-          YamlFormatSynchronizer.saveItem(item.parent)
-          item.course.configurator?.courseBuilder?.refreshProject(project, RefreshCause.STRUCTURE_MODIFIED)
         }
 
         @Throws(ConfigurationException::class)

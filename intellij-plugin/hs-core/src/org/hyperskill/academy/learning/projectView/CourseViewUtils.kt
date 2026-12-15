@@ -8,11 +8,8 @@ import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VfsUtilCore.getRelativePath
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.*
-import com.intellij.ui.LayeredIcon
 import org.hyperskill.academy.EducationalCoreIcons.CourseView
 import org.hyperskill.academy.EducationalCoreIcons.CourseView.*
-import org.hyperskill.academy.coursecreator.framework.SyncChangesStateManager
-import org.hyperskill.academy.coursecreator.framework.SyncChangesTaskFileState
 import org.hyperskill.academy.learning.EduNames
 import org.hyperskill.academy.learning.course
 import org.hyperskill.academy.learning.courseDir
@@ -31,7 +28,6 @@ object CourseViewUtils {
     project: Project,
     childNode: AbstractTreeNode<*>,
     task: Task?,
-    fileNodeFactory: (AbstractTreeNode<*>, PsiFile) -> AbstractTreeNode<*>,
     directoryNodeFactory: (PsiDirectory) -> AbstractTreeNode<*>,
   ): AbstractTreeNode<*>? {
     val value = childNode.value
@@ -48,7 +44,7 @@ object CourseViewUtils {
         val path = virtualFile.pathRelativeToTask(project)
         val visibleFile = task?.getTaskFile(path)
         val isTestFile = task?.let { isTestFile(it, path) } ?: false
-        if (visibleFile?.isVisible == true && !isTestFile) fileNodeFactory(childNode, psiFile) else null
+        if (visibleFile?.isVisible == true && !isTestFile) childNode else null
       }
 
       else -> null
@@ -120,7 +116,7 @@ object CourseViewUtils {
   }
 
   fun getIcon(item: StudyItem): Icon {
-    val icon: Icon = when (item) {
+    return when (item) {
       is Course -> CourseTree
       is Section -> if (item.isSolved) SectionSolved else Section
 
@@ -135,23 +131,6 @@ object CourseViewUtils {
       }
 
       else -> error("Unexpected item type: ${item.javaClass.simpleName}")
-    }
-    val modifier = getSyncChangesModifier(item) ?: return icon
-    return LayeredIcon.create(icon, modifier)
-  }
-
-  private fun getSyncChangesModifier(item: StudyItem): Icon? {
-    val project = item.courseOrNull?.project ?: return null
-    val syncChangesStateManager = SyncChangesStateManager.getInstance(project)
-    val state = when (item) {
-      is Task -> syncChangesStateManager.getSyncChangesState(item)
-      is FrameworkLesson -> syncChangesStateManager.getSyncChangesState(item)
-      else -> null
-    }
-    return when (state) {
-      SyncChangesTaskFileState.INFO -> SyncFilesModInfo
-      SyncChangesTaskFileState.WARNING -> SyncFilesModWarning
-      else -> null
     }
   }
 

@@ -1,6 +1,6 @@
 package org.hyperskill.academy.coursecreator.yaml
 
-import org.hyperskill.academy.coursecreator.AdditionalFilesUtils.collectAdditionalFiles
+import org.hyperskill.academy.learning.AdditionalFilesUtils.collectAdditionalFiles
 import org.hyperskill.academy.learning.EduTestCase
 import org.hyperskill.academy.learning.StudyTaskManager
 import org.hyperskill.academy.learning.course

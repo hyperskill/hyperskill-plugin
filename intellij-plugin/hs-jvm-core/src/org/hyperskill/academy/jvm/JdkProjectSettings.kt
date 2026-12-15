@@ -15,10 +15,7 @@ import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.roots.ui.configuration.ProjectStructureConfigurable
 import com.intellij.openapi.roots.ui.configuration.projectRoot.ProjectSdksModel
 import com.intellij.openapi.util.io.FileUtil
-import com.intellij.openapi.vfs.LocalFileSystem
 import org.hyperskill.academy.learning.*
-import org.hyperskill.academy.learning.DefaultSettingsUtils.findPath
-import org.hyperskill.academy.learning.DefaultSettingsUtils.propertyValue
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.newproject.EduProjectSettings
 
@@ -137,45 +134,9 @@ open class JdkProjectSettings(val model: ProjectSdksModel, val jdk: Sdk?) : EduP
   companion object {
 
     private val LOG = logger<JdkProjectSettings>()
-
-    private const val DEFAULT_JDK_PROPERTY: String = "project.jdk"
-    private const val DEFAULT_JDK_NAME_PROPERTY: String = "project.jdk.name"
-
-    private const val DEFAULT_JDK_NAME: String = "jdk"
-
     fun emptySettings(): JdkProjectSettings {
       val configurable = ProjectStructureConfigurable.getInstance(ProjectManager.getInstance().defaultProject)
       return JdkProjectSettings(configurable.projectJdksModel, null)
-    }
-
-    fun defaultSettings(): Result<JdkProjectSettings, String> {
-      // Use `EnvironmentService` instead to get default JDK path and name
-      return findPath(DEFAULT_JDK_PROPERTY, "jdk").flatMap { jdkPath ->
-        val jdkName = propertyValue(DEFAULT_JDK_NAME_PROPERTY, "JDK name").onError { DEFAULT_JDK_NAME }
-
-        var jdk = ProjectJdkTable.getInstance().findJdk(jdkName)
-        val jdkAlreadyExists = jdk != null
-
-        if (jdk == null) {
-          val jdkHomeDir = LocalFileSystem.getInstance().refreshAndFindFileByPath(jdkPath)
-          if (jdkHomeDir == null) {
-            return@flatMap Err("$jdkPath doesn't exist")
-          }
-          jdk = SdkConfigurationUtil.setupSdk(arrayOfNulls(0), jdkHomeDir, JavaSdk.getInstance(), true, null, jdkName)
-          if (jdk == null) {
-            return@flatMap Err("Failed to create JDK for $jdkPath")
-          }
-        }
-
-        val sdksModel = ProjectSdksModel()
-        // Only add SDK to model if it doesn't already exist in ProjectJdkTable
-        // to avoid SymbolicIdAlreadyExistsException when model.apply() is called
-        if (!jdkAlreadyExists) {
-          sdksModel.addSdk(jdk)
-        }
-
-        Ok(JdkProjectSettings(sdksModel, jdk))
-      }
     }
   }
 }
