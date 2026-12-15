@@ -74,7 +74,6 @@ class FakeGradleCourseBuilder : EduCourseBuilder<EmptyProjectSettings> {
 
   override fun refreshProject(project: Project, cause: RefreshCause) {}
   override fun mainTemplateName(course: Course): String = "Main.kt"
-  override fun testTemplateName(course: Course): String = "Tests.kt"
 }
 
 class FakeGradleCourseProjectGenerator(

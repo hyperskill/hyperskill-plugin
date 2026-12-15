@@ -305,8 +305,6 @@ FAMILIES = {
     "Shell": {"language_id": "Shell Script", "modules": ["intellij-plugin/hs-Shell"]},
     "C++": {"language_id": "ObjectiveC", "modules": ["intellij-plugin/hs-Cpp"]},
     "C#": {"language_id": "C#", "modules": ["intellij-plugin/hs-CSharp"]},
-    "Rust": {"language_id": "Rust", "modules": ["intellij-plugin/hs-Rust"]},
-    "PHP": {"language_id": "PHP", "modules": ["intellij-plugin/hs-Php"]},
     "SQL": {"language_id": "SQL", "modules": ["intellij-plugin/hs-sql"]},
     "Plain text": {"language_id": "TEXT", "modules": []},
 }
@@ -494,22 +492,6 @@ def candidates(stats):
                        "note": note, "thin": thin})
 
     # ---- languages ----
-    for family, extra in (("Rust", [f"{core}/compatibility/RsCourseCompatibilityProvider.kt"]),
-                          ("PHP", [f"{core}/compatibility/PhpCourseCompatibilityProvider.kt"])):
-        projects = [x for x in p.values() if family_of(x["language"]) == family]
-        steps = [x for x in s.values() if family in x["families"]]
-        note = ""
-        if family == "Rust":
-            note = ("Its other entries, RustRover's `learn.openCourseHandler` (RsOpenCourseHandler) and an internal "
-                    "action, reopen the Marketplace course 16631 from CoursesStorage, where only Hyperskill courses "
-                    "get. The steps are old ones with templates in many languages.")
-        if family == "PHP":
-            note = "The steps are old ones with templates in many languages."
-        add(f"language-{family.lower()}", f"{family} language module ({', '.join(FAMILIES[family]['modules'])})",
-            projects + steps, counts(projects, "projects") + ", " + counts(steps, "steps in the language"),
-            False, "no: HyperskillLanguages has no entry for it, so no Hyperskill project or problem opens with it",
-            "high", note, paths=FAMILIES[family]["modules"] + extra)
-
     for family in sorted(stats.accepted_families):
         if family not in FAMILIES or not FAMILIES[family]["modules"]:
             continue
@@ -551,7 +533,7 @@ def candidates(stats):
                f"{core}/compatibility/ScalaSbtCourseCompatibilityProvider.kt",
                "intellij-plugin/hs-Scala/testSrc/org/hyperskill/academy/scala/coursecreator/ScalaSbtFileAttributesTest.kt"]
         + [f"intellij-plugin/hs-Scala/resources/fileTemplates/internal/{name}"
-           for name in ("build.sbt.ft", "build.properties.ft", "task-build.sbt.ft")],
+           for name in ("build.sbt.ft", "build.properties.ft")],
         refs=["ScalaSbtConfigurator", "ScalaSbtCourseCompatibilityProvider"])
 
     add("stepik-registrations", "<configurator> registrations for the `Stepik` course type and the Scala `Gradle` "

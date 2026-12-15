@@ -1,8 +1,8 @@
 package org.hyperskill.academy.learning.courseFormat.ext
 
 import com.intellij.openapi.vfs.VirtualFile
-import org.hyperskill.academy.coursecreator.StudyItemType
-import org.hyperskill.academy.coursecreator.StudyItemType.*
+import org.hyperskill.academy.learning.StudyItemType
+import org.hyperskill.academy.learning.StudyItemType.*
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.findFileByRelativePathOrSelf
@@ -53,14 +53,6 @@ val StudyItem.courseOrNull: Course?
     }
     return null
   }
-
-fun StudyItem.visitTasks(action: (Task) -> Unit) {
-  when (this) {
-    is LessonContainer -> visitTasks(action)
-    is Lesson -> visitTasks(action)
-    is Task -> action(this)
-  }
-}
 
 fun StudyItem.getPathToChildren(customContentPath: String = ""): String =
   if (this is Course) customContentPath.ifBlank { course.customContentPath } else ""

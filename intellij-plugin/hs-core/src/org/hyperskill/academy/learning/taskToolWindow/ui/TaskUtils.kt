@@ -83,7 +83,3 @@ private fun absolutizePaths(project: Project, content: String, task: Task?): Str
   }
   return document.outerHtml()
 }
-
-fun canShowTerms(project: Project, task: Task): Boolean {
-  return false
-}

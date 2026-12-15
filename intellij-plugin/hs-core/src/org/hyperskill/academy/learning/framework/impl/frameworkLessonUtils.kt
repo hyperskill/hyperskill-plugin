@@ -1,10 +1,5 @@
 package org.hyperskill.academy.learning.framework.impl
 
-import com.intellij.openapi.application.runReadAction
-import com.intellij.openapi.fileEditor.FileDocumentManager
-import com.intellij.openapi.vfs.VirtualFile
-import org.hyperskill.academy.learning.courseFormat.FrameworkLesson
-import org.hyperskill.academy.learning.courseFormat.LessonContainer
 import org.hyperskill.academy.learning.courseFormat.TaskFile
 import org.hyperskill.academy.learning.courseFormat.ext.shouldBePropagated
 import org.hyperskill.academy.learning.courseFormat.ext.testDirs
@@ -13,8 +8,6 @@ import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.framework.storage.Change
 import org.hyperskill.academy.learning.framework.storage.FileEntry
 import org.hyperskill.academy.learning.framework.storage.UserChanges
-import org.hyperskill.academy.learning.isToEncodeContent
-import org.hyperskill.academy.learning.loadEncodedContent
 
 typealias FLTaskState = Map<String, String>
 
@@ -47,32 +40,6 @@ fun Task.getStorageRef(): String {
 }
 
 /**
- * Get the stage or step ID from a storage ref string.
- * Returns null if the ref doesn't match expected patterns.
- *
- * Examples:
- * - "stage_543" -> 543
- * - "step_12345" -> 12345
- */
-fun parseStorageRefId(ref: String): Int? {
-  return when {
-    ref.startsWith("stage_") -> ref.removePrefix("stage_").toIntOrNull()
-    ref.startsWith("step_") -> ref.removePrefix("step_").toIntOrNull()
-    else -> null
-  }
-}
-
-/**
- * Check if a storage ref is a stage ref (from Hyperskill project).
- */
-fun isStageRef(ref: String): Boolean = ref.startsWith("stage_")
-
-/**
- * Check if a storage ref is a step ref (from Hyperskill topic or other course).
- */
-fun isStepRef(ref: String): Boolean = ref.startsWith("step_")
-
-/**
  * Returns [Change]s to convert [currentState] to [targetState]
  */
 fun calculateChanges(
@@ -93,37 +60,6 @@ fun calculateChanges(
   current.mapTo(changes) { Change.RemoveFile(it.key) }
   return UserChanges(changes)
 }
-
-fun getTaskStateFromFiles(initialFiles: Set<String>, taskDir: VirtualFile): FLTaskState {
-  val documentManager = FileDocumentManager.getInstance()
-  val currentState = HashMap<String, String>()
-  for (path in initialFiles) {
-    val file = taskDir.findFileByRelativePath(path) ?: continue
-
-    val text = if (file.isToEncodeContent) {
-      file.loadEncodedContent(isToEncodeContent = true)
-    }
-    else {
-      runReadAction { documentManager.getDocument(file)?.text }
-    }
-
-    if (text == null) {
-      continue
-    }
-
-    currentState[path] = text
-  }
-  return currentState
-}
-
-fun LessonContainer.visitFrameworkLessons(visit: (FrameworkLesson) -> Unit) {
-  visitLessons {
-    if (it is FrameworkLesson) {
-      visit(it)
-    }
-  }
-}
-
 // ============================================================
 // Conversion helpers between FLTaskState and Map<String, FileEntry>
 // ============================================================

@@ -57,8 +57,6 @@ KNOWN = [
      "The proposed IDE version is not in the IntelliJ Maven repository; pick another one."),
     ("bundled-plugin-init", "known-cause", r"lib[\\/]modules should be lib directory",
      "A bundled plugin fails to initialize on the test classpath: exclude it with the same gradle.properties key."),
-    ("rust-test-service", "known-cause", r"TestCargoProjectsServiceImpl",
-     "The Rust plugin needs its unshipped test service: keep it in idea.suppressed.plugins.id for :intellij-plugin:test."),
     ("missing-test-dep", "known-cause", r"NoClassDefFoundError: okhttp3/mockwebserver",
      "Test dependencies of hs-core come from the common conventions; check the module applies them."),
     ("class-moved", "platform-change", r"NoClassDefFoundError|ClassNotFoundException|Cannot access class",

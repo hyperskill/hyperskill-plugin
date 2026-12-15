@@ -77,18 +77,6 @@ fun wrapHintSwing(project: Project, hintElement: Element, displayedHintNumber: S
     """.trimIndent()
   }
 
-  // all tagged elements should have different href otherwise they are all underlined on hover. That's why
-  // we have to add hint number to href
-  fun createExpandedHintBlockTemplate(hintHtml: String, displayedHintNumber: String, escapedHintTitle: String): String {
-    val iconSize = getHintIconSize()
-    return """ 
-        <img src='$bulbIcon' width='$iconSize' height='$iconSize' >
-        <span><a href='$HINT_PROTOCOL$displayedHintNumber' value='${hintHtml.xmlEscaped}'>$escapedHintTitle $displayedHintNumber</a>
-        $CHEVRON_DOWN_HTML_BLOCK</span>
-        <div class='hint_text'>$hintHtml</div>
-     """.trimIndent()
-  }
-
   if (displayedHintNumber.isEmpty() || displayedHintNumber == "1") {
     hintElement.wrap("<div class='top'></div>")
   }

@@ -45,8 +45,6 @@ class LegacyFrameworkStorage(storagePath: Path) : FrameworkStorageBase(storagePa
     }
   }
 
-  fun getRecordIterator() = myRecordsTable.createRecordIdIterator()
-
   sealed class RecordInfo {
     data class Legacy(val changes: UserChanges) : RecordInfo()
     data class Snapshot(val state: Map<String, String>) : RecordInfo()
@@ -113,40 +111,6 @@ class LegacyFrameworkStorage(storagePath: Path) : FrameworkStorageBase(storagePa
     } catch (e: Exception) {
       if (e is IOException) throw e
       throw IOException("Corrupted data during legacy UserChanges read", e)
-    }
-  }
-
-  @Throws(IOException::class)
-  fun getUserChanges(record: Int): UserChanges {
-    return if (record == -1) {
-      UserChanges.empty()
-    }
-    else {
-      withReadLock<UserChanges, IOException> {
-        val bytes = readBytes(record)
-        if (bytes.isEmpty()) return@withReadLock UserChanges.empty()
-        // Versions 0 and 1 are read here; version >= 2 deliberately falls through to the type-based reader below.
-        when (version) {
-          0 -> return@withReadLock readVersion0UserChanges(DataInputStream(ByteArrayInputStream(bytes)))
-          1 -> return@withReadLock readLegacyUserChanges(DataInputStream(ByteArrayInputStream(bytes)))
-        }
-
-        val input = DataInputStream(ByteArrayInputStream(bytes))
-        val type = input.readByte().toInt()
-        if (type == LEGACY_CHANGES_TYPE) {
-          readLegacyUserChanges(input)
-        } else if (type == SNAPSHOT_TYPE) {
-          // Reconstruct UserChanges from snapshot
-          val snapshot = readSnapshot(input)
-          val changes = snapshot.map { (path, contentId) ->
-            val text = readBlob(contentId)
-            Change.AddFile(path, text)
-          }
-          UserChanges(changes)
-        } else {
-          throw IOException("Corrupted data: unknown record type: $type")
-        }
-      }
     }
   }
 

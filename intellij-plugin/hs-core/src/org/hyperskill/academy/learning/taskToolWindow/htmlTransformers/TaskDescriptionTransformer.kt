@@ -7,8 +7,7 @@ private val TaskDescriptionHtmlTransformer = HtmlTransformer.pipeline(
   CssHtmlTransformer,
   MediaThemesTransformer,
   CodeHighlighter,
-  HintsWrapper,
-  TermsHighlighter
+  HintsWrapper
 )
 
 val TaskDescriptionTransformer = StringHtmlTransformer.pipeline(

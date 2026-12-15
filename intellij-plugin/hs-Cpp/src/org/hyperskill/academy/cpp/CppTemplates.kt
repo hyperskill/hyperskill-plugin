@@ -20,20 +20,14 @@ object CMakeConstants {
 
 /** Provides CMake file template information, where:
  * [mainCMakeList] - configures the course project, e.g. find all tasks `CMakeLists.txt` files and adds them.
- * [testTaskCMakeList] - configures the task project with tests.
- * [executableTaskCMakeList] - configure the task executable project.
  * [extraTopLevelFiles] - another depended on course type files that should be added to the top dir of the course.
  */
 data class CppTemplates(
   val mainCMakeList: TemplateInfo = defaultMainCMakeList,
-  val testTaskCMakeList: TemplateInfo = defaultTestTaskCMakeList,
-  val executableTaskCMakeList: TemplateInfo = defaultExecutableTaskCMakeList,
   val extraTopLevelFiles: List<TemplateInfo> = defaultExtraTopLevelFiles
 ) {
   companion object {
     val defaultMainCMakeList: TemplateInfo = TemplateInfo("CMakeLists.txt", CMakeListsFileType.FILE_NAME)
-    val defaultTestTaskCMakeList: TemplateInfo = TemplateInfo("task.testable.CMakeLists.txt", CMakeListsFileType.FILE_NAME)
-    val defaultExecutableTaskCMakeList: TemplateInfo = TemplateInfo("task.executable.CMakeLists.txt", CMakeListsFileType.FILE_NAME)
     val defaultExtraTopLevelFiles: List<TemplateInfo> = listOf(
       TemplateInfo("cmake.utils.cmake", GeneratorUtils.joinPaths("cmake", "utils.cmake"))
     )
@@ -64,10 +58,6 @@ fun getCppTemplates(course: Course): CppTemplates =
     course is HyperskillCourse -> CppTemplates(
       // Also builds the tasks that come with `src/main.cpp` only, without `CMakeLists.txt` (ALT-11074)
       mainCMakeList = TemplateInfo("hyperskill.CMakeLists.txt", CMakeListsFileType.FILE_NAME),
-      testTaskCMakeList = TemplateInfo(
-        "hyperskill.task.executable.CMakeLists.txt",
-        CMakeListsFileType.FILE_NAME
-      ),
       extraTopLevelFiles = listOf(
         TemplateInfo("hyperskill.cmake.utils.cmake", GeneratorUtils.joinPaths(CMAKE_DIRECTORY, CMAKE_UTILS))
       )

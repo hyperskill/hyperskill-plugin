@@ -9,8 +9,6 @@ import com.intellij.util.SlowOperations
 import com.intellij.util.messages.Topic
 import com.intellij.util.xmlb.annotations.XCollection
 import org.hyperskill.academy.learning.courseFormat.Course
-import org.hyperskill.academy.learning.messages.EduCoreBundle
-import org.hyperskill.academy.learning.newproject.ui.coursePanel.groups.CoursesGroup
 import org.hyperskill.academy.learning.newproject.ui.welcomeScreen.JBACourseFromStorage
 
 
@@ -62,22 +60,6 @@ open class CoursesStorageBase : SimplePersistentStateComponent<UserCoursesState>
     courseMetaInfo.location = systemIndependentLocation
     // Trigger state modification by updating an existing field
     state.updateCoursePath(courseMetaInfo, systemIndependentLocation)
-  }
-
-  fun coursesInGroups(): List<CoursesGroup> {
-    val courses = state.courses.filter { it.isLocationValid }
-    val solvedCourses = courses.filter { it.tasksSolved != 0 && it.tasksSolved == it.tasksTotal }.map { it.toCourse() }
-    val solvedCoursesGroup = CoursesGroup(EduCoreBundle.message("course.dialog.completed"), solvedCourses)
-
-    val courseCreatorCoursesGroup = CoursesGroup(
-      EduCoreBundle.message("course.dialog.my.courses.course.creation"),
-      emptyList()
-    )
-
-    val inProgressCourses = courses.filter { (it.tasksSolved == 0 || it.tasksSolved != it.tasksTotal) }.map { it.toCourse() }
-    val inProgressCoursesGroup = CoursesGroup(EduCoreBundle.message("course.dialog.in.progress"), inProgressCourses)
-
-    return listOf(courseCreatorCoursesGroup, inProgressCoursesGroup, solvedCoursesGroup).filter { it.courses.isNotEmpty() }
   }
 
   fun isNotEmpty() = state.courses.isNotEmpty()

@@ -54,11 +54,6 @@ class CourseViewPane(project: Project) : AbstractProjectViewPaneWithAsyncSupport
 
   override fun addToolbarActions(actionGroup: DefaultActionGroup) = content.addToolbarActions(actionGroup)
 
-  private fun createHeaderRightToolbar(): ActionToolbar {
-    val group = ActionManager.getInstance().getAction("HyperskillEducational.CourseView.Header.Right") as ActionGroup
-    return ActionManager.getInstance().createActionToolbar(ActionPlaces.PROJECT_VIEW_TOOLBAR, group, true)
-  }
-
   override fun updateCourseProgress(progress: ProgressUtil.CourseProgress) = content.updateCourseProgress(progress)
 
   @TestOnly

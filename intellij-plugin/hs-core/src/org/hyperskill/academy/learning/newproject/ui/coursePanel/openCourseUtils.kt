@@ -1,12 +1,9 @@
 package org.hyperskill.academy.learning.newproject.ui.coursePanel
 
 import com.intellij.ide.impl.ProjectUtil
-import com.intellij.openapi.ui.Messages
-import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.util.io.toNioPathOrNull
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.ext.configurator
-import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.newproject.CourseMetadataProcessor
 import org.hyperskill.academy.learning.newproject.CourseProjectState
 import org.hyperskill.academy.learning.newproject.coursesStorage.CoursesStorage
@@ -35,15 +32,4 @@ fun Course.openCourse(openCourseMetadata: Map<String, String>) {
     CourseMetadataProcessor.applyProcessors(project, this, openCourseMetadata, CourseProjectState.OPENED_PROJECT)
     ProjectUtil.focusProjectWindow(project, true)
   }
-}
-
-fun showNoCourseDialog(coursePath: String, cancelButtonText: String): Int {
-  return Messages.showDialog(
-    null,
-    EduCoreBundle.message("course.dialog.course.not.found.text", FileUtil.toSystemDependentName(coursePath)),
-    EduCoreBundle.message("course.dialog.course.not.found.title"),
-    arrayOf(Messages.getCancelButton(), cancelButtonText),
-    Messages.OK,
-    Messages.getErrorIcon()
-  )
 }

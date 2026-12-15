@@ -41,13 +41,9 @@ open class PlainTextConfigurator : EduConfigurator<EmptyProjectSettings> {
 class PlainTextCourseBuilder : EduCourseBuilder<EmptyProjectSettings> {
   override fun taskTemplateName(course: Course): String = "Task.txt"
   override fun mainTemplateName(course: Course): String = "Main.txt"
-  override fun testTemplateName(course: Course): String = "Tests.txt"
-
   override fun getLanguageSettings(): LanguageSettings<EmptyProjectSettings> = object : LanguageSettings<EmptyProjectSettings>() {
     override fun getSettings(): EmptyProjectSettings = EmptyProjectSettings
   }
-
-  override fun getDefaultSettings(): Result<EmptyProjectSettings, String> = Ok(EmptyProjectSettings)
 
   override fun getSupportedLanguageVersions(): List<String> = listOf("1.42")
 

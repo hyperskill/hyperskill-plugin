@@ -48,9 +48,6 @@ class ScalaSbtConfigurator : EduConfigurator<JdkProjectSettings> {
   override val logo: Icon
     get() = EducationalCoreIcons.Language.Scala
 
-  override val defaultPlaceholderText: String
-    get() = "/* TODO */"
-
   override val courseFileAttributesEvaluator: AttributesEvaluator = AttributesEvaluator(super.courseFileAttributesEvaluator) {
     dirAndChildren("target") {
       excludeFromArchive()

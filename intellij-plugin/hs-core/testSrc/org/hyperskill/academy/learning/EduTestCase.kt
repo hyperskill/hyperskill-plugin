@@ -18,7 +18,6 @@ import com.intellij.toolWindow.ToolWindowHeadlessManagerImpl
 import io.mockk.clearAllMocks
 import okhttp3.mockwebserver.MockResponse
 import org.apache.http.HttpStatus
-import org.hyperskill.academy.coursecreator.settings.CCSettings
 import org.hyperskill.academy.coursecreator.yaml.createConfigFiles
 import org.hyperskill.academy.learning.actions.EduActionUtils.getCurrentTask
 import org.hyperskill.academy.learning.checker.CheckActionListener
@@ -45,7 +44,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 import java.io.IOException
-import kotlin.reflect.KMutableProperty0
 
 @RunWith(JUnit4::class)
 abstract class EduTestCase : BasePlatformTestCase() {
@@ -242,21 +240,6 @@ abstract class EduTestCase : BasePlatformTestCase() {
 
   companion object {
     const val TEST_DATA_ROOT = "testData"
-  }
-
-  protected fun <T, V> withSettingsValue(property: KMutableProperty0<V>, value: V, action: () -> T): T {
-    val oldValue = property.get()
-    property.set(value)
-    return try {
-      action()
-    }
-    finally {
-      property.set(oldValue)
-    }
-  }
-
-  protected fun <T> withDefaultHtmlTaskDescription(action: () -> T): T {
-    return withSettingsValue(CCSettings.getInstance()::useHtmlAsDefaultTaskFormat, true, action)
   }
 
   /**

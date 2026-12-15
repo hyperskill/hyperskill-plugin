@@ -13,7 +13,7 @@ import java.util.*
  * @see FrameworkLesson
  * @see org.hyperskill.academy.learning.courseFormat.tasks.Task
  *
- * @see org.hyperskill.academy.coursecreator.StudyItemType
+ * @see org.hyperskill.academy.learning.StudyItemType
  */
 abstract class StudyItem() {
   // from 1 to number of items

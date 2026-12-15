@@ -23,7 +23,7 @@ class FrameworkLessonNode private constructor(
 
   override fun modifyChildNode(childNode: AbstractTreeNode<*>): AbstractTreeNode<*>? {
     val task = item.currentTask() ?: return null
-    return CourseViewUtils.modifyTaskChildNode(myProject, childNode, task, { node, _ -> node }) { dir ->
+    return CourseViewUtils.modifyTaskChildNode(myProject, childNode, task) { dir ->
       DirectoryNode(myProject, dir, settings, task)
     }
   }

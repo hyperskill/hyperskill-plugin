@@ -6,7 +6,6 @@ import java.util.*
 
 /**
  * Implementation of task which contains task files, tests, input file for tests
- * Update [and StepikChangeRetriever#taskInfoChanged][org.hyperskill.academy.coursecreator.stepik.StepikChangeRetriever.taskFilesChanged] if you added new property that has to be compared
  * To implement new task there are 5 steps to be done:
  * - Extend [Task] class
  * - Update [org.hyperskill.academy.learning.stepik.api.StepikJacksonDeserializersKt.doDeserializeTask] to handle json serialization

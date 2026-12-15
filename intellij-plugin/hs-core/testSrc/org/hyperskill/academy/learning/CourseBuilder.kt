@@ -448,13 +448,6 @@ class TaskBuilder(val lesson: Lesson, val task: Task) {
     buildTaskFile: TaskFileBuilder.() -> Unit = {}
   ) = taskFile(name, InMemoryTextualContents(text), visible, buildTaskFile = buildTaskFile)
 
-  fun rustTaskFile(
-    name: String,
-    @Language("Rust") text: String = "",
-    visible: Boolean? = null,
-    buildTaskFile: TaskFileBuilder.() -> Unit = {}
-  ) = taskFile(name, InMemoryTextualContents(text), visible, buildTaskFile = buildTaskFile)
-
   fun goTaskFile(
     name: String,
     @Language("Go") text: String = "",
@@ -486,13 +479,6 @@ class TaskBuilder(val lesson: Lesson, val task: Task) {
   fun javaScriptTaskFile(
     name: String,
     @Language("JavaScript") text: String = "",
-    visible: Boolean? = null,
-    buildTaskFile: TaskFileBuilder.() -> Unit = {}
-  ) = taskFile(name, InMemoryTextualContents(text), visible, buildTaskFile = buildTaskFile)
-
-  fun phpTaskFile(
-    name: String,
-    @Language("PHP") text: String = "",
     visible: Boolean? = null,
     buildTaskFile: TaskFileBuilder.() -> Unit = {}
   ) = taskFile(name, InMemoryTextualContents(text), visible, buildTaskFile = buildTaskFile)

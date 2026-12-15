@@ -277,10 +277,6 @@ class FileBasedFrameworkStorage(private val baseDir: Path) : Closeable {
     val timestamp: Long,
     val message: String = ""
   ) {
-    /**
-     * Returns true if this is a merge commit (has more than one parent).
-     */
-    val isMerge: Boolean get() = parentHashes.size > 1
   }
 
   /**
@@ -606,10 +602,6 @@ class FileBasedFrameworkStorage(private val baseDir: Path) : Closeable {
 
   override fun close() {
     // Nothing special to close for file-based storage
-  }
-
-  fun force() {
-    // Files are already synced by move
   }
 
   fun closeAndClean() {

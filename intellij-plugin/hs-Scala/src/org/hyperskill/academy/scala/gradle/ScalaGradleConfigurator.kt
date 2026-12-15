@@ -33,9 +33,6 @@ class ScalaGradleConfigurator : GradleConfiguratorBase() {
   override val logo: Icon
     get() = EducationalCoreIcons.Language.Scala
 
-  override val defaultPlaceholderText: String
-    get() = "/* TODO */"
-
   companion object {
     const val TEST_SCALA = "Test.scala"
     const val TASK_SCALA = "Task.scala"

@@ -14,8 +14,6 @@ import org.hyperskill.academy.python.learning.newproject.PyProjectSettings
 open class PyCourseBuilder : EduCourseBuilder<PyProjectSettings> {
   override fun taskTemplateName(course: Course): String? = PyConfigurator.TASK_PY
   override fun mainTemplateName(course: Course): String? = PyConfigurator.MAIN_PY
-  override fun testTemplateName(course: Course): String? = PyConfigurator.TESTS_PY
-
   override fun getLanguageSettings(): LanguageSettings<PyProjectSettings> = PyLanguageSettings()
 
   override fun getSupportedLanguageVersions(): List<String> = getSupportedVersions()

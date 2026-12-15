@@ -40,9 +40,7 @@ sealed class ParsedJavaVersion {
   }
 }
 
-data class JavaVersionParseSuccess(val javaSdkVersion: JavaSdkVersion) : ParsedJavaVersion() {
-  infix fun isAtLeast(that: JavaVersionParseSuccess): Boolean = javaSdkVersion.isAtLeast(that.javaSdkVersion)
-}
+data class JavaVersionParseSuccess(val javaSdkVersion: JavaSdkVersion) : ParsedJavaVersion()
 
 object JavaVersionNotProvided : ParsedJavaVersion()
 data class JavaVersionParseFailed(val versionAsText: String) : ParsedJavaVersion()

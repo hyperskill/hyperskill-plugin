@@ -30,9 +30,6 @@ class PyNewConfigurator : EduConfigurator<PyProjectSettings> {
   override val logo: Icon
     get() = EducationalCoreIcons.Language.Python
 
-  override val defaultPlaceholderText: String
-    get() = "# TODO"
-
   companion object {
     const val TEST_FILE_NAME = "test_task.py"
     const val TEST_FOLDER = "tests"

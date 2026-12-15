@@ -1120,26 +1120,6 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
     return UserChanges(changes)
   }
 
-  private fun getUserChangesFromFiles(initialState: FLTaskState, taskDir: VirtualFile): UserChanges {
-    val currentState = getTaskStateFromFiles(initialState.keys, taskDir)
-    return calculateChanges(initialState, currentState)
-  }
-
-  private fun recreateStorage() {
-    try {
-      Disposer.dispose(storage)
-      val storageFilePath = constructStoragePath(project)
-      FrameworkStorage.deleteFiles(storageFilePath)
-      resetAllTaskRecords(project)
-      storage = createStorage(project)
-
-      LOG.warn("Storage recreated successfully after corruption")
-    }
-    catch (recreateError: Exception) {
-      LOG.error("Failed to recreate storage after corruption", recreateError)
-    }
-  }
-
   override fun storeOriginalTestFiles(task: Task) {
     // ALT-10961: Don't overwrite cache if it already contains data loaded from API.
     // This is important because task.taskFiles may contain stale data from disk

@@ -307,15 +307,6 @@ open class PyLanguageSettings : LanguageSettings<PyProjectSettings>() {
       }
     }
 
-    @RequiresBackgroundThread
-    private fun getBaseSdk(course: Course, context: UserDataHolder? = null): PyBaseSdkDescriptor? {
-      val baseSdks = PyBaseSdksProvider.getBaseSdks(context)
-      if (baseSdks.isEmpty()) {
-        return null
-      }
-      return baseSdks.filter { isSdkApplicable(course, it.languageLevel) == OK }.maxByOrNull { it.languageLevel }
-    }
-
     private class NoApplicablePythonError(
       requiredVersion: Int,
       errorMessage: @Nls String = EduPythonBundle.message(
@@ -333,21 +324,6 @@ open class PyLanguageSettings : LanguageSettings<PyProjectSettings>() {
     ) : Err<String>(
       errorMessage
     )
-
-    @RequiresBackgroundThread
-    private fun createFakeSdk(course: Course, context: UserDataHolder): Sdk? {
-      val baseSdk = getBaseSdk(course, context) ?: return null
-      val flavor = PythonSdkFlavor.getApplicableFlavors(false)[0]
-      val prefix = flavor.name + " "
-      val version = baseSdk.version
-      if (prefix !in version) {
-        return null
-      }
-      val pythonVersion = version.substring(prefix.length)
-      val name = "new virtual env $pythonVersion"
-
-      return PySdkToCreateVirtualEnv.create(name, baseSdk.path, pythonVersion)
-    }
 
     const val ALL_VERSIONS = "All versions"
   }
