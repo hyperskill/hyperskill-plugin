@@ -1,8 +1,6 @@
 package org.hyperskill.academy.sql.jvm.gradle.courseGeneration
 
-import com.intellij.sql.psi.SqlLanguage
 import org.hyperskill.academy.jvm.courseGeneration.JvmCourseGenerationTestBase
-import org.hyperskill.academy.learning.course
 import org.hyperskill.academy.learning.fileTree
 import org.hyperskill.academy.sql.jvm.gradle.SqlGradleStartupActivity
 import org.hyperskill.academy.sql.jvm.gradle.sqlCourse
@@ -41,7 +39,7 @@ class SqlGradleCourseBuilderTest : JvmCourseGenerationTestBase() {
         dir("test") {
           file("SqlTest.kt")
         }
-        file("task.html")
+        file("task.md")
       }
       // Gradle 9 requires the `util` module from the course templates to exist during project configuration
       dir("util/src")
@@ -52,7 +50,7 @@ class SqlGradleCourseBuilderTest : JvmCourseGenerationTestBase() {
 
   @Test
   fun `test student course additional files with kts files`() {
-    val newCourse = course(language = SqlLanguage.INSTANCE) {
+    val newCourse = sqlCourse {
       additionalFile("build.gradle.kts", "")
       additionalFile("settings.gradle.kts", "")
     }
