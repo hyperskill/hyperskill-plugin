@@ -2,7 +2,7 @@ package org.hyperskill.academy.learning.stepik.hyperskill.update
 
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.openapi.application.runInEdt
-import com.intellij.openapi.application.runWriteAction
+import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.progress.runBlockingCancellable
 import com.intellij.openapi.project.Project
@@ -335,19 +335,19 @@ class HyperskillCourseUpdater(private val project: Project, val course: Hyperski
     private fun needUpdateCourseAdditionalFiles(project: Project, remoteFiles: List<EduFile>): Boolean {
       val courseDir = project.courseDir
       for (remoteFile in remoteFiles) {
-        val needToUpdate = invokeAndWaitIfNeeded {
-          runWriteAction {
-            if (project.isDisposed) return@runWriteAction false
-            val file = courseDir.findFileByRelativePath(remoteFile.name) ?: return@runWriteAction true
-            val text = try {
-              file.loadEncodedContent()
-            }
-            catch (e: IOException) {
-              LOG.warn("Failed to load text of `${remoteFile.name}` additional file", e)
-              return@runWriteAction true
-            }
-            text != remoteFile.contents.textualRepresentation
+        // Only reads the file, so a read action on the calling (background) thread is enough.
+        // BACKCOMPAT: 253. Use `runReadActionBlocking`, which 2026.1 added and which deprecates `runReadAction` on 2026.3
+        val needToUpdate = runReadAction {
+          if (project.isDisposed) return@runReadAction false
+          val file = courseDir.findFileByRelativePath(remoteFile.name) ?: return@runReadAction true
+          val text = try {
+            file.loadEncodedContent()
           }
+          catch (e: IOException) {
+            LOG.warn("Failed to load text of `${remoteFile.name}` additional file", e)
+            return@runReadAction true
+          }
+          text != remoteFile.contents.textualRepresentation
         }
         if (needToUpdate) return true
       }
