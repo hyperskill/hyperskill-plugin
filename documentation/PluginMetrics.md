@@ -26,10 +26,11 @@ Hyperskill stores every frontend event in ClickHouse, table `hyperskill.content`
 |---------------|---------------------------------------------------|-----------------------------------------------------------|-----------------------------------|-----------------------------------------------|
 | `view`        | A task of a Hyperskill project is opened          | `/projects/<id>/stages/<id>/implement`, `/learn/step/<id>` | —                                 | —                                             |
 | `check`       | A check the IDE runs itself (stages) has ended    | as `view`                                                 | `solved`, `failed`, `unchecked`   | `duration_ms`; `reason` for `unchecked`        |
-| `open_in_ide` | A request from the website to open a stage or a problem has been handled | `/projects/<id>/stages/<id>/implement`, `/projects/<id>`, `/learn/step/<id>` | `opened`, `canceled`, `failed` | `duration_ms`; `reason` for `failed` |
+| `open_in_ide` | A request to open a stage or a problem has been handled: from the website, or from **Start Learning** in the course dialog | `/projects/<id>/stages/<id>/implement`, `/projects/<id>`, `/learn/step/<id>` | `opened`, `canceled`, `failed` | `duration_ms`; `reason` for `failed`; `source`: `course_dialog` for **Start Learning**, none for the website |
 | `error`       | The plugin's code has thrown or logged an exception | `/ide`                                                  | The exception's class             | `location`: `class.method:line` of the plugin |
 | `sdk_install` | An attempt to install a JDK or a Python interpreter the course needs has ended | `/projects/<id>`, or `/ide` for a course without a project | `installed`, `failed`, `canceled` | `sdk` (`jdk`, `python`), `sdk_version`, `duration_ms`; `reason` for `failed` |
-| `login`       | The learner has logged in to Hyperskill from the IDE | `/ide`                                                  | Where the login was started       | `duration_ms`, `attempts`                     |
+| `login`       | The learner has logged in to Hyperskill from the IDE | `/ide`                                                  | Where the login was started       | `duration_ms`, `attempts`; `sign_up: true` after **Create a Free Account** |
+| `course_dialog` | The course dialog has been opened               | `/ide`                                                    | `menu` (**File \| Hyperskill Academy \| Browse Courses**), `greeting` (the notification shown once after installation) | — |
 
 A check that gives no verdict on the solution (`unchecked`) is **not** sent as a submission: it used to count as a
 wrong answer. Its `reason` is one of `UncheckedReason`:
@@ -83,6 +84,15 @@ starts is not a login. Its `target` is the place of the last start (`Authorizati
 `duration_ms` runs from the last start to the login: mostly the time in the browser, account creation included.
 `attempts` counts the starts since the previous successful login, this one included: `2` means the learner left the
 browser once and started again.
+
+`sign_up` is set when the last start was **Create a Free Account** in the course dialog rather than **I Already Have an
+Account**. It records what the learner clicked, not what happened on the website: both buttons open the same OAuth
+page, marked `utm_content=signup` and `utm_content=login`, and a learner can log in to an old account from either.
+Whether the account is new comes from the server, see `new_accounts` below.
+
+`course_dialog` doesn't count the **Hyperskill Academy** tab of the Welcome screen, which is not a dialog. Like every
+event, it waits in the queue until the learner logs in: a person who opens the dialog and never logs in is never
+counted.
 
 ## Submissions from the IDE
 

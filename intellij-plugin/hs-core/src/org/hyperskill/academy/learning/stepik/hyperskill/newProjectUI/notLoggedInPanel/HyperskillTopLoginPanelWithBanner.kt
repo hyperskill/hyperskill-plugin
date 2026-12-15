@@ -95,11 +95,15 @@ class HyperskillTopLoginPanelWithBanner : Wrapper() {
       )
     }
     row {
-      button(EduCoreBundle.message("course.dialog.hyperskill.jba.on.hyperskill.log.in")) {
-        HyperskillConnector.getInstance().doAuthorize(authorizationPlace = AuthorizationPlace.START_COURSE_DIALOG)
+      // Both open the same page of the website, see HyperskillConnector.doSignUp
+      button(EduCoreBundle.message("course.dialog.hyperskill.jba.on.hyperskill.sign.up")) {
+        HyperskillConnector.getInstance().doSignUp(authorizationPlace = AuthorizationPlace.START_COURSE_DIALOG)
       }.applyToComponent {
         this.putClientProperty(DarculaButtonUI.DEFAULT_STYLE_KEY, true)
         requestFocus()
+      }
+      button(EduCoreBundle.message("course.dialog.hyperskill.jba.on.hyperskill.log.in")) {
+        HyperskillConnector.getInstance().doAuthorize(authorizationPlace = AuthorizationPlace.START_COURSE_DIALOG)
       }
     }.topGap(TopGap.SMALL)
   }.apply {

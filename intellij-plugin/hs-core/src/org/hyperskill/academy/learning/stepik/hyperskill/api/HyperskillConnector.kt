@@ -56,20 +56,19 @@ abstract class HyperskillConnector : EduOAuthCodeFlowConnector<HyperskillAccount
       HyperskillSettings.INSTANCE.account = account
     }
 
-  override val authorizationUrlBuilder: URIBuilder
-    get() {
-      return URIBuilder(HYPERSKILL_URL)
-        .setPath("/oauth2/authorize/")
-        .addParameter("client_id", clientId)
-        .addParameter("grant_type", CODE_ARGUMENT)
-        .addParameter("redirect_uri", getRedirectUri())
-        .addParameter("response_type", CODE_ARGUMENT)
-        .addParameter("scope", "read write")
-        .addParameter("utm_source", "ide")
-        .addParameter("utm_medium", "ide")
-        .addParameter("utm_campaign", "ide")
-        .addParameter("utm_content", "login")
-    }
+  override fun authorizationUrlBuilder(signUp: Boolean): URIBuilder {
+    return URIBuilder(HYPERSKILL_URL)
+      .setPath("/oauth2/authorize/")
+      .addParameter("client_id", clientId)
+      .addParameter("grant_type", CODE_ARGUMENT)
+      .addParameter("redirect_uri", getRedirectUri())
+      .addParameter("response_type", CODE_ARGUMENT)
+      .addParameter("scope", "read write")
+      .addParameter("utm_source", "ide")
+      .addParameter("utm_medium", "ide")
+      .addParameter("utm_campaign", "ide")
+      .addParameter("utm_content", if (signUp) "signup" else "login")
+  }
 
   override val clientId: String
     get() = HyperskillOAuthBundle.value("hyperskillClientId")
@@ -95,8 +94,8 @@ abstract class HyperskillConnector : EduOAuthCodeFlowConnector<HyperskillAccount
     refreshTokens()
   }
 
-  override fun loginFinished(place: AuthorizationPlace, durationMs: Long, attempts: Int) {
-    HyperskillMetricsService.getInstance().loggedIn(place, durationMs, attempts)
+  override fun loginFinished(place: AuthorizationPlace, durationMs: Long, attempts: Int, signUp: Boolean) {
+    HyperskillMetricsService.getInstance().loggedIn(place, durationMs, attempts, signUp)
   }
 
   // Authorization requests:
@@ -156,6 +155,20 @@ abstract class HyperskillConnector : EduOAuthCodeFlowConnector<HyperskillAccount
     return hyperskillEndpoints.project(projectId).executeParsingErrors(true).flatMap {
       val result = it.body()?.projects?.firstOrNull()
       if (result == null) Err(it.message()) else Ok(result)
+    }
+  }
+
+  fun getTrack(trackId: Int): Result<HyperskillTrack, String> {
+    return hyperskillEndpoints.track(trackId).executeParsingErrors(true).flatMap {
+      val result = it.body()?.tracks?.firstOrNull()
+      if (result == null) Err(it.message()) else Ok(result)
+    }
+  }
+
+  fun getProjects(projectIds: List<Int>): Result<List<HyperskillProject>, String> {
+    if (projectIds.isEmpty()) return Ok(emptyList())
+    return hyperskillEndpoints.projects(projectIds.joinToString(separator = ",")).executeParsingErrors(true).flatMap {
+      Ok(it.body()?.projects.orEmpty())
     }
   }
 

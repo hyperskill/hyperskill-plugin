@@ -1,12 +1,15 @@
 package org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI
 
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.ApplicationActivationListener
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.application.runInEdt
 import com.intellij.openapi.diagnostic.logger
+import com.intellij.openapi.wm.IdeFrame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.hyperskill.academy.learning.EduLogInListener
@@ -26,10 +29,15 @@ private val LOG = logger<HyperskillCoursesPanel>()
 class HyperskillCoursesPanel(
   private val platformProvider: HyperskillPlatformProvider,
   private val scope: CoroutineScope,
-  disposable: Disposable
+  private val disposable: Disposable
 ) : CoursesPanel(platformProvider, scope, disposable) {
 
   private var contentPanel: JPanel? = null
+
+  /** Set once the learner has gone to the website to choose a course, see [HyperskillSelectTrackPanel] */
+  private var isWaitingForWebsiteChoice: Boolean = false
+
+  private var reloadJob: Job? = null
 
   init {
     subscribeToLoginEvents(disposable)
@@ -91,7 +99,51 @@ class HyperskillCoursesPanel(
     }
   }
 
-  override fun createNoCoursesPanel(): JPanel = HyperskillSelectTrackPanel()
+  /**
+   * Called from the constructor of [CoursesPanel], before the fields of this class are initialized,
+   * and again after a login
+   */
+  override fun createNoCoursesPanel(): JPanel {
+    return if (isLoggedIn()) {
+      HyperskillSelectTrackPanel(onWebsiteOpened = { waitForWebsiteChoice() }, onRefresh = { reloadCourses() })
+    }
+    else {
+      // A learner without an account has opened no course yet: the list is empty, and this is what they see
+      HyperskillNotLoggedInPanel()
+    }
+  }
+
+  /**
+   * The learner chooses a course or a project on the website and comes back to the IDE.
+   * The list is loaded again each time the IDE is activated until the choice shows up
+   */
+  private fun waitForWebsiteChoice() {
+    if (isWaitingForWebsiteChoice) return
+    isWaitingForWebsiteChoice = true
+    LOG.info("Waiting for a course to be chosen on the website")
+
+    ApplicationManager.getApplication().messageBus.connect(disposable).subscribe(
+      ApplicationActivationListener.TOPIC,
+      object : ApplicationActivationListener {
+        override fun applicationActivated(ideFrame: IdeFrame) {
+          if (isWaitingForWebsiteChoice) {
+            reloadCourses()
+          }
+        }
+      }
+    )
+  }
+
+  private fun reloadCourses() {
+    if (reloadJob?.isActive == true) return
+    reloadJob = scope.launch {
+      updateCoursesAfterLogin(false)
+      if (coursesGroups.isNotEmpty()) {
+        LOG.info("A course chosen on the website has been found")
+        isWaitingForWebsiteChoice = false
+      }
+    }
+  }
 
   override fun createCoursesListPanel() = HyperskillCoursesListPanel()
 

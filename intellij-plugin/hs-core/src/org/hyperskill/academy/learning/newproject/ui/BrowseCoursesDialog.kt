@@ -14,11 +14,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.newproject.ui.coursePanel.SelectCourseBackgroundColor
+import org.hyperskill.academy.learning.stepik.hyperskill.metrics.HyperskillMetricsService
 import org.jetbrains.annotations.NonNls
 import javax.swing.JComponent
 import kotlin.coroutines.CoroutineContext
 
-class BrowseCoursesDialog : OpenCourseDialogBase(), CoroutineScope {
+class BrowseCoursesDialog(place: CourseDialogPlace = CourseDialogPlace.MENU) : OpenCourseDialogBase(), CoroutineScope {
   private val job = SupervisorJob()
   private val panel = CoursesPanelWithTabs(this, disposable)
 
@@ -33,6 +34,7 @@ class BrowseCoursesDialog : OpenCourseDialogBase(), CoroutineScope {
     Disposer.register(disposable) { job.cancel() }
     setupPluginListeners(disposable)
     panel.loadCourses()
+    HyperskillMetricsService.getInstance().courseDialogOpened(place)
   }
 
   override fun createCenterPanel(): JComponent = panel

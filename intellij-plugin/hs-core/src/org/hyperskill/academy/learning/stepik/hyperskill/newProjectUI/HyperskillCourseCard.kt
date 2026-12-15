@@ -18,18 +18,23 @@ private const val INFO_VGAP = 5
 class HyperskillCourseCard(course: Course) : CourseCardComponent(course) {
 
   override fun createBottomComponent(): JPanel {
-    return AcademyCourseInfoComponent(course is HyperskillCourseAdvertiser)
+    val comment = when (course) {
+      is HyperskillCourseAdvertiser -> EduCoreBundle.message("course.dialog.jba.default.card.info")
+      is HyperskillTrackCourse -> EduCoreBundle.message("course.dialog.hyperskill.track.card.info")
+      else -> null
+    }
+    return AcademyCourseInfoComponent(comment)
   }
 }
 
-private class AcademyCourseInfoComponent(isAdvertisingCourse: Boolean) : JPanel(FlowLayout(FlowLayout.LEFT, INFO_HGAP, INFO_VGAP)) {
+private class AcademyCourseInfoComponent(comment: String?) : JPanel(FlowLayout(FlowLayout.LEFT, INFO_HGAP, INFO_VGAP)) {
 
   init {
     val commentLabel = JLabel().apply {
       foreground = GRAY_COLOR
       font = Font(TypographyManager().bodyFont, Font.PLAIN, CoursesDialogFontManager.smallCardFontSize)
-      if (isAdvertisingCourse) {
-        text = EduCoreBundle.message("course.dialog.jba.default.card.info")
+      if (comment != null) {
+        text = comment
       }
     }
 

@@ -10,9 +10,12 @@ import com.intellij.openapi.wm.IdeFrame
 import com.intellij.openapi.wm.StatusBar
 import com.intellij.ui.BalloonLayout
 import com.intellij.util.xmlb.XmlSerializer
+import org.hyperskill.academy.learning.EduBrowser
 import org.hyperskill.academy.learning.EduNames
 import org.hyperskill.academy.learning.EduTestCase
+import org.hyperskill.academy.learning.MockEduBrowser
 import org.hyperskill.academy.learning.MockResponseFactory
+import org.hyperskill.academy.learning.newproject.ui.CourseDialogPlace
 import org.hyperskill.academy.learning.authUtils.AuthorizationPlace
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
@@ -289,6 +292,52 @@ class HyperskillMetricsTest : EduTestCase() {
     val json = HyperskillConnector.getInstance().objectMapper.writeValueAsString(event)
     assertTrue(json, json.contains("\"action\":\"login\""))
     assertTrue(json, json.contains("\"attempts\":2"))
+  }
+
+  @Test
+  fun `test sign up from the course dialog is recorded as a login with its mark`() {
+    logOutFakeHyperskillUser()
+    val connector = HyperskillConnector.getInstance()
+
+    connector.doSignUp(authorizationPlace = AuthorizationPlace.START_COURSE_DIALOG)
+    logInFakeHyperskillUser()
+
+    val event = metricsService.allFrontendEvents(emptyQueue = false).single()
+    assertEquals(HyperskillFrontendEventType.LOGIN, event.action)
+    assertEquals("start_course_dialog", event.target)
+    assertEquals(true, event.context.signUp)
+    val json = connector.objectMapper.writeValueAsString(event)
+    assertTrue(json, json.contains("\"sign_up\":true"))
+    // The website tells it apart by the page it was sent to
+    assertTrue((EduBrowser.getInstance() as MockEduBrowser).lastVisitedUrl!!.contains("utm_content=signup"))
+  }
+
+  @Test
+  fun `test login leaves out the sign up mark`() {
+    logOutFakeHyperskillUser()
+    val connector = HyperskillConnector.getInstance()
+
+    connector.doSignUp(authorizationPlace = AuthorizationPlace.START_COURSE_DIALOG)
+    // The learner came back and said they had an account after all
+    connector.doAuthorize(authorizationPlace = AuthorizationPlace.START_COURSE_DIALOG)
+    logInFakeHyperskillUser()
+
+    val event = metricsService.allFrontendEvents(emptyQueue = false).single()
+    assertNull(event.context.signUp)
+    assertEquals(2, event.context.attempts)
+    assertFalse(connector.objectMapper.writeValueAsString(event).contains("sign_up"))
+    assertTrue((EduBrowser.getInstance() as MockEduBrowser).lastVisitedUrl!!.contains("utm_content=login"))
+  }
+
+  @Test
+  fun `test course dialog opening is recorded with what opened it`() {
+    metricsService.courseDialogOpened(CourseDialogPlace.GREETING)
+
+    val event = metricsService.allFrontendEvents(emptyQueue = false).single()
+    assertEquals(HyperskillFrontendEventType.COURSE_DIALOG, event.action)
+    assertEquals(HyperskillMetricsService.IDE_ROUTE, event.route)
+    assertEquals("greeting", event.target)
+    assertTrue(HyperskillConnector.getInstance().objectMapper.writeValueAsString(event).contains("\"action\":\"course_dialog\""))
   }
 
   @Test

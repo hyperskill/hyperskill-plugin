@@ -57,6 +57,11 @@ class HyperskillPlatformProvider : CoursesPlatformProvider() {
     LOG.info("joinAction called for course: ${course.name}, type: ${course.javaClass.simpleName}")
     val startTime = System.currentTimeMillis()
 
+    if (course is HyperskillTrackCourse) {
+      HyperskillTrackStart.start(course, coursePanel)
+      return
+    }
+
     if (course is HyperskillCourse) {
       // If hyperskillProject is not set (e.g., course created from storage), load it from API
       if (course.hyperskillProject == null) {
@@ -102,12 +107,15 @@ class HyperskillPlatformProvider : CoursesPlatformProvider() {
   }
 
   override suspend fun doLoadCourses(): List<CoursesGroup> {
-    val selectedProject = getSelectedProject()
+    val currentUserInfo = HyperskillConnector.getInstance().getCurrentUserInfo()
+    val selectedProject = currentUserInfo?.hyperskillProjectId?.let { getProject(it) }
+    // With a project the learner continues with its stages, as before. Without one, e.g. on a free account, the course itself is shown
+    val selectedTrack = if (selectedProject == null) currentUserInfo?.trackId?.let { getTrackCourse(it) } else null
     val storedCourses = CoursesStorage.getInstance().state.courses
       .filter { it.type == HYPERSKILL && it.id != selectedProject?.id }
       .map { it.toCourse() }
 
-    val courses = run { listOfNotNull(selectedProject?.course) + storedCourses }
+    val courses = run { listOfNotNull(selectedTrack, selectedProject?.course) + storedCourses }
 
     return if (courses.isNotEmpty()) CoursesGroup.fromCourses(courses) else emptyList()
   }
@@ -119,12 +127,29 @@ class HyperskillPlatformProvider : CoursesPlatformProvider() {
       this
     ).onError { null }
 
-  private fun getSelectedProject(): HyperskillProject? {
-    val currentUserInfo = HyperskillConnector.getInstance().getCurrentUserInfo() ?: return null
-    val projectId = currentUserInfo.hyperskillProjectId ?: return null
-
+  private fun getProject(projectId: Int): HyperskillProject? {
     return HyperskillConnector.getInstance().getProject(projectId).onError {
+      LOG.warn("Failed to load the selected project $projectId: $it")
       return null
     }
+  }
+
+  /** `null` if the course can't be loaded or its language can't be told: there is nothing to start then */
+  private fun getTrackCourse(trackId: Int): HyperskillTrackCourse? {
+    val connector = HyperskillConnector.getInstance()
+    val track = connector.getTrack(trackId).onError {
+      LOG.warn("Failed to load the selected course $trackId: $it")
+      return null
+    }
+    val projects = connector.getProjects(track.projects.take(HyperskillTrackCourse.PROJECTS_TO_TELL_LANGUAGE)).onError {
+      LOG.warn("Failed to load the projects of the selected course $trackId: $it")
+      return null
+    }
+    val language = HyperskillTrackCourse.languageOfProjects(projects)
+    if (language == null) {
+      LOG.warn("The language of the selected course $trackId is unknown: its projects are in ${projects.map { it.language }.distinct()}")
+      return null
+    }
+    return HyperskillTrackCourse(track, language)
   }
 }

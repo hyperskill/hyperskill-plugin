@@ -41,6 +41,7 @@ import org.hyperskill.academy.learning.newproject.ui.coursePanel.CourseSelection
 import org.hyperskill.academy.learning.newproject.ui.coursePanel.DESCRIPTION_AND_SETTINGS_TOP_OFFSET
 import org.hyperskill.academy.learning.newproject.ui.coursePanel.HORIZONTAL_MARGIN
 import org.hyperskill.academy.learning.newproject.ui.errors.SettingsValidationResult
+import org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.HyperskillTrackCourse
 import java.awt.BorderLayout
 import java.io.File
 import java.text.DateFormat
@@ -139,6 +140,13 @@ class CourseSettingsPanel(
     locationField?.let {
       it.component.text = nameToLocation(course)
       settingsComponents.add(it)
+    }
+
+    if (course is HyperskillTrackCourse) {
+      // Its tasks open in the IDE project of its language, which chooses its own location and SDK
+      languageSettings = null
+      isVisible = false
+      return
     }
 
     val configurator = course.configurator

@@ -42,7 +42,11 @@ abstract class EduOAuthCodeFlowConnector<Account : OAuthAccount<*>, SpecificUser
   protected var codeVerifier: String = generateSafeRandomString()
   private var codeChallenge: String? = null
 
-  protected abstract val authorizationUrlBuilder: URIBuilder
+  /**
+   * The page that asks the learner to authorize the IDE.
+   * With [signUp] the learner has said they have no account yet, see [doSignUp]
+   */
+  protected abstract fun authorizationUrlBuilder(signUp: Boolean): URIBuilder
 
   /**
    * Must be changed only with synchronization
@@ -61,14 +65,30 @@ abstract class EduOAuthCodeFlowConnector<Account : OAuthAccount<*>, SpecificUser
    */
   private var pendingLogin: PendingLogin? = null
 
-  private class PendingLogin(val place: AuthorizationPlace, val startedAt: Long, val attempts: Int)
+  private class PendingLogin(val place: AuthorizationPlace, val startedAt: Long, val attempts: Int, val signUp: Boolean)
 
-  @Synchronized
   override fun doAuthorize(
     vararg postLoginActions: Runnable,
     authorizationPlace: AuthorizationPlace
   ) {
-    LOG.info("doAuthorize called for $platformName from $authorizationPlace")
+    startAuthorization(postLoginActions.asList(), authorizationPlace, signUp = false)
+  }
+
+  /**
+   * The same as [doAuthorize] for a learner who said they have no account yet.
+   * It opens the same page: the website can't show its sign-up form to a learner who is already logged in there,
+   * so [authorizationUrlBuilder] only marks the page as opened to sign up
+   */
+  fun doSignUp(
+    vararg postLoginActions: Runnable,
+    authorizationPlace: AuthorizationPlace
+  ) {
+    startAuthorization(postLoginActions.asList(), authorizationPlace, signUp = true)
+  }
+
+  @Synchronized
+  private fun startAuthorization(postLoginActions: List<Runnable>, authorizationPlace: AuthorizationPlace, signUp: Boolean) {
+    LOG.info("Authorization (signUp=$signUp) called for $platformName from $authorizationPlace")
     // Unit tests use completely different port and
     // `OAuthUtils.checkBuiltinPortValid()` always returns false here since it relies only on the default production port number
     if (!isUnitTestMode && !OAuthUtils.checkBuiltinPortValid()) {
@@ -77,9 +97,9 @@ abstract class EduOAuthCodeFlowConnector<Account : OAuthAccount<*>, SpecificUser
     }
 
     this.authorizationPlace = authorizationPlace
-    pendingLogin = PendingLogin(authorizationPlace, System.currentTimeMillis(), (pendingLogin?.attempts ?: 0) + 1)
-    setPostLoginActions(postLoginActions.asList())
-    val url = generateAuthorizationUrl()
+    pendingLogin = PendingLogin(authorizationPlace, System.currentTimeMillis(), (pendingLogin?.attempts ?: 0) + 1, signUp)
+    setPostLoginActions(postLoginActions)
+    val url = generateAuthorizationUrl(signUp)
     LOG.info("Opening authorization URL in browser for $platformName")
     EduBrowser.getInstance().browse(url.toString())
   }
@@ -115,7 +135,7 @@ abstract class EduOAuthCodeFlowConnector<Account : OAuthAccount<*>, SpecificUser
     }
     submissionTabListener?.userLoggedIn()
     // The account is also set when the IDE loads it at startup: that is not a login
-    pendingLogin?.let { loginFinished(it.place, System.currentTimeMillis() - it.startedAt, it.attempts) }
+    pendingLogin?.let { loginFinished(it.place, System.currentTimeMillis() - it.startedAt, it.attempts, it.signUp) }
     pendingLogin = null
     authorizationPlace = null
   }
@@ -123,9 +143,10 @@ abstract class EduOAuthCodeFlowConnector<Account : OAuthAccount<*>, SpecificUser
   /**
    * Called once a login started by [doAuthorize] has succeeded.
    * [durationMs] is the time since the last [doAuthorize], mostly spent in the browser;
-   * [attempts] counts the logins started since the previous one that succeeded, this one included
+   * [attempts] counts the logins started since the previous one that succeeded, this one included;
+   * [signUp] tells whether the last of them was started with [doSignUp]
    */
-  protected open fun loginFinished(place: AuthorizationPlace, durationMs: Long, attempts: Int) {}
+  protected open fun loginFinished(place: AuthorizationPlace, durationMs: Long, attempts: Int, signUp: Boolean) {}
 
   /**
    * Designed to be called in a single place `*Settings.setAccount` for every platform
@@ -221,7 +242,7 @@ abstract class EduOAuthCodeFlowConnector<Account : OAuthAccount<*>, SpecificUser
     }
   }
 
-  private fun generateAuthorizationUrl(): URI {
+  private fun generateAuthorizationUrl(signUp: Boolean): URI {
     state = generateSafeRandomString()
     codeVerifier = generateSafeRandomString()
 
@@ -230,7 +251,7 @@ abstract class EduOAuthCodeFlowConnector<Account : OAuthAccount<*>, SpecificUser
     val digest = md.digest(bytes)
     codeChallenge = Base64.encodeBase64URLSafeString(digest)
 
-    return authorizationUrlBuilder
+    return authorizationUrlBuilder(signUp)
       .addParameter(STATE, state)
       .addParameter("code_challenge", codeChallenge)
       .addParameter("code_challenge_method", "S256")

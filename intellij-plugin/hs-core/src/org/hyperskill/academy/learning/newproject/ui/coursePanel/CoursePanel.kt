@@ -25,6 +25,7 @@ import org.hyperskill.academy.learning.newproject.EduProjectSettings
 import org.hyperskill.academy.learning.newproject.coursesStorage.CoursesStorage
 import org.hyperskill.academy.learning.newproject.ui.courseSettings.CourseSettingsPanel
 import org.hyperskill.academy.learning.newproject.ui.errors.*
+import org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.HyperskillTrackCourse
 import org.jetbrains.annotations.VisibleForTesting
 import java.awt.CardLayout
 import java.awt.Component
@@ -127,6 +128,9 @@ abstract class CoursePanel(parentDisposable: Disposable, isLocationFieldNeeded: 
   }
 
   protected open fun startButtonText(course: Course?): String {
+    if (course is HyperskillTrackCourse) {
+      return EduCoreBundle.message("course.dialog.hyperskill.track.start.button")
+    }
     return EduCoreBundle.message("course.dialog.start.button")
   }
 

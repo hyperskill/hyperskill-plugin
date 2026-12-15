@@ -56,6 +56,12 @@ interface HyperskillEndpoints {
   @GET("api/projects/{id}")
   fun project(@Path("id") projectId: Int): Call<ProjectsList>
 
+  @GET("api/projects")
+  fun projects(@Query("ids", encoded = true) ids: String, @Query("page_size") pageSize: Int = 100): Call<ProjectsList>
+
+  @GET("api/tracks/{id}")
+  fun track(@Path("id") trackId: Int): Call<TracksList>
+
   @GET("api/users/{id}")
   fun user(@Path("id") id: Int): Call<UsersList>
 
