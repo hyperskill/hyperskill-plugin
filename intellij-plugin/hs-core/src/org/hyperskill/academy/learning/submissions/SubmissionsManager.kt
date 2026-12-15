@@ -112,11 +112,15 @@ class SubmissionsManager(private val project: Project) : EduTestAware {
     return submissionsProvider.areSubmissionsAvailable(course)
   }
 
-  fun prepareSubmissionsContentWhenLoggedIn(loadSolutions: () -> Unit = {}) {
+  /**
+   * Loads the submissions of the course in the background, if the learner is logged in.
+   * @return the loading, done once the submissions are in memory
+   */
+  fun prepareSubmissionsContentWhenLoggedIn(loadSolutions: () -> Unit = {}): CompletableFuture<Void> {
     val course = course
-    val submissionsProvider = course?.getSubmissionsProvider() ?: return
+    val submissionsProvider = course?.getSubmissionsProvider() ?: return CompletableFuture.completedFuture(null)
 
-    CompletableFuture.runAsync({
+    return CompletableFuture.runAsync({
       if (!isLoggedIn()) return@runAsync
       val taskToolWindowView = TaskToolWindowView.getInstance(project)
       val platformName = getPlatformName()
