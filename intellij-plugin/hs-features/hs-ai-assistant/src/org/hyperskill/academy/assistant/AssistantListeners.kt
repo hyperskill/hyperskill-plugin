@@ -47,6 +47,7 @@ internal class AssistantEditorListener(private val project: Project) : FileEdito
 internal class AssistantStartupActivity : ProjectActivity {
   override suspend fun execute(project: Project) {
     if (!isAvailable(project)) return
+    AssistantService.getInstance(project).offerAgentChoice()
     withContext(Dispatchers.EDT) {
       val task = project.getCurrentTask() ?: EditorHider.getInstance(project).lastStep
       if (task != null) AssistantService.getInstance(project).openTask(task)

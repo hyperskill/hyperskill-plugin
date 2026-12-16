@@ -1,13 +1,16 @@
 package org.hyperskill.academy.assistant
 
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.wm.ToolWindowId
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.util.EventDispatcher
@@ -85,6 +88,25 @@ internal class AssistantService(private val project: Project, private val scope:
 
   fun addListener(listener: AssistantListener, parentDisposable: Disposable) {
     listeners.addListener(listener, parentDisposable)
+  }
+
+  /**
+   * When there are several agents and the person hasn't chosen, they are asked as soon as the project opens: the notice
+   * in the window of the assistant is easy to miss. The dialog isn't modal, so the project is imported and indexed
+   * meanwhile, and it is closed together with the project.
+   */
+  fun offerAgentChoice(): Job = scope.launch {
+    val backends = AssistantBackends.getInstance()
+    val state = backends.refresh()
+    if (state !is BackendState.SeveralAgents || !backends.mayAsk()) return@launch
+    val dialog = withContext(Dispatchers.EDT) {
+      ChooseAgentDialog.offer(project, state.agents) { backends.settingsChanged() }
+    }
+    scope.coroutineContext[Job]?.invokeOnCompletion {
+      ApplicationManager.getApplication().invokeLater({
+        if (!dialog.isDisposed) dialog.close(DialogWrapper.CANCEL_EXIT_CODE)
+      }, ModalityState.any())
+    }
   }
 
   @RequiresEdt
@@ -262,8 +284,8 @@ internal class AssistantService(private val project: Project, private val scope:
   }
 
   /**
-   * When there are several agents, the person chooses one before the first reply, and not when the project opens:
-   * while a modal dialog is open, the IDE doesn't index or import the project.
+   * When there are several agents and the person has put off the choice, or it was not offered, they choose one before
+   * the first reply. See [offerAgentChoice].
    */
   private suspend fun findAgent(backends: AssistantBackends): BackendState {
     val state = backends.refresh()

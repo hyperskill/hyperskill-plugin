@@ -57,8 +57,9 @@ The plugin starts the command-line program of the agent, so an app that has only
 The plugin looks for them itself, in `PATH` and in the folders of their installers:
 
 - **One agent** answers at once, nobody is asked.
-- **Several:** a window asks which one, right before the first reply. It doesn't come up when the project opens, because
-  the IDE neither indexes nor imports a project while a modal window is open. After "Not Now" the link
+- **Several:** a window asks which one as soon as the project opens. It isn't modal: the IDE neither indexes nor imports
+  a project while a modal window is open, and this one lets the project load behind it. When it was put off, or when
+  the agents were installed later, the same question comes right before the first reply. After "Not Now" the link
   "Choose an agent" stays in the window of the assistant.
 - **None**, or the chosen one isn't signed in or has failed: **prepared replies**. They are made of the result of the
   check, so they fit any task, but they don't see the code and can't answer a question. The window says why.
@@ -167,6 +168,9 @@ On 2026-12-15 and 2026-12-16, on Windows:
 - **The choice of the agent,** in IntelliJ IDEA 2026.3.1 on a machine with Claude Code 2.1.302 and Codex 0.178.0. Both
   were found, the window came up before the first reply and not earlier, and Codex answered. Then Claude Code was chosen
   in the settings and answered without a restart.
+  In the evening the question was moved to the opening of the project, in a window that isn't modal: on the archive
+  of the prototype it came up as the project opened, and the UI test went through a topic behind it while Gradle
+  imported the project.
 - **Codex:** the steps of a stage and of a topic in the same IDE, by the UI tests, 3.2 to 5.7 s for a reply. Its text
   comes as a whole and not in pieces. It also got 97 saved requests, each of them once: no reply holds the solution, the
   usual time is 4.4 s, the longest 6.6 s. One reply to a request in Russian came in English.

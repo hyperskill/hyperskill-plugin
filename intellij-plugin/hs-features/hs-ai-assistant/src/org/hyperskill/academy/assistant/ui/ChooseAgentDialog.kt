@@ -3,6 +3,7 @@ package org.hyperskill.academy.assistant.ui
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.openapi.ui.DialogWrapper
+import com.intellij.openapi.ui.DialogWrapper.IdeModalityType
 import com.intellij.ui.dsl.builder.bind
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.util.concurrency.annotations.RequiresEdt
@@ -17,9 +18,13 @@ import org.jetbrains.annotations.VisibleForTesting
 import javax.swing.JComponent
 
 /**
- * Asks which of the [agents] should answer in the assistant.
+ * Asks which of the [agents] should answer in the assistant. The choice is saved in the settings when the person makes it.
  */
-internal class ChooseAgentDialog(project: Project, private val agents: List<InstalledAgent>) : DialogWrapper(project) {
+internal class ChooseAgentDialog(
+  project: Project,
+  private val agents: List<InstalledAgent>,
+  modality: IdeModalityType = IdeModalityType.IDE
+) : DialogWrapper(project, true, modality) {
   /** Until the person has chosen, the first one that can answer now. */
   var chosen: AgentType = (agents.firstOrNull { it.problem == null } ?: agents.first()).type
 
@@ -33,7 +38,17 @@ internal class ChooseAgentDialog(project: Project, private val agents: List<Inst
     init()
   }
 
+  /** Called after the choice is saved */
+  var onChosen: (() -> Unit)? = null
+
   override fun createCenterPanel(): JComponent = panel
+
+  override fun doOKAction() {
+    super.doOKAction()
+    if (!isOK) return
+    AgentSettings.getInstance().choice = AgentChoice.Chosen(chosen)
+    onChosen?.invoke()
+  }
 
   private fun createPanel(): DialogPanel = panel {
     row { text(message("choose.agent.question")) }
@@ -51,9 +66,19 @@ internal class ChooseAgentDialog(project: Project, private val agents: List<Inst
     fun ask(project: Project, agents: List<InstalledAgent>): Boolean {
       val dialog = ChooseAgentDialog(project, agents)
       dialog.show()
-      if (!dialog.isOK) return false
-      AgentSettings.getInstance().choice = AgentChoice.Chosen(dialog.chosen)
-      return true
+      return dialog.isOK
+    }
+
+    /**
+     * Asks without stopping the IDE: a modal dialog would hold the import and the indexing of the project until it is
+     * closed. The person can work with the project meanwhile.
+     */
+    @RequiresEdt
+    fun offer(project: Project, agents: List<InstalledAgent>, onChosen: () -> Unit): ChooseAgentDialog {
+      val dialog = ChooseAgentDialog(project, agents, IdeModalityType.MODELESS)
+      dialog.onChosen = onChosen
+      dialog.show()
+      return dialog
     }
   }
 }

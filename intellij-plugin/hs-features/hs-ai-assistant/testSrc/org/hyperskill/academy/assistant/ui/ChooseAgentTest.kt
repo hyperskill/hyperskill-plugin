@@ -45,6 +45,38 @@ class ChooseAgentTest : AssistantTestCase() {
   }
 
   @Test
+  fun `test the choice is offered when the project opens`() {
+    installTwo()
+    onDialog { dialog, _ ->
+      assertFalse("A modal dialog would hold the import of the project", dialog.isModal)
+      dialog.performOKAction()
+    }
+    val panel = openPanel { it is BackendState.SeveralAgents }
+    service.offerAgentChoice()
+    waitForState { it is BackendState.Live }
+    assertEquals(1, dialogs)
+    assertEquals(AgentChoice.Chosen(AgentType.CODEX), settings.choice)
+    assertEquals(listOf("Codex"), links(panel))
+
+    askQuestion()
+    assertEquals(1, dialogs)
+    assertTrue(lastMessage.text, lastMessage.text.contains(FAKE_REPLY))
+  }
+
+  @Test
+  fun `test the choice put off when the project opens isn't asked for again`() {
+    installTwo()
+    onDialog { dialog, _ -> dialog.doCancelAction() }
+    val panel = openPanel { it is BackendState.SeveralAgents }
+    service.offerAgentChoice()
+    PlatformTestUtil.waitWithEventsDispatching({ "No dialog" }, { dialogs == 1 }, 10)
+    askQuestion()
+    assertEquals(1, dialogs)
+    assertEquals(AgentChoice.Undecided, settings.choice)
+    assertEquals(listOf("Choose an agent", "Prepared replies"), links(panel))
+  }
+
+  @Test
   fun `test choosing another one in the dialog`() {
     installTwo()
     onDialog { dialog, buttons ->
