@@ -313,6 +313,41 @@ class NodesTest : CourseViewTestBase() {
   }
 
   @Test
+  fun `test no files under theory and questions when the editor is hidden for them`() {
+    Registry.get("hyperskill.hide.editor").setValue(true, testRootDisposable)
+    hyperskillCourseWithFiles {
+      lesson("Topic") {
+        theoryTask("Theory", stepId = 1) {
+          taskFile("task.txt")
+        }
+        quizTask("Question", stepId = 2) {
+          taskFile("task.txt")
+        }
+        quizTask("Data", blockName = "dataset", stepId = 3) {
+          taskFile("task.txt")
+        }
+        eduTask("Problem", stepId = 4) {
+          taskFile("task.txt")
+        }
+      }
+    }
+
+    assertCourseView(
+      """
+      |-Project
+      | -CourseNode Test Hyperskill Project
+      |  -LessonNode Topic
+      |   TaskNode Theory
+      |   TaskNode Question
+      |   -TaskNode Data
+      |    task.txt
+      |   -TaskNode Problem
+      |    task.txt
+    """.trimMargin()
+    )
+  }
+
+  @Test
   fun `test stages of a hyperskill project`() {
     Registry.get("hyperskill.course.view.stages").setValue(true, testRootDisposable)
     val course = hyperskillCourseWithFiles {

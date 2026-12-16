@@ -70,7 +70,7 @@ agent can be changed at any time, its program can be pointed at by hand, and ano
 |---------------------------------|---------|------------------------------------------------------------------------|
 | `hyperskill.assistant.enabled`  | off     | The window of the assistant, the hints at the lines and the settings   |
 | `hyperskill.course.view.stages` | off     | The list of stages in the Course view                                  |
-| `hyperskill.hide.editor`        | off     | Theory and questions open without the editor                           |
+| `hyperskill.hide.editor`        | off     | Theory and questions open without the editor and their files           |
 | `hyperskill.assistant.backend`  | `auto`  | An agent or `prepared`, whatever the settings say. For tests and demos |
 | `hyperskill.assistant.effort`   | `low`   | `low` answers sooner, `medium` and `high` think longer                 |
 
@@ -179,8 +179,8 @@ On 2026-12-15 and 2026-12-16, on Windows:
   The topic is made up for the test. No real topic of the site was opened in the IDE.
 - **Theory and questions without the editor,** in the same IDE, by the UI test `topic without the editor` and with the
   assistant on the prepared replies: the window is resized, a file is opened to try code and closed again, the project
-  is closed on a question and opened again, then a problem with code brings the editor back. Only on 2026.3.1, see
-  below about the versions.
+  is closed on a question and opened again, then a problem with code brings the editor back. The Course view shows no
+  files under theory and questions, and the file of the problem under it. Only on 2026.3.1, see below about the versions.
 - **DataGrip 2026.3.1, an SQL project,** on the prepared replies, on 2026-12-15 only: the list of stages, a failed
   check, a solved stage, the next stage.
 - **With both keys off** the stages of the UI tests in Java and JavaScript pass as before; those in SQL did on

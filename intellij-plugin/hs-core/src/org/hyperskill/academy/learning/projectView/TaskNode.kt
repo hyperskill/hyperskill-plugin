@@ -8,6 +8,7 @@ import com.intellij.psi.PsiDirectory
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.navigation.NavigationUtils.navigateToTask
 import org.hyperskill.academy.learning.projectView.CourseViewUtils.modifyTaskChildNode
+import org.hyperskill.academy.learning.taskToolWindow.EditorHider
 
 open class TaskNode(
   project: Project,
@@ -21,6 +22,14 @@ open class TaskNode(
   override fun getWeight(): Int = item.index
   override fun expandOnDoubleClick(): Boolean = false
   override fun canNavigate(): Boolean = true
+
+  /** The file of theory or a question is only a place to try code, and it's opened from the Task tool window, see [EditorHider] */
+  private val hidesFiles: Boolean
+    get() = EditorHider.isNotNeededFor(item)
+
+  override fun isAlwaysLeaf(): Boolean = hidesFiles
+
+  override fun getChildrenImpl(): Collection<AbstractTreeNode<*>> = if (hidesFiles) emptyList() else super.getChildrenImpl()
 
   override fun navigate(requestFocus: Boolean) {
     navigateToTask(myProject, item)
