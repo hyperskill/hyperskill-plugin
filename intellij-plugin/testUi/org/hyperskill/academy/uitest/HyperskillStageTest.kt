@@ -5,6 +5,7 @@ import com.intellij.driver.model.OnDispatcher
 import com.intellij.driver.sdk.getIdeFrame
 import com.intellij.driver.sdk.getPlugin
 import com.intellij.driver.sdk.indicatorsRunningOrDumbMode
+import com.intellij.driver.sdk.invokeAction
 import com.intellij.driver.sdk.isPluginLoaded
 import com.intellij.driver.sdk.Project
 import com.intellij.driver.sdk.ToolWindowManager
@@ -20,6 +21,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.hyperskill.academy.uitest.remote.AbstractButton
 import org.hyperskill.academy.uitest.remote.BuiltInServerManager
+import org.hyperskill.academy.uitest.remote.DialogWindow
 import org.hyperskill.academy.uitest.remote.GeneralLocalSettings
 import org.hyperskill.academy.uitest.remote.HyperskillConnector
 import org.hyperskill.academy.uitest.remote.LafManager
@@ -32,6 +34,7 @@ import org.hyperskill.academy.uitest.remote.WindowPictures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeFalse
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.net.URI
@@ -52,8 +55,8 @@ import kotlin.time.TimeSource
 
 /**
  * What a learner does with the first stage of a Hyperskill project: opens it from the website, checks the template,
- * which fails, writes a solution, checks it again, which passes, and goes to the next stage. And what a newcomer does
- * with their first topic.
+ * which fails, writes a solution, checks it again, which passes, and goes to the next stage. And what a newcomer does:
+ * looks at the courses and goes through their first topic.
  *
  * The IDE talks to [HyperskillMockServer] instead of hyperskill.org. Each stage is checked the way the server says:
  * the Java project's stages run their tests locally (Gradle and hs-test, which need the network), the JavaScript
@@ -92,6 +95,25 @@ class HyperskillStageTest {
       val log = result.runContext.logsDir.resolve("idea.log").readText()
       assertTrue(FREE_MODE_MESSAGE in log) { "The IDE didn't say why it can't open the project" }
       assertFalse(EDT_ASSERTION in log) { "The plugin touched the UI off the EDT" }
+    }
+  }
+
+  /**
+   * What a newcomer sees first: the course dialog opens by itself after the installation, and **Next** leads to the courses.
+   * A subscription brings the plugins of more languages, and the courses in them move to the tab of this IDE
+   */
+  @Test
+  fun `courses before the login`() {
+    assumeFalse(UiTestIde.isDataGrip, "The test knows which courses are for IntelliJ IDEA")
+    val mock = HyperskillMockServer(emptyList(), catalog = HyperskillMockServer.CatalogFixture.load())
+    withIde("courses", mock, isLoggedIn = false) {
+      assertEquals(listOf("Java from Scratch"), goToCourses())
+      closeCourseDialog()
+
+      loadPlugins(listOf(DATABASE_PLUGIN_ID, "JavaScript", "NodeJS"))
+      invokeAction("HyperskillEducational.BrowseCourses", now = false)
+      assertEquals(listOf("Java from Scratch", "SQL from Scratch", "JavaScript from Scratch"), goToCourses())
+      closeCourseDialog()
     }
   }
 
@@ -232,12 +254,18 @@ class HyperskillStageTest {
     }
   }
 
-  private fun withIde(testName: String, server: HyperskillMockServer, registry: Map<String, String>, scenario: Driver.() -> Unit) {
+  private fun withIde(
+    testName: String,
+    server: HyperskillMockServer,
+    registry: Map<String, String> = emptyMap(),
+    isLoggedIn: Boolean = true,
+    scenario: Driver.() -> Unit
+  ) {
     server.use { mock ->
       val projectsDir = UiTestIde.projectsDir(testName)
       val result = try {
-        UiTestIde.start(testName, mock.url, registry).useDriverAndCloseIde {
-          checkSetup(mock.url, projectsDir)
+        UiTestIde.start(testName, mock.url, registry, isLoggedIn).useDriverAndCloseIde {
+          checkSetup(mock.url, projectsDir, isLoggedIn)
           scenario()
         }
       }
@@ -264,10 +292,10 @@ class HyperskillStageTest {
   }
 
   /** The IDE has read the settings [UiTestIde] wrote, and new projects go to the test's directory */
-  private fun Driver.checkSetup(hyperskillUrl: String, projectsDir: Path) {
+  private fun Driver.checkSetup(hyperskillUrl: String, projectsDir: Path, isLoggedIn: Boolean = true) {
     val url = service(PropertiesComponent::class).getValue(UiTestIde.HYPERSKILL_URL_PROPERTY)
     check(url == hyperskillUrl) { "The IDE uses `$url` as the Hyperskill server, not the mock at $hyperskillUrl" }
-    check(service(HyperskillConnector::class).isLoggedIn()) { "The IDE isn't logged in: hyperskill.xml was not read" }
+    check(service(HyperskillConnector::class).isLoggedIn() == isLoggedIn) { "The IDE has to be logged in: $isLoggedIn, see hyperskill.xml" }
     service(GeneralLocalSettings::class).setDefaultProjectDirectory(projectsDir.toString())
   }
 
@@ -283,6 +311,28 @@ class HyperskillStageTest {
     val enabled = withContext(OnDispatcher.EDT) { utility(PluginEnabler::class).getInstance().enable(descriptors) }
     check(enabled) { "The IDE can't load $toLoad without a restart" }
     waitFor("plugins $pluginIds", timeout = 2.minutes) { pluginIds.all { isPluginLoaded(it) } }
+  }
+
+  /**
+   * Goes from the first step of the course dialog, which tells a learner without an account what Hyperskill Academy is, to the courses
+   *
+   * @return the names of the courses in the first tab, the one of this IDE
+   */
+  private fun Driver.goToCourses(): List<String> {
+    val nextButton = ui.x("//div[@class='JButton' and @text='Next']")
+    waitFor("the first step of the course dialog", timeout = 1.minutes) { nextButton.present() }
+    press(nextButton)
+    val cards = ui.xx("//div[@class='HyperskillCourseCard']")
+    waitFor("the courses", timeout = 1.minutes) { cards.list().isNotEmpty() }
+    // The name is the upper line of a card
+    return cards.list().map { card -> card.getAllVerticallyOrderedUiText().first().joinToString(" ") { it.text } }
+  }
+
+  private fun Driver.closeCourseDialog() {
+    val dialog = ui.x("//div[@class='MyDialog']")
+    val window = dialog.component
+    withContext(OnDispatcher.EDT) { cast(window, DialogWindow::class).getDialogWrapper().close(CANCEL_EXIT_CODE) }
+    waitFor("the course dialog to close", timeout = 10.seconds) { dialog.notPresent() }
   }
 
   /**
@@ -563,6 +613,9 @@ class HyperskillStageTest {
       |    }
       |}
       |""".trimMargin()
+
+    /** `DialogWrapper.CANCEL_EXIT_CODE` */
+    private const val CANCEL_EXIT_CODE = 1
 
     private const val TASK_TOOL_WINDOW = "Task"
     private const val COURSE_INFO_FILE = "course-info.yaml"

@@ -17,7 +17,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.hyperskill.academy.learning.EduLogInListener
-import org.hyperskill.academy.learning.EduNames
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.newproject.ui.CourseCardComponent
@@ -25,11 +24,13 @@ import org.hyperskill.academy.learning.newproject.ui.CoursesPanel
 import org.hyperskill.academy.learning.newproject.ui.coursePanel.SelectCourseBackgroundColor
 import org.hyperskill.academy.learning.newproject.ui.coursePanel.groups.CoursesGroup
 import org.hyperskill.academy.learning.newproject.ui.welcomeScreen.JBACourseFromStorage
+import org.hyperskill.academy.learning.stepik.StepikNames
 import org.hyperskill.academy.learning.stepik.hyperskill.JBA_HELP
 import org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.notLoggedInPanel.HyperskillLoginStrip
 import org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.notLoggedInPanel.HyperskillNotLoggedInPanel
 import org.hyperskill.academy.learning.stepik.hyperskill.settings.HyperskillSettings
 import java.awt.BorderLayout
+import java.awt.Dimension
 import javax.swing.JPanel
 
 private val LOG = logger<HyperskillCoursesPanel>()
@@ -135,7 +136,7 @@ class HyperskillCoursesPanel(
     get() = UIUtil.findComponentOfType(this, HyperskillLoginStrip::class.java)
 
   override fun tabDescription(): String {
-    val linkText = """<a href="$JBA_HELP">${EduNames.JBA}</a>"""
+    val linkText = """<a href="$JBA_HELP">${StepikNames.PLUGIN_NAME}</a>"""
     return EduCoreBundle.message("hyperskill.courses.explanation", linkText)
   }
 
@@ -248,7 +249,7 @@ class HyperskillCoursesPanel(
       tabs.removeAll()
       for (group in groups) {
         val title = EduCoreBundle.message("course.dialog.hyperskill.group.tab", group.name, group.courses.size)
-        tabs.addTab(title, JPanel().apply { preferredSize = JBUI.emptySize() })
+        tabs.addTab(title, EmptyPage())
       }
       tabGroupNames = groups.map { it.name }
       if (groups.isNotEmpty()) {
@@ -259,6 +260,14 @@ class HyperskillCoursesPanel(
     finally {
       isUpdatingTabs = false
     }
+  }
+
+  /**
+   * The list under the tabs is the same for all of them, so their own pages are empty. Still, a page has to be as wide as the dialog:
+   * the tabs ask for the height they would take in the width of their pages, and in a page of no width they stand one under another
+   */
+  private inner class EmptyPage : JPanel() {
+    override fun getPreferredSize(): Dimension = Dimension(tabs.parent?.width ?: 0, 0)
   }
 
   private val selectedGroupName: String?

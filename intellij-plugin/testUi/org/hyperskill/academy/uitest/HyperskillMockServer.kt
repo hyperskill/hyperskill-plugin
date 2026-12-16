@@ -32,12 +32,17 @@ import java.util.concurrent.atomic.AtomicInteger
  * - a submission of a locally checked stage carries the score the IDE has determined, and is accepted with it;
  * - a submission of a remotely checked stage is `evaluation` first, and [remoteCheck] decides it when the IDE asks again.
  *
- * It can also serve the steps of [topics], whose answers [answerCheck] decides, and leads from one topic to the next one.
+ * It can also serve the steps of [topics], whose answers [answerCheck] decides, and leads from one topic to the next one,
+ * and the courses of [catalog], which the course dialog lists.
  *
  * Every request is logged in [requests]. Requests it doesn't know get 404 and are also listed in [unhandledRequests],
  * so a test can tell an endpoint missing here from a bug in the plugin.
  */
-class HyperskillMockServer(projectIds: List<Int>, private val topics: TopicsFixture? = null) : AutoCloseable {
+class HyperskillMockServer(
+  projectIds: List<Int>,
+  private val topics: TopicsFixture? = null,
+  private val catalog: CatalogFixture? = null,
+) : AutoCloseable {
   private val server: HttpServer = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
   private val fixtures: Map<Int, ProjectFixture> = projectIds.associateWith { ProjectFixture.load(it) }
   private val steps: Map<Int, JsonObject> = (fixtures.values.flatMap { it.steps } + topics?.steps.orEmpty()).associateBy { it.int("id") }
@@ -99,6 +104,11 @@ class HyperskillMockServer(projectIds: List<Int>, private val topics: TopicsFixt
       method == "GET" && segments.size == 2 && segments[0] == "projects" -> fixtures[segments[1].toInt()]?.project
       method == "GET" && segments.size == 4 && segments[0] == "projects" && segments[2] == "additional-files" ->
         fixtures[segments[1].toInt()]?.additionalFiles
+      method == "GET" && path == "/api/tracks" && catalog != null -> list("tracks", *catalog.courses.toTypedArray())
+      method == "GET" && path == "/api/projects" && catalog != null -> {
+        val requested = query.getValue("ids").split(',').map { it.trim().toInt() }
+        list("projects", *catalog.projects.filter { it.int("id") in requested }.toTypedArray())
+      }
       method == "GET" && path == "/api/stages" -> fixtures[query.getValue("project").toInt()]?.stages
       method == "GET" && path == "/api/steps" && "ids" in query -> {
         val requested = query.getValue("ids").split(',').map { it.trim().toInt() }
@@ -283,6 +293,20 @@ class HyperskillMockServer(projectIds: List<Int>, private val topics: TopicsFixt
         return TopicsFixture(
           steps = json["steps"]!!.jsonArray.map { it.jsonObject },
           datasets = json["datasets"]!!.jsonObject.entries.associate { (step, dataset) -> step.toInt() to dataset.jsonObject }
+        )
+      }
+    }
+  }
+
+  /** The courses, which the API calls tracks, and their projects. They are made up for the tests */
+  class CatalogFixture(val courses: List<JsonObject>, val projects: List<JsonObject>) {
+    companion object {
+      fun load(): CatalogFixture {
+        val text = checkNotNull(CatalogFixture::class.java.getResource("/hyperskill/catalog.json")).readText()
+        val json = Json.parseToJsonElement(text).jsonObject
+        return CatalogFixture(
+          courses = json["tracks"]!!.jsonArray.map { it.jsonObject },
+          projects = json["projects"]!!.jsonArray.map { it.jsonObject },
         )
       }
     }

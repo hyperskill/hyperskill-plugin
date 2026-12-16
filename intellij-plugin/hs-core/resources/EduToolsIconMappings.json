@@ -40,7 +40,8 @@
               "logoKotlin.svg" : "icons/org/hyperskill/academy/learning/KotlinLogo.svg",
               "logoPython.svg" : "icons/org/hyperskill/academy/learning/PythonLogo.svg",
               "logoScala.svg" : "icons/org/hyperskill/academy/learning/ScalaLogo.svg",
-              "logoShell.svg" : "icons/org/hyperskill/academy/learning/ShellLogo.svg"
+              "logoShell.svg" : "icons/org/hyperskill/academy/learning/ShellLogo.svg",
+              "logoSql.svg" : "icons/org/hyperskill/academy/learning/SqlLogo.svg"
             },
             "platform" : {
               "jetBrainsAcademy@24x24.svg" : "icons/org/hyperskill/academy/learning/JB_academy_course_tab.svg",
