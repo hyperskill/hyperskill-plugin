@@ -6,6 +6,7 @@ import org.hyperskill.academy.assistant.context.TaskContext
 import org.hyperskill.academy.assistant.model.HintLadder
 import org.hyperskill.academy.assistant.model.QuickReply
 import org.hyperskill.academy.assistant.model.Step
+import org.hyperskill.academy.assistant.model.TaskKind
 
 /**
  * What writes the assistant's replies. The chat knows nothing about the model behind it: the request holds everything
@@ -50,13 +51,16 @@ internal class ReplyRequest(
    */
   val mayShowLine: Boolean get() = mayShowLine(step)
 
-  fun mayShowLine(step: Step): Boolean = when (step) {
+  fun mayShowLine(step: Step): Boolean = task.kind == TaskKind.CODE && when (step) {
     is Step.Hint -> step.level >= HintLadder.PLACE_LEVEL || check?.errorLocation != null
     is Step.ExplainFailure -> check?.failure == FailureKind.COMPILATION && check.errorLocation != null
     is Step.ExplainError -> check?.errorLocation != null
     is Step.Walkthrough -> true
-    is Step.Answer, Step.ExplainTask, Step.AskAboutSolution -> false
+    is Step.Answer, Step.ExplainTask, Step.ShowExample, Step.AskQuestion -> false
   }
 
-  val haveFilesChangedSinceCheck: Boolean get() = check != null && check.checkedFiles != task.files
+  /** The check is the judge, and a task that was solved before the project was opened has no check here. */
+  val isSolved: Boolean get() = check?.isSolved ?: task.isSolved
+
+  val haveFilesChangedSinceCheck: Boolean get() = task.kind == TaskKind.CODE && check != null && check.checkedFiles != task.files
 }

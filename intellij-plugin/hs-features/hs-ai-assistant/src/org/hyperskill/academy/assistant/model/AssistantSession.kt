@@ -1,6 +1,8 @@
 package org.hyperskill.academy.assistant.model
 
 import org.hyperskill.academy.assistant.context.CheckSnapshot
+import org.hyperskill.academy.learning.courseFormat.CheckStatus
+import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 
 /**
@@ -10,6 +12,11 @@ import org.hyperskill.academy.learning.courseFormat.tasks.Task
 internal class AssistantSession(var task: Task) {
   private val _messages: MutableList<ChatMessage> = mutableListOf()
   val messages: List<ChatMessage> get() = _messages
+
+  val kind: TaskKind get() = TaskKind.of(task)
+
+  /** Whether the task is a stage of a project, and not a step of a topic. */
+  val isStage: Boolean get() = (task.course as? HyperskillCourse)?.isTaskInProject(task) == true
 
   var lastCheck: CheckSnapshot? = null
     private set
@@ -23,7 +30,9 @@ internal class AssistantSession(var task: Task) {
     private set
 
   val isWalkthrough: Boolean get() = walkthroughStep > 0
-  val isSolved: Boolean get() = lastCheck?.isSolved == true
+
+  /** A task that was solved before the project was opened has no check here. */
+  val isSolved: Boolean get() = lastCheck?.isSolved ?: (task.status == CheckStatus.Solved)
   val isFailed: Boolean get() = lastCheck?.isFailed == true
 
   /** The fact that is shown to the learner next to the name of the stage. */
@@ -42,8 +51,9 @@ internal class AssistantSession(var task: Task) {
 
   fun checkFinished(check: CheckSnapshot) {
     val previous = lastCheck
-    // A new problem starts the ladder from the beginning; the same one goes on from where the learner stopped
-    if (previous != null && check.isFailed && !check.isSameProblem(previous)) {
+    // A new problem starts the ladder from the beginning; the same one goes on from where the learner stopped.
+    // Another wrong answer to the same question is not a new problem
+    if (kind == TaskKind.CODE && previous != null && check.isFailed && !check.isSameProblem(previous)) {
       hintLevel = 0
     }
     lastCheck = check
@@ -55,13 +65,29 @@ internal class AssistantSession(var task: Task) {
 
   fun nextWalkthroughStep(): Int = ++walkthroughStep
 
-  /** What the learner can ask for at any moment; the answers to a question of the assistant are kept in its message. */
-  fun suggestions(hasNextStage: Boolean): List<QuickReply> = when {
-    isSolved -> if (hasNextStage) listOf(QuickReply.NEXT_STAGE) else emptyList()
-    isWalkthrough -> listOfNotNull(QuickReply.NEXT_STEP, QuickReply.EXPLAIN_ERROR.takeIf { isFailed })
-    isFailed -> listOfNotNull(hintReply(), QuickReply.EXPLAIN_ERROR, QuickReply.TASK_IS_UNCLEAR.takeIf { hintLevel == 0 })
-    hintLevel > 0 -> listOf(hintReply(), QuickReply.TASK_IS_UNCLEAR)
-    else -> listOf(QuickReply.TASK_IS_UNCLEAR, QuickReply.WHERE_TO_START, QuickReply.CODE_DOES_NOT_WORK)
+  /**
+   * What the learner can ask for at any moment; the answers to a question of the assistant are kept in its message.
+   *
+   * @param canGoOn whether something comes after this task
+   */
+  fun suggestions(canGoOn: Boolean): List<QuickReply> {
+    val next = listOfNotNull((if (isStage) QuickReply.NEXT_STAGE else QuickReply.NEXT_TASK).takeIf { canGoOn })
+    return when (kind) {
+      TaskKind.THEORY -> listOf(QuickReply.THEORY_IS_UNCLEAR, QuickReply.SHOW_EXAMPLE, QuickReply.CHECK_ME) + next
+      TaskKind.QUESTION -> when {
+        isSolved -> next
+        isWalkthrough -> listOf(QuickReply.NEXT_STEP)
+        isFailed || hintLevel > 0 -> listOfNotNull(hintReply(), QuickReply.QUESTION_IS_UNCLEAR.takeIf { hintLevel == 0 || !isFailed })
+        else -> listOf(QuickReply.QUESTION_IS_UNCLEAR, hintReply())
+      }
+      TaskKind.CODE -> when {
+        isSolved -> next
+        isWalkthrough -> listOfNotNull(QuickReply.NEXT_STEP, QuickReply.EXPLAIN_ERROR.takeIf { isFailed })
+        isFailed -> listOfNotNull(hintReply(), QuickReply.EXPLAIN_ERROR, QuickReply.TASK_IS_UNCLEAR.takeIf { hintLevel == 0 })
+        hintLevel > 0 -> listOf(hintReply(), QuickReply.TASK_IS_UNCLEAR)
+        else -> listOf(QuickReply.TASK_IS_UNCLEAR, QuickReply.WHERE_TO_START, QuickReply.CODE_DOES_NOT_WORK)
+      }
+    }
   }
 
   fun hintReply(): QuickReply = when {

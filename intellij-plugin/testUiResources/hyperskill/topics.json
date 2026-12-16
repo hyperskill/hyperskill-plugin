@@ -1,0 +1,131 @@
+{
+  "steps": [
+    {
+      "id": 900001,
+      "title": "Dividing whole numbers",
+      "topic": 9001,
+      "topic_theory": 900001,
+      "position": 1,
+      "type": "theory",
+      "block": {
+        "name": "text",
+        "options": {
+          "language": ""
+        },
+        "text": "<h5 id=\"whole-numbers\">Whole numbers</h5>\n<p>A variable in Java has a type, and the type says what the variable can hold. The type <code class=\"language-java\">int</code> holds whole numbers: <code class=\"language-java\">0</code>, <code class=\"language-java\">42</code>, <code class=\"language-java\">-7</code>. It can't hold a fraction.</p>\n<pre><code class=\"language-java\">int apples = 7;\nint friends = 2;</code></pre>\n<h5 id=\"division\">Division of two int values</h5>\n<p>When both sides of <code class=\"language-java\">/</code> are <code class=\"language-java\">int</code>, the result is an <code class=\"language-java\">int</code> as well. Java doesn't round it to the nearest number: it throws the fractional part away.</p>\n<pre><code class=\"language-java\">System.out.println(apples / friends); // 3</code></pre>\n<h5 id=\"remainder\">The remainder</h5>\n<p>The operator <code class=\"language-java\">%</code> gives what is left after the division: seven apples for two friends leave one apple.</p>\n<pre><code class=\"language-java\">System.out.println(apples % friends); // 1</code></pre>\n<p>If the left side is smaller than the right one, the remainder is the left side itself: <code class=\"language-java\">3 % 5</code> is <code class=\"language-java\">3</code>.</p>",
+        "video": null
+      },
+      "check_profile": "",
+      "framework": null,
+      "is_completed": false,
+      "is_ide_compatible": true,
+      "is_next": false,
+      "is_recommended": true,
+      "is_remote_tested": false,
+      "project": null,
+      "stage": null,
+      "updated_at": "2026-12-01T00:00:00Z"
+    },
+    {
+      "id": 900002,
+      "title": "Two operators",
+      "topic": 9001,
+      "topic_theory": 900001,
+      "position": 2,
+      "type": "practice",
+      "block": {
+        "name": "choice",
+        "options": {
+          "language": ""
+        },
+        "text": "<p>What does this code print?</p>\n<pre><code class=\"language-java\">int candies = 17;\nint kids = 5;\nSystem.out.println(candies / kids + candies % kids);</code></pre>",
+        "video": null
+      },
+      "check_profile": "",
+      "framework": null,
+      "is_completed": false,
+      "is_ide_compatible": true,
+      "is_next": false,
+      "is_recommended": true,
+      "is_remote_tested": false,
+      "project": null,
+      "stage": null,
+      "updated_at": "2026-12-01T00:00:00Z"
+    },
+    {
+      "id": 900003,
+      "title": "Hours and minutes",
+      "topic": 9001,
+      "topic_theory": 900001,
+      "position": 3,
+      "type": "practice",
+      "block": {
+        "name": "code",
+        "text": "<p>The program reads a number of minutes. Print two numbers separated by a space: how many whole hours there are in it and how many minutes are left.</p>",
+        "video": null,
+        "options": {
+          "code_templates": {
+            "java17": "import java.util.Scanner;\n\nclass Main {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        // put your code here\n    }\n}\n"
+          },
+          "execution_memory_limit": 256,
+          "execution_time_limit": 8,
+          "language": "",
+          "limits": {},
+          "samples": [
+            [
+              "125",
+              "2 5"
+            ]
+          ]
+        }
+      },
+      "check_profile": "",
+      "framework": null,
+      "is_completed": false,
+      "is_ide_compatible": true,
+      "is_next": false,
+      "is_recommended": true,
+      "is_remote_tested": false,
+      "project": null,
+      "stage": null,
+      "updated_at": "2026-12-01T00:00:00Z"
+    },
+    {
+      "id": 900011,
+      "title": "Numbers with a fraction",
+      "topic": 9002,
+      "topic_theory": 900011,
+      "position": 1,
+      "type": "theory",
+      "block": {
+        "name": "text",
+        "options": {
+          "language": ""
+        },
+        "text": "<h5 id=\"double\">Numbers with a fraction</h5>\n<p>The type <code class=\"language-java\">double</code> holds numbers with a fraction. If at least one side of <code class=\"language-java\">/</code> is a <code class=\"language-java\">double</code>, the result is a <code class=\"language-java\">double</code> too.</p>\n<pre><code class=\"language-java\">System.out.println(7 / 2.0); // 3.5</code></pre>",
+        "video": null
+      },
+      "check_profile": "",
+      "framework": null,
+      "is_completed": false,
+      "is_ide_compatible": true,
+      "is_next": false,
+      "is_recommended": true,
+      "is_remote_tested": false,
+      "project": null,
+      "stage": null,
+      "updated_at": "2026-12-01T00:00:00Z"
+    }
+  ],
+  "datasets": {
+    "900002": {
+      "is_multiple_choice": false,
+      "options": [
+        "<code>3.4</code>",
+        "<code>5</code>",
+        "<code>5.4</code>",
+        "<code>6</code>"
+      ]
+    }
+  }
+}

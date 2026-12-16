@@ -3,6 +3,7 @@ package org.hyperskill.academy.assistant.context
 import com.intellij.openapi.project.Project
 import com.intellij.util.concurrency.annotations.RequiresReadLock
 import org.hyperskill.academy.assistant.messages.EduAssistantBundle
+import org.hyperskill.academy.assistant.model.TaskKind
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.ext.getFormattedTaskText
@@ -11,6 +12,7 @@ import org.hyperskill.academy.learning.courseFormat.ext.isTestFile
 import org.hyperskill.academy.learning.courseFormat.ext.languageDisplayName
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
+import org.hyperskill.academy.learning.courseFormat.tasks.TheoryTask
 import org.hyperskill.academy.learning.navigation.NavigationUtils
 import org.hyperskill.academy.learning.selectedTaskFile
 
@@ -20,12 +22,19 @@ import org.hyperskill.academy.learning.selectedTaskFile
  * There is no data about the person here: no name, no email, no paths of the machine.
  */
 internal class TaskContext(
+  val kind: TaskKind,
+  val isSolved: Boolean,
   val program: String,
   val language: String,
   val place: Place,
   val stages: List<Stage>,
   val topics: List<String>,
+  /** What the learner has read before this task, if the task belongs to a topic. */
+  val theory: String?,
+  /** The statement of the task, the question or the text of the theory. */
   val statement: String,
+  /** `null` if the task is not a question. */
+  val question: QuestionContext?,
   /** The learner's files by their path in the task. Test files are not there: the learner doesn't write them. */
   val files: Map<String, String>,
   val openFile: String?
@@ -42,12 +51,16 @@ internal class TaskContext(
     fun of(project: Project, task: Task): TaskContext {
       val course = task.course
       return TaskContext(
+        kind = TaskKind.of(task),
+        isSolved = task.status == CheckStatus.Solved,
         program = programName(course),
         language = course.languageDisplayName,
         place = placeOf(task),
         stages = stagesOf(task),
         topics = topicsOf(task),
-        statement = StatementText.fromHtml(task.getFormattedTaskText(project) ?: task.descriptionText),
+        theory = task.lesson.taskList.firstOrNull { it is TheoryTask && it != task }?.let { textOf(project, it) },
+        statement = textOf(project, task),
+        question = QuestionContext.of(task),
         files = filesOf(project, task),
         openFile = project.selectedTaskFile?.takeIf { it.task == task && it.isVisible && !it.isTestFile }?.name
       )
@@ -59,6 +72,9 @@ internal class TaskContext(
       .mapNotNull { file -> file.getText(project)?.let { file.name to it } }
       .toMap()
 
+    private fun textOf(project: Project, task: Task): String =
+      StatementText.fromHtml(task.getFormattedTaskText(project) ?: task.descriptionText)
+
     fun placeOf(task: Task): Place {
       val stages = stagesOf(task)
       return if (stages.isNotEmpty()) {
@@ -66,11 +82,14 @@ internal class TaskContext(
         Place(EduAssistantBundle.message("place.stage", task.index, stages.size), title)
       }
       else {
-        Place(task.lesson.presentableName, task.presentableName)
+        val topic = task.lesson.presentableName
+        // The theory has the name of its topic, so it would be written twice
+        val isTopicItself = task is TheoryTask && task.presentableName == topic
+        Place(topic, if (isTopicItself) EduAssistantBundle.message("place.theory") else task.presentableName)
       }
     }
 
-    fun nextStageTitle(task: Task): String? {
+    fun nextTaskTitle(task: Task): String? {
       val next = NavigationUtils.nextTask(task) ?: return null
       return stagesOf(next).getOrNull(next.index - 1)?.title ?: next.presentableName
     }

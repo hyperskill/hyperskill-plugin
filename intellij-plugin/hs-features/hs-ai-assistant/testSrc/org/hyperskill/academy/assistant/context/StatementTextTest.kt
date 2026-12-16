@@ -32,4 +32,30 @@ class StatementTextTest {
       "<script>alert(1)</script><table><tr><th>a</th><th>b</th></tr><tr><td>1</td><td>2</td></tr></table>"
     )
   )
+
+  @Test
+  fun `test paragraphs in lists and in cells`() = assertEquals(
+    """
+      Literals:
+
+      - **Integer** numbers
+      - strings
+
+        ```
+        "text"
+        ```
+
+        - in double quotes
+      - characters
+
+      Type | Example |
+      int | 1 or 2 |
+    """.trimIndent(),
+    StatementText.fromHtml(
+      "<p>Literals:</p>\n<ul>\n<li>\n<p>**Integer** numbers</p>\n</li>\n" +
+      "<li><p>strings</p><pre><code>\"text\"</code></pre><ul><li><p>in double quotes</p></li></ul></li>\n" +
+      "<li><p>characters</p></li>\n</ul>" +
+      "<table><tr><th><p>Type</p></th><th><p>Example</p></th></tr><tr><td><p>int</p></td><td><p>1</p><p>or 2</p></td></tr></table>"
+    )
+  )
 }

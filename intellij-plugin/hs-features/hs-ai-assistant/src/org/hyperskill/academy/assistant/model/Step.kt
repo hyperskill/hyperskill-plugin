@@ -11,8 +11,11 @@ internal sealed class Step {
   /** One step of the hint ladder, see [HintLadder]. */
   data class Hint(val level: Int) : Step()
 
-  /** Tell the task in other words. */
+  /** Tell the task, the question or the theory in other words. */
   object ExplainTask : Step()
+
+  /** Show one more example of what the theory tells. */
+  object ShowExample : Step()
 
   /** Tell what the message of the last check means. */
   object ExplainError : Step()
@@ -20,10 +23,13 @@ internal sealed class Step {
   /** Answer what the learner has typed. */
   object Answer : Step()
 
-  /** The task is solved: one question about the learner's own code. */
-  object AskAboutSolution : Step()
+  /**
+   * One question that shows whether the learner understands: their own code or their answer when the task is solved,
+   * or the theory when they ask to check them.
+   */
+  object AskQuestion : Step()
 
-  /** The hints are over, and the learner agreed to go through the solution: the next thing to write, in words. */
+  /** The hints are over, and the learner agreed to go through the solution: the next thing to write or to think of, in words. */
   data class Walkthrough(val number: Int) : Step()
 }
 

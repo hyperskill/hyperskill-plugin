@@ -111,7 +111,7 @@ class PromptBuilderTest : AssistantTestCase() {
     assertFalse("The place of an error is a hint already", mayPoint(Step.ExplainFailure, exception))
     assertFalse(mayPoint(Step.ExplainFailure, wrongAnswer))
     assertTrue(mayPoint(Step.ExplainError, exception))
-    assertFalse(mayPoint(Step.AskAboutSolution, CheckResult.SOLVED))
+    assertFalse(mayPoint(Step.AskQuestion, CheckResult.SOLVED))
   }
 
   @Test
@@ -143,7 +143,7 @@ class PromptBuilderTest : AssistantTestCase() {
   ): ReplyRequest {
     val context = runReadAction { TaskContext.of(project, stage) }
     val task = if (files == null) context
-    else with(context) { TaskContext(program, language, place, stages, topics, statement, files, openFile) }
+    else with(context) { TaskContext(kind, isSolved, program, language, place, stages, topics, theory, statement, question, files, openFile) }
     val check = result?.let { CheckSnapshot.of(it, context.files, PathCleaner(null, null)) }
     return ReplyRequest(task, check, step, conversation, hintLevel = 1, isWalkthrough = false)
   }

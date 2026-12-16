@@ -13,6 +13,7 @@ of the Hyperskill API, so the tests need no account and see the same data on eve
 | `sql stage checked remotely`          | 272, Library Management System    | `main.sql` sent to the server, which tests it: wrong, then correct; Next    |
 | `sql step stage`                      | 358, Databases for Sales          | A `sql` step: `query.sql` sent as the answer, correct; Next                 |
 | `java stage with the assistant`       | 113, Simple Chat Bot with Java    | The [AI assistant](AiAssistantPrototype.md): hints, walkthrough, Next       |
+| `topic with the assistant`            | None, a topic made up for it      | Theory, a question, a problem with code and the next topic, with its help   |
 
 Every stage test also checks that the Project tool window shows the course tree, and fails when the IDE reported an
 error and blamed the plugin for it (`Plugin to blame` in `idea.log`): a learner would see it in the IDE.
@@ -43,12 +44,16 @@ The tests take two to three minutes once Gradle, the JDK and the course's depend
 - **A desktop the IDE can take.** The IDE window comes to the front, and Starter captures the whole screen when a test
   fails (`log/screenshots` of the test's directory). The tests take their own screenshots only with
   `-PuiTestScreenshots=true`. Run them where the screen shows nothing private: a virtual machine, a separate user
-  session, CI. `java stage with the assistant` also leaves pictures of the IDE's own windows, with nothing else on them.
+  session, CI. The two tests with the assistant also leave pictures of the IDE's own windows, with nothing else on them.
 - **One test IDE at a time.** Starter gives every IDE the same ports (11111 for the built-in server, 7777 for JMX).
 
-`java stage with the assistant` runs on prepared replies. With `-PuiTestAssistant=claude` the replies come from Claude
-Code, which has to be installed and signed in on the machine: about ten requests on that subscription. The test then
-checks that every reply arrives, and what they say is in the pictures.
+`java stage with the assistant` and `topic with the assistant` run on prepared replies. With `-PuiTestAssistant=claude`
+the replies come from Claude Code, which has to be installed and signed in on the machine: about ten requests a test on
+that subscription. The tests then check that every reply arrives, and what they say is in the pictures.
+
+`topic with the assistant` chooses an answer in the form under the question, and the form is a page in the embedded
+browser. The IDE that the build extracts for 2026.2 and 2026.3 has no files of that browser, so there this test is
+skipped. Run it in an installed IntelliJ IDEA: `-PuiTestIdeHome=<its home>`.
 
 Everything a run leaves is in `intellij-plugin/build/ui-tests/`:
 

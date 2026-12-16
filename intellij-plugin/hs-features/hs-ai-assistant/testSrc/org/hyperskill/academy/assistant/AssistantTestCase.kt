@@ -27,6 +27,7 @@ abstract class AssistantTestCase : EduTestCase() {
   internal val session: AssistantSession get() = service.session ?: error("No task is open in the assistant")
   internal val lastMessage: ChatMessage get() = session.messages.last()
 
+  /** The task that is open when a test starts. */
   protected lateinit var stage: Task
 
   override fun setUp() {
@@ -50,7 +51,7 @@ abstract class AssistantTestCase : EduTestCase() {
     }
   }
 
-  private fun createProject(): Task {
+  protected open fun createProject(): Task {
     val course = hyperskillCourseWithFiles(name = "Statistics Calculator", language = PlainTextLanguage.INSTANCE) {
       frameworkLesson("Statistics Calculator", isTemplateBased = false) {
         eduTask("Sum", stepId = 1) {
@@ -84,10 +85,10 @@ abstract class AssistantTestCase : EduTestCase() {
     return lastMessage
   }
 
-  internal fun finishCheck(result: CheckResult): ChatMessage {
-    service.checkStarted(stage)
-    stage.status = result.status
-    service.checkFinished(stage, result)
+  internal fun finishCheck(result: CheckResult, task: Task = stage): ChatMessage {
+    service.checkStarted(task)
+    task.status = result.status
+    service.checkFinished(task, result)
     return waitForReply()
   }
 
@@ -126,6 +127,13 @@ average([])      # 0</code></pre>
         message = CheckUtils.SYNTAX_ERROR_MESSAGE,
         details = "  File \"main.py\", line 4\n    def average(numbers)\n                        ^\nSyntaxError: expected ':'"
       )
+
+    /** A test from the statement of a code problem has failed. The text is what `CodeQuiz` of the server makes */
+    fun failedOnServer(result: String, output: String, error: String? = null): CheckResult = CheckResult(
+      CheckStatus.Failed,
+      "Failed test #1 of 3. $result\n\nThis is a sample test from the problem statement!\n\nTest input:\n125\n" +
+      "Correct output:\n2 5\n\nYour code output:\n$output\n" + (if (error == null) "" else "\nError:\n$error")
+    )
 
     val wrongAnswer: CheckResult
       get() = CheckResult(CheckStatus.Failed, message = "Wrong answer in test #1", diff = CheckResultDiff(expected = "6.0", actual = "6"))

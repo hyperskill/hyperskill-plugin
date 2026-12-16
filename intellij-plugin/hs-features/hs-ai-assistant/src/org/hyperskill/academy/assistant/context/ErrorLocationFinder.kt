@@ -18,7 +18,8 @@ internal object ErrorLocationFinder {
 
   private fun findInPart(text: String, files: Map<String, String>): CodeLocation? {
     val candidates = files.flatMap { (path, code) ->
-      val name = Regex.escape(path.substringAfterLast('/'))
+      // The server calls the file `main.kt` where the course has `Main.kt`
+      val name = "(?i:${Regex.escape(path.substringAfterLast('/'))})"
       val lineCount = code.lineSequence().count()
       // `File "main.py", line 5`: Python prints the most recent call last
       val python = Regex("""File "(?:[^"\n]*[/\\])?$name", line (\d+)""").findAll(text).map { -it.range.first to it }

@@ -99,6 +99,37 @@ class AssistantPanelTest : AssistantTestCase() {
     assertEquals(0, bar.value)
   }
 
+  @Test
+  fun `test a reply that doesn't fit is shown from its beginning`() {
+    panel
+    finishCheck(exception)
+    service.say("what is an empty list?")
+    waitForReply()
+    layOut(340, 420)
+    PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+    val bar = UIUtil.findComponentsOfType(panel, JBScrollPane::class.java).first { it.viewport.view is ConversationView }.verticalScrollBar
+    fun topOfNewest() = UIUtil.findComponentsOfType(panel, MessageView::class.java).last().y
+
+    val reply = session.add(ChatMessage.expectedFromAssistant())
+    panel.conversationChanged()
+    for (words in listOf(5, 100, 200)) {
+      reply.showPart("a long reply " + "with many words ".repeat(words))
+      panel.messageChanged(reply)
+      layOut(340, 420)
+      PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+      if (words > 5) assertEquals(topOfNewest() - 12, bar.value)
+    }
+
+    // The learner reads on, and what comes after that doesn't take them away
+    bar.value += 200
+    val value = bar.value
+    reply.complete(reply.text + "and more words ".repeat(50), replies = listOf(QuickReply.NEXT_HINT))
+    panel.conversationChanged()
+    layOut(340, 420)
+    PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+    assertEquals(value, bar.value)
+  }
+
   /** Doesn't check anything: the pictures are for a look at the window without starting the IDE. */
   @Test
   fun `test pictures`() {

@@ -5,11 +5,12 @@ import org.hyperskill.academy.assistant.context.CheckSnapshot
 import org.hyperskill.academy.assistant.context.FailureKind
 import org.hyperskill.academy.assistant.messages.EduAssistantBundle.message
 import org.hyperskill.academy.assistant.model.Step
+import org.hyperskill.academy.assistant.model.TaskKind
 import org.hyperskill.academy.learning.isUnitTestMode
 
 /**
  * Replies without a model. They are made of the result of the check, so they fit any task, but they know nothing about
- * the code. This is what the assistant falls back to, and what the tests run on.
+ * the code, the question or the theory. This is what the assistant falls back to, and what the tests run on.
  */
 internal class PreparedBackend : AssistantBackend {
   override suspend fun reply(request: ReplyRequest, onText: (String) -> Unit): String {
@@ -31,14 +32,49 @@ internal class PreparedBackend : AssistantBackend {
 }
 
 internal object PreparedReplies {
-  fun text(request: ReplyRequest): String = when (val step = request.step) {
+  fun text(request: ReplyRequest): String = when (request.task.kind) {
+    TaskKind.CODE -> code(request)
+    TaskKind.QUESTION -> question(request)
+    TaskKind.THEORY -> theory(request.step)
+  }
+
+  private fun code(request: ReplyRequest): String = when (val step = request.step) {
     is Step.ExplainFailure -> explainFailure(request)
     is Step.ExplainError -> explainError(request.check)
     is Step.Hint -> hint(request, step.level)
     is Step.ExplainTask -> message("prepared.task")
-    is Step.AskAboutSolution -> message("prepared.solved")
-    is Step.Answer -> message("prepared.answer")
+    is Step.AskQuestion -> message("prepared.solved")
+    is Step.Answer, Step.ShowExample -> message("prepared.answer")
     is Step.Walkthrough -> message("prepared.walkthrough")
+  }
+
+  private fun question(request: ReplyRequest): String = when (val step = request.step) {
+    is Step.ExplainFailure, Step.ExplainError -> questionFailure(request)
+    is Step.ExplainTask -> message("prepared.question")
+    is Step.Hint -> when (step.level) {
+      1 -> message("prepared.question.hint.1")
+      2 -> message("prepared.question.hint.2")
+      3 -> message("prepared.question.hint.3")
+      else -> message("prepared.question.hint.4")
+    }
+    is Step.AskQuestion -> message("prepared.question.solved")
+    is Step.Answer, Step.ShowExample -> message("prepared.answer")
+    is Step.Walkthrough -> message("prepared.walkthrough")
+  }
+
+  private fun questionFailure(request: ReplyRequest): String {
+    val check = request.check ?: return message("prepared.answer")
+    if (check.failure == FailureKind.ENVIRONMENT) return message("prepared.question.failed.environment", check.title.ifEmpty { "-" })
+    val comment = check.message.takeIf { it.isNotBlank() && !it.matches(PromptBuilder.NO_COMMENT) }
+    val happened = if (comment == null) message("prepared.question.failed") else message("prepared.question.failed.comment", comment)
+    return if (request.isWalkthrough) happened else "$happened\n\n${message("prepared.offer")}"
+  }
+
+  private fun theory(step: Step): String = when (step) {
+    is Step.ShowExample -> message("prepared.theory.example")
+    is Step.AskQuestion -> message("prepared.theory.question")
+    is Step.Answer -> message("prepared.answer.theory")
+    else -> message("prepared.theory")
   }
 
   private fun explainFailure(request: ReplyRequest): String {
@@ -49,8 +85,12 @@ internal object PreparedReplies {
         val location = check.errorLocation ?: return message("prepared.failed.compilation")
         return "@line ${location.file}:${location.line}\n" + message("prepared.failed.compilation.at", location.line)
       }
-      FailureKind.EXCEPTION -> message("prepared.failed.exception", check.errorName ?: check.title)
+      FailureKind.EXCEPTION -> {
+        val errorName = check.errorName
+        if (errorName == null) message("prepared.failed.feedback", check.title) else message("prepared.failed.exception", errorName)
+      }
       FailureKind.TIMEOUT -> message("prepared.failed.timeout")
+      FailureKind.MEMORY -> message("prepared.failed.memory")
       else -> wrongAnswer(check)
     }
     return if (request.isWalkthrough) happened else "$happened\n\n${message("prepared.offer")}"
@@ -63,6 +103,7 @@ internal object PreparedReplies {
       val feedback = feedback(check)
       return if (feedback.isEmpty()) message("prepared.failed.wrong.answer") else message("prepared.failed.feedback", feedback)
     }
+    if (check.actual.isBlank()) return message("prepared.failed.no.output")
     if (expected.size == 1 && actual.size == 1) return message("prepared.failed.diff", expected.single(), actual.single())
     val line = expected.indices.firstOrNull { expected[it] != actual.getOrNull(it) } ?: return message("prepared.failed.extra.output")
     return message("prepared.failed.diff.line", line + 1, expected[line], actual.getOrNull(line).orEmpty())

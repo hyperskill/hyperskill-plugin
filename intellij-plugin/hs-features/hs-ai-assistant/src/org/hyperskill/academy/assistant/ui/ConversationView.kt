@@ -5,6 +5,7 @@ import com.intellij.util.ui.JBUI
 import org.hyperskill.academy.assistant.AssistantIcons
 import org.hyperskill.academy.assistant.messages.EduAssistantBundle
 import org.hyperskill.academy.assistant.model.ChatMessage
+import org.hyperskill.academy.assistant.model.TaskKind
 import java.awt.Dimension
 import java.awt.Rectangle
 import javax.swing.JViewport
@@ -24,7 +25,9 @@ internal class ConversationView(private val actions: MessageActions) : StackPane
     add(welcome)
   }
 
-  fun showMessages(messages: List<ChatMessage>) {
+  /** @param kind what the learner does on this step: it decides what the greeting says */
+  fun showMessages(messages: List<ChatMessage>, kind: TaskKind) {
+    welcome.update(kind)
     if (views.map { it.message } != messages) {
       val known = views.associateBy { it.message }
       views.clear()
@@ -43,6 +46,12 @@ internal class ConversationView(private val actions: MessageActions) : StackPane
 
   fun boundsOf(message: ChatMessage): Rectangle? = views.find { it.message === message }?.bounds
 
+  /** Where the newest message begins. The panel asks for it while it is laid out itself, when the messages are not in place yet. */
+  fun topOfNewestMessage(): Int? {
+    doLayout()
+    return views.lastOrNull()?.y
+  }
+
   override fun getPreferredSize(): Dimension {
     // The view of a scroll pane is asked for its height before it gets its new width
     val width = (parent as? JViewport)?.width?.takeIf { it > 0 } ?: width
@@ -60,13 +69,25 @@ internal class ConversationView(private val actions: MessageActions) : StackPane
    * is quiet until something happens.
    */
   private class Welcome : StackPanel(gap = 0) {
+    private val text = MessageText()
+
     init {
       isOpaque = false
       add(JBLabel(AssistantIcons.MascotGreeting, SwingConstants.LEADING).apply { border = JBUI.Borders.emptyLeft(12) })
       add(Bubble().apply {
         setColors(AssistantColors.bubble, AssistantColors.bubbleBorder)
-        add(MessageText().apply { showMarkdown(EduAssistantBundle.message("chat.welcome")) })
+        add(text)
       })
+    }
+
+    fun update(kind: TaskKind) {
+      text.showMarkdown(
+        when (kind) {
+          TaskKind.THEORY -> EduAssistantBundle.message("chat.welcome.theory")
+          TaskKind.QUESTION -> EduAssistantBundle.message("chat.welcome.question")
+          TaskKind.CODE -> EduAssistantBundle.message("chat.welcome")
+        }
+      )
     }
   }
 }

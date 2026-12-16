@@ -15,4 +15,6 @@ dependencies {
   compileOnly(libs.jsoup)
 
   testImplementation(project(":intellij-plugin:hs-core", "testOutput"))
+  // The tests read the data of questions in the format of the server. `hs-core` brings the library at runtime
+  testCompileOnly(libs.jackson.dataformat.yaml)
 }

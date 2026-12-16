@@ -29,6 +29,7 @@ import org.hyperskill.academy.assistant.backend.ReplyRequest
 import org.hyperskill.academy.assistant.context.CheckSnapshot
 import org.hyperskill.academy.assistant.context.FailureKind
 import org.hyperskill.academy.assistant.context.PathCleaner
+import org.hyperskill.academy.assistant.context.QuestionContext
 import org.hyperskill.academy.assistant.context.TaskContext
 import org.hyperskill.academy.assistant.editor.LineHints
 import org.hyperskill.academy.assistant.messages.EduAssistantBundle.message
@@ -39,11 +40,14 @@ import org.hyperskill.academy.assistant.model.CodeLocation
 import org.hyperskill.academy.assistant.model.HintMark
 import org.hyperskill.academy.assistant.model.QuickReply
 import org.hyperskill.academy.assistant.model.Step
+import org.hyperskill.academy.assistant.model.TaskKind
 import org.hyperskill.academy.assistant.ui.AssistantToolWindowFactory
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.isUnitTestMode
 import org.hyperskill.academy.learning.navigation.NavigationUtils
+import org.hyperskill.academy.learning.stepik.hyperskill.completeTheoryStepInBackground
+import org.hyperskill.academy.learning.stepik.hyperskill.openNextActivity
 import org.jetbrains.annotations.TestOnly
 import java.util.EventListener
 
@@ -58,8 +62,9 @@ internal interface AssistantListener : EventListener {
 /**
  * Leads the conversation about the current task: decides when the assistant speaks and what it has to say.
  *
- * It is quiet by default and speaks at three moments: the learner asks, the check fails, the task is solved. The words come
- * from an [org.hyperskill.academy.assistant.backend.AssistantBackend]. The service never changes the learner's files.
+ * It is quiet by default and speaks at three moments: the learner asks, the check fails, the task is solved. Theory has no
+ * check, so there it only answers. The words come from an [org.hyperskill.academy.assistant.backend.AssistantBackend].
+ * The service never changes the learner's files.
  */
 @Service(Service.Level.PROJECT)
 internal class AssistantService(private val project: Project, private val scope: CoroutineScope) {
@@ -73,7 +78,9 @@ internal class AssistantService(private val project: Project, private val scope:
 
   val isThinking: Boolean get() = replyJob?.isActive == true
 
-  val hasNextStage: Boolean get() = session?.task?.let { NavigationUtils.nextTask(it) } != null
+  /** Whether something comes after the current task: the next one, or what the study plan offers after a topic. */
+  val canGoOn: Boolean
+    get() = session?.task?.let { NavigationUtils.nextTask(it) != null || NavigationUtils.isLastHyperskillProblem(it) } == true
 
   fun addListener(listener: AssistantListener, parentDisposable: Disposable) {
     listeners.addListener(listener, parentDisposable)
@@ -112,14 +119,15 @@ internal class AssistantService(private val project: Project, private val scope:
     val checked = sessionOf(task)
     val files = checkedFiles ?: runReadAction { TaskContext.filesOf(project, task) }
     checkedFiles = null
-    val check = CheckSnapshot.of(result, files, PathCleaner.create(project))
+    val check = if (checked.kind == TaskKind.CODE) CheckSnapshot.of(result, files, PathCleaner.create(project))
+    else CheckSnapshot.ofQuestion(result, QuestionContext.answerOf(task))
     checked.checkFinished(check)
     // The learner may have gone to another stage while the check was running
     if (checked !== session) return
     if (isWindowVisible) {
       // The balloon of the test runner covers the chat, and the assistant is about to say the same
       ToolWindowManager.getInstance(project).getToolWindowBalloon(ToolWindowId.RUN)?.hide()
-      reply(checked, if (check.isSolved) Step.AskAboutSolution else Step.ExplainFailure)
+      reply(checked, if (check.isSolved) Step.AskQuestion else Step.ExplainFailure)
     }
     else {
       // Nobody reads the replies. When the learner opens the window, the buttons offer to explain the result
@@ -143,9 +151,8 @@ internal class AssistantService(private val project: Project, private val scope:
   fun pick(reply: QuickReply) {
     val session = session ?: return
     stop()
-    if (reply == QuickReply.NEXT_STAGE) {
-      val next = NavigationUtils.nextTask(session.task) ?: return
-      NavigationUtils.navigateToTask(project, next, session.task)
+    if (reply == QuickReply.NEXT_STAGE || reply == QuickReply.NEXT_TASK) {
+      goOn(session.task)
       return
     }
     session.add(ChatMessage.fromLearner(reply))
@@ -153,7 +160,9 @@ internal class AssistantService(private val project: Project, private val scope:
       QuickReply.HINT, QuickReply.NEXT_HINT -> {
         if (session.areHintsOver) offerWalkthrough(session) else reply(session, Step.Hint(session.hintLevel + 1))
       }
-      QuickReply.TASK_IS_UNCLEAR -> reply(session, Step.ExplainTask)
+      QuickReply.TASK_IS_UNCLEAR, QuickReply.QUESTION_IS_UNCLEAR, QuickReply.THEORY_IS_UNCLEAR -> reply(session, Step.ExplainTask)
+      QuickReply.SHOW_EXAMPLE -> reply(session, Step.ShowExample)
+      QuickReply.CHECK_ME -> reply(session, Step.AskQuestion)
       QuickReply.WHERE_TO_START -> answer(session, message("answer.plan"), listOf(session.hintReply()))
       QuickReply.CODE_DOES_NOT_WORK -> {
         if (session.isFailed) reply(session, Step.ExplainFailure) else answer(session, message("answer.run.check"))
@@ -162,9 +171,20 @@ internal class AssistantService(private val project: Project, private val scope:
       QuickReply.WALK_ME_THROUGH -> offerWalkthrough(session)
       QuickReply.AGREE_TO_WALKTHROUGH, QuickReply.NEXT_STEP -> reply(session, Step.Walkthrough(session.nextWalkthroughStep()))
       QuickReply.NOT_NOW -> answer(session, message("answer.not.now"))
-      QuickReply.SKIP_QUESTION -> answer(session, nextStageText(session) ?: message("answer.skip"))
-      QuickReply.NEXT_STAGE -> {}
+      QuickReply.SKIP_QUESTION -> answer(session, skipText(session))
+      QuickReply.NEXT_STAGE, QuickReply.NEXT_TASK -> {}
     }
+  }
+
+  /** The same that the Next button under the task does, see [org.hyperskill.academy.learning.actions.NextTaskAction]. */
+  private fun goOn(task: Task) {
+    if (NavigationUtils.isLastHyperskillProblem(task)) {
+      openNextActivity(project, task)
+      return
+    }
+    val next = NavigationUtils.nextTask(task) ?: return
+    completeTheoryStepInBackground(project, task)
+    NavigationUtils.navigateToTask(project, next, task)
   }
 
   /** Stops the reply that is on its way. What has arrived stays in the conversation. */
@@ -181,7 +201,8 @@ internal class AssistantService(private val project: Project, private val scope:
 
   /** The walkthrough ends with the mark `solved with help`, so it starts only after the learner has agreed to that. */
   private fun offerWalkthrough(session: AssistantSession) {
-    answer(session, message("answer.walkthrough.offer"), listOf(QuickReply.AGREE_TO_WALKTHROUGH, QuickReply.NOT_NOW))
+    val offer = if (session.kind == TaskKind.CODE) message("answer.walkthrough.offer") else message("answer.walkthrough.offer.question")
+    answer(session, offer, listOf(QuickReply.AGREE_TO_WALKTHROUGH, QuickReply.NOT_NOW))
   }
 
   /** What doesn't need a model is answered at once. */
@@ -293,10 +314,10 @@ internal class AssistantService(private val project: Project, private val scope:
 
   private fun answersTo(session: AssistantSession, request: ReplyRequest): List<QuickReply> = when (request.step) {
     is Step.ExplainFailure -> {
-      val needsHint = request.check?.failure in setOf(FailureKind.EXCEPTION, FailureKind.WRONG_ANSWER, FailureKind.TIMEOUT)
+      val needsHint = request.check?.isFailed == true && request.check.failure != FailureKind.COMPILATION
       if (needsHint && !session.isWalkthrough) listOf(session.hintReply()) else emptyList()
     }
-    is Step.AskAboutSolution -> listOf(QuickReply.SKIP_QUESTION)
+    is Step.AskQuestion -> listOf(QuickReply.SKIP_QUESTION)
     else -> emptyList()
   }
 
@@ -315,8 +336,15 @@ internal class AssistantService(private val project: Project, private val scope:
     return CodeLocation(name, index + 1)
   }
 
-  private fun nextStageText(session: AssistantSession): String? =
-    TaskContext.nextStageTitle(session.task)?.let { message("answer.next.stage", it) }
+  private fun skipText(session: AssistantSession): String {
+    // The learner goes on reading the theory, nothing comes next yet
+    val next = if (session.kind == TaskKind.THEORY) null else TaskContext.nextTaskTitle(session.task)
+    return when {
+      next != null -> message("answer.skip.next", next)
+      session.isStage -> message("answer.skip.last.stage")
+      else -> message("answer.skip")
+    }
+  }
 
   private val isWindowVisible: Boolean
     get() = isUnitTestMode || ToolWindowManager.getInstance(project).getToolWindow(AssistantToolWindowFactory.ID)?.isVisible == true

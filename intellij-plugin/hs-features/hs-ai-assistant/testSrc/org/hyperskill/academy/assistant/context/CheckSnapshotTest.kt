@@ -72,6 +72,54 @@ class CheckSnapshotTest : LightPlatformTestCase() {
     assertEquals(FailureKind.TIMEOUT, check.failure)
   }
 
+  fun `test code problem, a test from the statement`() {
+    val check = snapshot(AssistantTestCase.failedOnServer("Wrong answer", output = "2 hours\n5 minutes\n"))
+    assertEquals(FailureKind.WRONG_ANSWER, check.failure)
+    assertEquals("Failed test #1 of 3. Wrong answer", check.title)
+    assertTrue(check.message, check.message.endsWith("Test input:\n125"))
+    assertEquals("2 5", check.expected)
+    assertEquals("2 hours\n5 minutes", check.actual)
+    assertEquals("", check.details)
+
+    assertEquals("", snapshot(AssistantTestCase.failedOnServer("Wrong answer", output = "")).actual)
+  }
+
+  fun `test code problem, the program stopped`() {
+    val error = "Exception in thread \"main\" java.util.NoSuchElementException\n" +
+                "\tat java.base/java.util.Scanner.throwFor(Scanner.java:937)\n\tat Main.main(Main.java:3)\n"
+    for (output in listOf("", "Error:\n", "a\n\nb\n")) {
+      val check = snapshot(AssistantTestCase.failedOnServer("Runtime error", output, error))
+      assertEquals(FailureKind.EXCEPTION, check.failure)
+      assertEquals("java.util.NoSuchElementException", check.errorName)
+      assertEquals(CodeLocation("src/Main.java", 3), check.errorLocation)
+      assertEquals(output.trimEnd(), check.actual?.trimEnd())
+      assertEquals(error.trim(), check.details)
+    }
+  }
+
+  fun `test code problem, a hidden test`() {
+    fun failureOf(comment: String) = snapshot(CheckResult(CheckStatus.Failed, "Failed test #4 of 5. $comment\n")).failure
+    assertEquals(FailureKind.WRONG_ANSWER, failureOf("Wrong answer"))
+    assertEquals(FailureKind.TIMEOUT, failureOf("Time limit exceeded"))
+    assertEquals(FailureKind.MEMORY, failureOf("Memory limit exceeded"))
+    assertEquals(FailureKind.EXCEPTION, failureOf("Runtime error\n\nError:\nSegmentation fault"))
+    assertEquals(FailureKind.COMPILATION, failureOf("Runtime error\n\nError:\n  File \"main.py\", line 1\nSyntaxError: invalid syntax"))
+  }
+
+  fun `test code problem that doesn't compile`() {
+    val java = snapshot(CheckResult(CheckStatus.Failed, "Compilation error\nMain.java:2: error: &lt;identifier&gt; expected\n  int a..\n"))
+    assertEquals(FailureKind.COMPILATION, java.failure)
+    assertEquals(CodeLocation("src/Main.java", 2), java.errorLocation)
+    assertTrue(java.message, java.message.contains("error: <identifier> expected"))
+
+    val kotlin = CheckSnapshot.of(
+      CheckResult(CheckStatus.Failed, "Compilation error\nmain.kt:1:31: error: expecting an element"),
+      mapOf("src/Main.kt" to "fun main() = println(\"Hello\")."),
+      PathCleaner(null, null)
+    )
+    assertEquals(CodeLocation("src/Main.kt", 1), kotlin.errorLocation)
+  }
+
   fun `test check that could not run`() {
     val check = snapshot(CheckResult(CheckStatus.Unchecked, "No SDK. <a href=\"settings\">Set it up</a><br>And try again"))
     assertEquals(FailureKind.ENVIRONMENT, check.failure)

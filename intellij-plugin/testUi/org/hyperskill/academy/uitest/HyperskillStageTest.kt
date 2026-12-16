@@ -11,9 +11,12 @@ import com.intellij.driver.sdk.ToolWindowManager
 import com.intellij.driver.sdk.getOpenProjects
 import com.intellij.driver.sdk.ui.components.UiComponent
 import com.intellij.driver.sdk.ui.components.common.codeEditorForFile
+import com.intellij.driver.sdk.ui.components.common.jcef
 import com.intellij.driver.sdk.ui.ui
 import com.intellij.driver.sdk.wait
 import com.intellij.driver.sdk.waitFor
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import org.hyperskill.academy.uitest.remote.AbstractButton
 import org.hyperskill.academy.uitest.remote.BuiltInServerManager
@@ -29,6 +32,7 @@ import org.hyperskill.academy.uitest.remote.WindowPictures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.net.URI
 import java.net.http.HttpClient
@@ -48,7 +52,8 @@ import kotlin.time.TimeSource
 
 /**
  * What a learner does with the first stage of a Hyperskill project: opens it from the website, checks the template,
- * which fails, writes a solution, checks it again, which passes, and goes to the next stage.
+ * which fails, writes a solution, checks it again, which passes, and goes to the next stage. And what a newcomer does
+ * with their first topic.
  *
  * The IDE talks to [HyperskillMockServer] instead of hyperskill.org. Each stage is checked the way the server says:
  * the Java project's stages run their tests locally (Gradle and hs-test, which need the network), the JavaScript
@@ -81,7 +86,7 @@ class HyperskillStageTest {
       val result = UiTestIde.start(testName, mock.url).useDriverAndCloseIde {
         checkSetup(mock.url, UiTestIde.projectsDir(testName))
         check(!isPluginLoaded("NodeJS")) { "Node.js is loaded: the IDE isn't in free mode" }
-        val status = sendOpenStageRequest(mock, JAVASCRIPT_STAGE).get(3, TimeUnit.MINUTES).statusCode()
+        val status = sendOpenRequest(mock, JAVASCRIPT_STAGE.request).get(3, TimeUnit.MINUTES).statusCode()
         assertEquals(404, status) { "The answer to the request to open the stage" }
       }
       val log = result.runContext.logsDir.resolve("idea.log").readText()
@@ -135,6 +140,70 @@ class HyperskillStageTest {
     pictureOfWindows("9-next-stage")
   }
 
+  /**
+   * The way of a newcomer, whose first task is a step of a topic: theory, a question, a problem with code and the next topic.
+   * The assistant explains the theory, gives hints to the question without naming the answer, and leads from one to another
+   */
+  @Test
+  fun `topic with the assistant`() {
+    assumeTrue(UiTestIde.hasEmbeddedBrowser, "The question is a page in the embedded browser: pass an installed IDE with -PuiTestIdeHome")
+    val mock = HyperskillMockServer(emptyList(), HyperskillMockServer.TopicsFixture.load())
+    mock.answerCheck = { step, reply ->
+      when (step) {
+        QUESTION_STEP -> if (reply["choices"]?.jsonArray?.map { it.jsonPrimitive.boolean } == List(4) { it == RIGHT_OPTION }) null else ""
+        else -> if ("%" in reply["code"]?.jsonPrimitive?.content.orEmpty()) null else PROBLEM_COMMENT
+      }
+    }
+    // The test asks the page with the question what it shows
+    withIde(TOPIC_TEST, mock, ASSISTANT_REGISTRY + ("ide.browser.jcef.jsQueryPoolSize" to "10000")) {
+      openCourse(mock, TOPIC_TEST, "step_id=$THEORY_STEP&language=java", expectedInTree = "Two operators")
+      resizeWindow(1600, 1000)
+      waitForReply("Show me an example")
+      pictureOfWindows("1-theory")
+      say("Explain it in simpler words", expectedReply = "Show me an example")
+      pictureOfWindows("2-simpler-words")
+      say("Show me an example", expectedReply = "Show me an example")
+      pictureOfWindows("3-example")
+      say("Ask me a question", expectedReply = "Skip the question")
+      pictureOfWindows("4-check-yourself")
+      type("It prints 3", expectedReply = "Show me an example")
+
+      press(answerButton("Go to the next task"))
+      waitForReply("I don't understand the question")
+      waitFor("the theory to be completed") { THEORY_STEP in mock.completedSteps }
+      chooseOption(WRONG_OPTION)
+      pictureOfWindows("5-question")
+      checkStage(mock, QUESTION_STEP, expectedStatus = "wrong")
+      waitForReply("Give me a hint")
+      pictureOfWindows("6-wrong-answer")
+      say("Give me a hint", expectedReply = "Next hint")
+      type("so is it 5?", expectedReply = "Next hint")
+      pictureOfWindows("7-asked-for-the-answer")
+      press(ui.x("//div[@class='JButton' and @text='Retry']"))
+      chooseOption(RIGHT_OPTION)
+      checkStage(mock, QUESTION_STEP, expectedStatus = "correct")
+      waitForReply("Skip the question")
+      pictureOfWindows("8-right-answer")
+
+      press(answerButton("Go to the next task"))
+      waitForReply("I don't know where to start")
+      checkStage(mock, PROBLEM_STEP, expectedStatus = "wrong")
+      waitForReply("Give me a hint")
+      pictureOfWindows("9-problem")
+      ui.codeEditorForFile("Main.java").text = PROBLEM_SOLUTION
+      checkStage(mock, PROBLEM_STEP, expectedStatus = "correct")
+      waitForReply("Skip the question")
+
+      press(answerButton("Go to the next task"))
+      waitForReply("Show me an example")
+      waitFor("the next topic in the course tree", timeout = 1.minutes) { courseTree("Numbers with a fraction").present() }
+      waitFor("the text of its theory", timeout = 1.minutes) {
+        askPage("document.body.innerText")?.contains("holds numbers with a fraction") == true
+      }
+      pictureOfWindows("10-next-topic")
+    }
+  }
+
   private fun runStage(stage: StageScenario) = withOpenStage(stage) { mock ->
     screenshot("${stage.testName}-opened")
 
@@ -154,19 +223,26 @@ class HyperskillStageTest {
     registry: Map<String, String> = emptyMap(),
     scenario: Driver.(HyperskillMockServer) -> Unit
   ) {
-    HyperskillMockServer(listOf(stage.projectId)).use { mock ->
-      mock.remoteCheck = { _, files -> stage.isCorrect(files) }
-      val projectsDir = UiTestIde.projectsDir(stage.testName)
+    val mock = HyperskillMockServer(listOf(stage.projectId))
+    mock.remoteCheck = { _, files -> stage.isCorrect(files) }
+    withIde(stage.testName, mock, registry) {
+      loadPlugins(stage.requiredPlugins)
+      openCourse(mock, stage.testName, stage.request, expectedInTree = stage.solutionFile)
+      scenario(mock)
+    }
+  }
+
+  private fun withIde(testName: String, server: HyperskillMockServer, registry: Map<String, String>, scenario: Driver.() -> Unit) {
+    server.use { mock ->
+      val projectsDir = UiTestIde.projectsDir(testName)
       val result = try {
-        UiTestIde.start(stage.testName, mock.url, registry).useDriverAndCloseIde {
+        UiTestIde.start(testName, mock.url, registry).useDriverAndCloseIde {
           checkSetup(mock.url, projectsDir)
-          loadPlugins(stage.requiredPlugins)
-          openStage(mock, stage)
-          scenario(mock)
+          scenario()
         }
       }
       finally {
-        UiTestIde.workDir.resolve("${stage.testName}-requests.txt").writeLines(mock.requests)
+        UiTestIde.workDir.resolve("$testName-requests.txt").writeLines(mock.requests)
         println("Requests to the mock server: ${mock.requests.size}, unknown to it: ${mock.unhandledRequests}")
       }
       assertTrue(mock.unhandledRequests.isEmpty()) { "Requests the mock server doesn't know: ${mock.unhandledRequests}" }
@@ -210,12 +286,14 @@ class HyperskillStageTest {
   }
 
   /**
-   * Opens the stage as the website does: a request to the IDE's built-in server, with the Hyperskill site as origin.
+   * Opens a stage or a step as the website does: a request to the IDE's built-in server, with the Hyperskill site as origin.
    * The plugin loads the project, shows the dialog to join it and answers the request only when the dialog is closed.
    * The project appears only after that, so `pauseOnIndicators` of the IDE start can't wait for its background tasks
+   *
+   * @param expectedInTree a name that the opened course shows in the Project tool window
    */
-  private fun Driver.openStage(mock: HyperskillMockServer, stage: StageScenario) {
-    val response = sendOpenStageRequest(mock, stage)
+  private fun Driver.openCourse(mock: HyperskillMockServer, testName: String, query: String, expectedInTree: String) {
+    val response = sendOpenRequest(mock, query)
 
     val startButton = ui.x("//div[@class='StartCourseButton']")
     // The IDE answers before showing the dialog only when it refuses the project, or doesn't serve the request at all
@@ -233,36 +311,39 @@ class HyperskillStageTest {
     press(startButton)
 
     val status = response.get(10, TimeUnit.MINUTES).statusCode()
-    check(status == 200) { "The IDE answered $status to the request to open the stage" }
+    check(status == 200) { "The IDE answered $status to the request to open the course" }
     val project = waitForCourseProject(5.minutes)
     val basePath = project.getBasePath()
-    check(Path(basePath).startsWith(UiTestIde.projectsDir(stage.testName))) {
+    check(Path(basePath).startsWith(UiTestIde.projectsDir(testName))) {
       "The project was created in $basePath, not in the test's directory"
     }
     waitForBackgroundTasks(project, 15.minutes)
     // The Gradle tool window opens with the first import and hides the task's window, which has the Check button
     withContext(OnDispatcher.EDT) { utility(ToolWindowManager::class).getInstance(project).getToolWindow(TASK_TOOL_WINDOW)?.show() }
-    checkCourseView(project, stage)
+    checkCourseView(project, expectedInTree)
   }
 
   /**
    * The Project tool window shows the course tree, with the stage's file. DataGrip's Project View takes only panes of
    * its own kinds, so the course is in a pane of such a kind there
    */
-  private fun Driver.checkCourseView(project: Project, stage: StageScenario) {
+  private fun Driver.checkCourseView(project: Project, expectedInTree: String) {
     val expectedPane = if (UiTestIde.isDataGrip) DATAGRIP_COURSE_PANE else COURSE_PANE
     val projectView = utility(ProjectView::class).getInstance(project)
-    // Only a tree on the screen is in the component tree, and its text is what its rows show
-    val courseTree = ui.x("//div[contains(@javaclass, '$COURSE_TREE_CLASS') and contains(@visible_text, '${stage.solutionFile}')]")
+    val courseTree = courseTree(expectedInTree)
     val shown = runCatching {
       waitFor("the course tree in the Project tool window", timeout = 1.minutes) {
         projectView.getCurrentViewId() == expectedPane && courseTree.present()
       }
     }.isSuccess
     check(shown) {
-      "The Project tool window shows `${projectView.getCurrentViewId()}`, not the course tree of `$expectedPane` with ${stage.solutionFile}"
+      "The Project tool window shows `${projectView.getCurrentViewId()}`, not the course tree of `$expectedPane` with $expectedInTree"
     }
   }
+
+  /** Only a tree on the screen is in the component tree, and its text is what its rows show */
+  private fun Driver.courseTree(expectedText: String): UiComponent =
+    ui.x("//div[contains(@javaclass, '$COURSE_TREE_CLASS') and contains(@visible_text, '$expectedText')]")
 
   /**
    * The open project with a course, once it is initialized. DataGrip has no welcome screen: while it starts, it opens
@@ -279,9 +360,9 @@ class HyperskillStageTest {
     return checkNotNull(course)
   }
 
-  private fun Driver.sendOpenStageRequest(mock: HyperskillMockServer, stage: StageScenario): CompletableFuture<HttpResponse<String>> {
+  private fun Driver.sendOpenRequest(mock: HyperskillMockServer, query: String): CompletableFuture<HttpResponse<String>> {
     val port = service(BuiltInServerManager::class).getPort()
-    val request = HttpRequest.newBuilder(URI("http://127.0.0.1:$port/api/hyperskill?stage_id=${stage.stageId}&project_id=${stage.projectId}"))
+    val request = HttpRequest.newBuilder(URI("http://127.0.0.1:$port/api/hyperskill?$query"))
       .header("Origin", mock.url)
       .timeout(java.time.Duration.ofMinutes(10))
       .GET()
@@ -344,13 +425,24 @@ class HyperskillStageTest {
   }
 
   private fun Driver.type(message: String, expectedReply: String) {
-    val input = ui.x("//div[@class='JBTextArea' and starts-with(@accessiblename, 'Ask about this task')]").component
+    val input = ui.x("//div[@class='JBTextArea' and starts-with(@accessiblename, 'Ask about this')]").component
     withContext(OnDispatcher.EDT) { cast(input, TextComponent::class).setText(message) }
     press(ui.x("//div[@class='JButton' and @accessiblename='Send']"))
     waitForReply(expectedReply)
   }
 
   private fun Driver.answerButton(text: String): UiComponent = ui.x("//div[@class='ChipButton' and @text=\"$text\"]")
+
+  /** Chooses an option of a question in the form under its text, when the form is ready for an answer */
+  private fun Driver.chooseOption(index: Int) {
+    val inputs = "document.querySelectorAll('#hs-quiz input:enabled')"
+    waitFor("the options of the question", timeout = 1.minutes) { askPage("$inputs.length") == "4" }
+    ui.jcef().jcefWorker.runJs("$inputs[$index].click()")
+    waitFor("the option to be chosen", timeout = 20.seconds) { askPage("$inputs[$index].checked") == "true" }
+  }
+
+  /** The value of a JavaScript expression on the page with the task. `null` if the page was being loaded: it doesn't answer then */
+  private fun Driver.askPage(expression: String): String? = runCatching { ui.jcef().callJs("String($expression)") }.getOrNull()
 
   private fun Driver.changeTheme(isDark: Boolean) {
     withContext(OnDispatcher.EDT) {
@@ -394,8 +486,11 @@ class HyperskillStageTest {
     val templateIsChecked: Boolean = true,
   ) {
     private val fixture = HyperskillMockServer.ProjectFixture.load(projectId)
-    val stageId: Int = fixture.stageIds.first()
+    private val stageId: Int = fixture.stageIds.first()
     val stepId: Int = fixture.stageSteps.first()
+
+    /** What the website asks the IDE to open */
+    val request: String get() = "stage_id=$stageId&project_id=$projectId"
   }
 
   companion object {
@@ -430,6 +525,31 @@ class HyperskillStageTest {
       "hyperskill.assistant.backend" to if (ON_LIVE_MODEL) "[auto|claude*|prepared]" else "[auto|claude|prepared*]",
       "hyperskill.course.view.stages" to "true",
     )
+
+    /** The steps of `topics.json` */
+    private const val TOPIC_TEST = "topic-assistant"
+    private const val THEORY_STEP = 900001
+    private const val QUESTION_STEP = 900002
+    private const val PROBLEM_STEP = 900003
+    private const val RIGHT_OPTION = 1
+    private const val WRONG_OPTION = 2
+
+    /** The template prints nothing */
+    private const val PROBLEM_COMMENT =
+      "Failed test #1 of 3. Wrong answer\n\nThis is a sample test from the problem statement!\n\n" +
+      "Test input:\n125\nCorrect output:\n2 5\n\nYour code output:\n\n"
+
+    private val PROBLEM_SOLUTION = """
+      |import java.util.Scanner;
+      |
+      |class Main {
+      |    public static void main(String[] args) {
+      |        Scanner scanner = new Scanner(System.in);
+      |        int minutes = scanner.nextInt();
+      |        System.out.println(minutes / 60 + " " + minutes % 60);
+      |    }
+      |}
+      |""".trimMargin()
 
     private val CODE_WITH_EXCEPTION = """
       |package bot;

@@ -35,6 +35,7 @@ import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteRecursively
+import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.time.Duration.Companion.minutes
@@ -84,6 +85,16 @@ object UiTestIde {
   }
 
   val isDataGrip: Boolean get() = ideInfo.productCode == IdeInfo.DataGrip.productCode
+
+  /**
+   * The archives of 2026.2 and 2026.3 that the build extracts come without the files of the embedded browser. An installed IDE has
+   * them, and in the older versions they are a part of the runtime
+   */
+  val hasEmbeddedBrowser: Boolean
+    get() {
+      val browserPlugin = ideHome.resolve("plugins/jcef-plugin")
+      return !browserPlugin.exists() || browserPlugin.resolve("jcef").exists()
+    }
 
   fun projectsDir(testName: String): Path = workDir.resolve("projects").resolve(testName).createDirectories()
 

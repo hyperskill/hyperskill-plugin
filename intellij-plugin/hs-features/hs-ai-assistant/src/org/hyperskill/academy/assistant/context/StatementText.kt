@@ -13,6 +13,7 @@ internal object StatementText {
   private val HEADINGS = setOf("h1", "h2", "h3", "h4", "h5", "h6")
   private val BLOCKS = setOf("p", "div", "ul", "ol", "table", "blockquote", "section", "details", "summary")
   private val SKIPPED = setOf("script", "style", "head", "noscript", "source", "iframe", "video")
+  private val LINE_BREAKS = Regex("""\s*\n\s*""")
 
   fun fromHtml(html: String): String {
     val out = StringBuilder()
@@ -41,14 +42,8 @@ internal object StatementText {
       "code" -> out.append('`').append(element.text()).append('`')
       "br" -> out.append('\n')
       "img" -> element.attr("alt").takeIf { it.isNotBlank() }?.let { out.append("[picture: ").append(it).append(']') }
-      "li" -> {
-        out.append("\n- ")
-        appendChildren(element, out)
-      }
-      "td", "th" -> {
-        appendChildren(element, out)
-        out.append(" | ")
-      }
+      "li" -> out.append("\n- ").append(contentOf(element).replace("\n", "\n  "))
+      "td", "th" -> out.append(contentOf(element).replace(LINE_BREAKS, " ")).append(" | ")
       in HEADINGS -> {
         out.append("\n\n## ")
         appendChildren(element, out)
@@ -65,6 +60,13 @@ internal object StatementText {
       }
       else -> appendChildren(element, out)
     }
+  }
+
+  /** The theory has paragraphs in list items and in cells: the blank lines around them would tear the text from its mark. */
+  private fun contentOf(element: Element): String {
+    val content = StringBuilder()
+    appendChildren(element, content)
+    return content.trim().toString()
   }
 
   private fun appendChildren(element: Element, out: StringBuilder) {

@@ -23,6 +23,7 @@ import org.hyperskill.academy.assistant.editor.LineHints
 import org.hyperskill.academy.assistant.messages.EduAssistantBundle
 import org.hyperskill.academy.assistant.model.ChatMessage
 import org.hyperskill.academy.assistant.model.QuickReply
+import org.hyperskill.academy.assistant.model.TaskKind
 import org.jetbrains.annotations.VisibleForTesting
 import java.awt.BorderLayout
 import java.awt.Dimension
@@ -34,11 +35,11 @@ import java.awt.event.KeyEvent
 import javax.swing.AbstractAction
 import javax.swing.JButton
 import javax.swing.JPanel
-import javax.swing.JScrollBar
 import javax.swing.KeyStroke
 import javax.swing.ScrollPaneConstants
 import javax.swing.SwingUtilities
 import javax.swing.event.DocumentEvent
+import kotlin.math.abs
 
 /**
  * The window of the assistant: the place in the program on top, the conversation, what the learner can ask for, and a field
@@ -56,6 +57,8 @@ internal class AssistantPanel(
   private val conversation = ConversationView(this)
   private val scrollPane =
     JBScrollPane(conversation, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER)
+  private val newestMessageKeeper = NewestMessageKeeper()
+  private var newestMessage: ChatMessage? = null
   private val suggestions = FlowPanel()
   private val south = StackPanel(gap = 8)
   private val footnote = JBLabel().withFont(JBFont.small())
@@ -75,7 +78,7 @@ internal class AssistantPanel(
     scrollPane.border = JBUI.Borders.empty()
     scrollPane.isOpaque = false
     scrollPane.viewport.isOpaque = false
-    scrollPane.verticalScrollBar.addAdjustmentListener(EndKeeper())
+    scrollPane.verticalScrollBar.addAdjustmentListener(newestMessageKeeper)
     add(scrollPane, BorderLayout.CENTER)
     add(createSouth(), BorderLayout.SOUTH)
 
@@ -114,8 +117,6 @@ internal class AssistantPanel(
     input.lineWrap = true
     input.wrapStyleWord = true
     input.font = JBFont.label()
-    input.emptyText.text = EduAssistantBundle.message("chat.input.placeholder")
-    input.accessibleContext.accessibleName = EduAssistantBundle.message("chat.input.placeholder")
     input.isOpaque = false
     input.border = JBUI.Borders.empty(6, 8)
     input.getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), SEND)
@@ -194,28 +195,32 @@ internal class AssistantPanel(
     mark.isVisible = session?.isSolvedWithHelp == true
     input.isEnabled = session != null
 
+    val placeholder = when (session?.kind) {
+      TaskKind.THEORY -> EduAssistantBundle.message("chat.input.placeholder.theory")
+      TaskKind.QUESTION -> EduAssistantBundle.message("chat.input.placeholder.question")
+      else -> EduAssistantBundle.message("chat.input.placeholder")
+    }
+    input.emptyText.text = placeholder
+    input.accessibleContext.accessibleName = placeholder
+
     val messages = session?.messages.orEmpty()
-    conversation.showMessages(messages)
+    conversation.showMessages(messages, session?.kind ?: TaskKind.CODE)
     val inMessage = messages.lastOrNull()?.replies.orEmpty()
-    val offered = session?.suggestions(service.hasNextStage).orEmpty().filter { it !in inMessage }
+    val offered = session?.suggestions(service.canGoOn).orEmpty().filter { it !in inMessage }
     suggestions.removeAll()
     for (reply in offered) suggestions.add(ChipButton(reply.text) { pick(reply) })
     suggestions.isVisible = offered.isNotEmpty() && !service.isThinking
     south.revalidate()
     south.repaint()
     showState(AssistantBackends.getInstance().state)
-    scrollToEnd()
+
+    if (messages.lastOrNull() !== newestMessage) {
+      newestMessage = messages.lastOrNull()
+      newestMessageKeeper.showNewest()
+    }
   }
 
   override fun messageChanged(message: ChatMessage) = conversation.update(message)
-
-  private fun scrollToEnd() {
-    SwingUtilities.invokeLater {
-      scrollPane.validate()
-      val bar = scrollPane.verticalScrollBar
-      bar.value = bar.maximum
-    }
-  }
 
   fun scrollTo(message: ChatMessage) {
     SwingUtilities.invokeLater {
@@ -265,23 +270,39 @@ internal class AssistantPanel(
   }
 
   /**
-   * Keeps the end of the conversation in sight when its height changes: the next part of a reply has arrived, the window
-   * has got another width. A learner who has scrolled up to read stays where they are.
+   * Keeps the newest message in sight when the height of the conversation changes: the next part of a reply has arrived, the window
+   * has got another width. A message that doesn't fit is shown from its beginning, because this is where the learner starts to read.
+   * A learner who has scrolled away from there stays where they are until the next message.
    */
-  private class EndKeeper : AdjustmentListener {
+  private inner class NewestMessageKeeper : AdjustmentListener {
     private var height = 0
     private var visibleHeight = 0
-    private var isAtEnd = true
+    private var isFollowing = true
+
+    fun showNewest() {
+      isFollowing = true
+      SwingUtilities.invokeLater {
+        scrollPane.validate()
+        scrollPane.verticalScrollBar.value = position()
+      }
+    }
 
     override fun adjustmentValueChanged(e: AdjustmentEvent) {
-      val bar = e.adjustable as? JScrollBar ?: return
+      val bar = scrollPane.verticalScrollBar
       if (bar.maximum == height && bar.visibleAmount == visibleHeight) {
-        isAtEnd = bar.value + bar.visibleAmount >= bar.maximum - JBUI.scale(40)
+        isFollowing = abs(bar.value - position()) <= JBUI.scale(40)
         return
       }
       height = bar.maximum
       visibleHeight = bar.visibleAmount
-      if (isAtEnd) bar.value = bar.maximum
+      if (isFollowing) bar.value = position()
+    }
+
+    private fun position(): Int {
+      val bar = scrollPane.verticalScrollBar
+      val end = bar.maximum - bar.visibleAmount
+      val top = conversation.topOfNewestMessage() ?: return end
+      return minOf(end, top - JBUI.scale(12))
     }
   }
 

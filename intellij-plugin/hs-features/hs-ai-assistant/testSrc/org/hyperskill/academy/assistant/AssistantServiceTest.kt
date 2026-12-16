@@ -22,7 +22,7 @@ class AssistantServiceTest : AssistantTestCase() {
     assertEmpty(session.messages)
     assertEquals(
       listOf(QuickReply.TASK_IS_UNCLEAR, QuickReply.WHERE_TO_START, QuickReply.CODE_DOES_NOT_WORK),
-      session.suggestions(hasNextStage = false)
+      session.suggestions(canGoOn = false)
     )
   }
 
@@ -125,7 +125,7 @@ class AssistantServiceTest : AssistantTestCase() {
 
     assertTrue(message.text, message.text.startsWith("Solved."))
     assertEquals(listOf(QuickReply.SKIP_QUESTION), message.replies)
-    assertEquals(listOf(QuickReply.NEXT_STAGE), session.suggestions(service.hasNextStage))
+    assertEquals(listOf(QuickReply.NEXT_STAGE), session.suggestions(service.canGoOn))
 
     service.pick(QuickReply.SKIP_QUESTION)
     assertEquals("All right. Next comes **Median**.", lastMessage.text)
