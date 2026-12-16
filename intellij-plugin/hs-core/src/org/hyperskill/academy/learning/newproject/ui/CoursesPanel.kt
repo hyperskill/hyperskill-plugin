@@ -130,8 +130,9 @@ abstract class CoursesPanel(
   fun onTabSelection() {
     if (loadingFinished) {
       updateFilters(coursesGroups)
-      updateModel(coursesGroups, null)
+      // Before the list is filled: if that fails, the loading icon must not stay there forever
       showContent(coursesGroups.isEmpty())
+      updateModel(coursesGroups, null)
     }
   }
 

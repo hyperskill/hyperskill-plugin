@@ -36,6 +36,17 @@ interface AbstractButton {
   fun doClick()
 }
 
+/** A dialog on the screen, which leads to the [DialogWrapper] that made it */
+@Remote("com.intellij.openapi.ui.DialogWrapperDialog")
+interface DialogWindow {
+  fun getDialogWrapper(): DialogWrapper
+}
+
+@Remote("com.intellij.openapi.ui.DialogWrapper")
+interface DialogWrapper {
+  fun close(exitCode: Int)
+}
+
 @Remote("com.intellij.ide.GeneralLocalSettings")
 interface GeneralLocalSettings {
   fun getDefaultProjectDirectory(): String

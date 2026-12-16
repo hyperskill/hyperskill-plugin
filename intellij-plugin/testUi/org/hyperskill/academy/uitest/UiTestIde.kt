@@ -87,8 +87,9 @@ object UiTestIde {
 
   fun projectsDir(testName: String): Path = workDir.resolve("projects").resolve(testName).createDirectories()
 
+  /** @param isLoggedIn whether the IDE has an account. Without one, the plugin opens the course dialog when the IDE has started */
   @OptIn(ExperimentalPathApi::class)
-  fun start(testName: String, hyperskillUrl: String): BackgroundRun {
+  fun start(testName: String, hyperskillUrl: String, isLoggedIn: Boolean = true): BackgroundRun {
     val context = Starter.newContext(testName, TestCase(ideInfo, NoProject))
     // Starter cleans only the system directory between runs: settings and plugins of the last run would stay
     for (dir in listOf(context.paths.configDir, context.paths.pluginsDir)) {
@@ -98,7 +99,7 @@ object UiTestIde {
     // Without it, the first session of a new config asks whether to import settings
     context.removeMigrateConfigAndCreateStubFile()
     context.pluginConfigurator.installPluginFromPath(pluginArchive)
-    writeConfig(context.paths.configDir, hyperskillUrl)
+    writeConfig(context.paths.configDir, hyperskillUrl, isLoggedIn)
 
     context.applyVMOptionsPatch {
       if (coverageAgent != null && coverageDir != null) {
@@ -119,7 +120,7 @@ object UiTestIde {
    * so the plugin doesn't try to refresh it. The tests check both through Driver once the IDE has started.
    * The application `PropertiesComponent` keeps its values in the `PropertyService` component of `other.xml`.
    */
-  private fun writeConfig(configDir: Path, hyperskillUrl: String) {
+  private fun writeConfig(configDir: Path, hyperskillUrl: String, isLoggedIn: Boolean) {
     val options = configDir.resolve("options").createDirectories()
     options.resolve("other.xml").writeText(
       """
@@ -132,6 +133,7 @@ object UiTestIde {
       </application>
       """.trimIndent()
     )
+    if (!isLoggedIn) return
     options.resolve("hyperskill.xml").writeText(
       """
       <application>

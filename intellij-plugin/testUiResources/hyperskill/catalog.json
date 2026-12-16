@@ -1,0 +1,39 @@
+{
+  "tracks": [
+    {
+      "id": 800001,
+      "title": "Java from Scratch",
+      "description": "The basics of Java, one small program after another.",
+      "is_free": false,
+      "projects": [810001, 810002]
+    },
+    {
+      "id": 800002,
+      "title": "SQL from Scratch",
+      "description": "Queries for the questions a shop asks about its sales.",
+      "is_free": false,
+      "projects": [810003]
+    },
+    {
+      "id": 800003,
+      "title": "JavaScript from Scratch",
+      "description": "Programs that run in Node.js, without a browser.",
+      "is_free": false,
+      "projects": [810004]
+    },
+    {
+      "id": 800004,
+      "title": "C++ from Scratch",
+      "description": "The basics of C++ and of working with memory.",
+      "is_free": false,
+      "projects": [810005]
+    }
+  ],
+  "projects": [
+    { "id": 810001, "title": "Number Guessing", "description": "Guess the number in a few attempts.", "language": "java", "use_ide": true },
+    { "id": 810002, "title": "Phone Book", "description": "Find a number by a name.", "language": "java", "use_ide": true },
+    { "id": 810003, "title": "Sales of a Shop", "description": "What sells best.", "language": "sql", "use_ide": true },
+    { "id": 810004, "title": "To-Do List", "description": "Keep a list in a file.", "language": "javascript", "use_ide": true },
+    { "id": 810005, "title": "Matrix Calculator", "description": "Add and multiply matrices.", "language": "cpp", "use_ide": true }
+  ]
+}

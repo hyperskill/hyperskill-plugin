@@ -36,7 +36,14 @@ val Course.logo: Icon?
     if (this is HyperskillCourseAdvertiser) {
       return EducationalCoreIcons.Platform.HyperskillAcademy
     }
-    val logo = configurator?.logo ?: compatibilityProvider?.logo
+    val logo = try {
+      configurator?.logo ?: compatibilityProvider?.logo
+    }
+    catch (e: LinkageError) {
+      // The icon is out of reach in this version of the IDE. That's no reason not to show the course, and the others with it
+      LOG.error("Failed to load the logo of a course. language: $languageDisplayName", e)
+      return null
+    }
     if (logo == null) {
       val language = languageDisplayName
       LOG.info("configurator and compatibilityProvider are null. language: $language, course type: $itemType, environment: $environment")

@@ -1,6 +1,6 @@
 package org.hyperskill.academy.sql.core
 
-import icons.DatabaseIcons
+import org.hyperskill.academy.EducationalCoreIcons
 import org.hyperskill.academy.learning.configuration.PlainTextConfigurator
 import org.hyperskill.academy.learning.newproject.EmptyProjectSettings
 import org.hyperskill.academy.learning.stepik.hyperskill.HyperskillConfigurator
@@ -21,5 +21,5 @@ class SqlFilesConfigurator : PlainTextConfigurator() {
     get() = true
 
   override val logo: Icon
-    get() = DatabaseIcons.Sql
+    get() = EducationalCoreIcons.Language.Sql
 }
