@@ -218,6 +218,8 @@ only. Locally they have a task of their own:
 
 - The mascot is drawn after two pictures of the team. The face that thinks is in neither of them, it is drawn for the
   prototype.
+- The waving mascot on the first step of the course dialog is a picture of 256 pixels, played frame by frame
+  (`design/mascot`). It adds 2.7 MB to the plugin and is a little soft on a screen at 200%.
 - The conversation and the mark "Solved with help" live until the project is closed.
 - The model is told not to write the solution. Nothing in the plugin checks its reply for code yet. On a very simple
   stage, such as "print two lines", the example of the last hint is almost the answer by its nature.
