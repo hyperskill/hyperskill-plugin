@@ -121,6 +121,7 @@ dependencies {
     pluginModule(implementation(project("hs-sql")))
     pluginModule(implementation(project("hs-features:hs-github")))
     pluginModule(implementation(project("hs-features:hs-ai-assistant")))
+    pluginModule(implementation(project("hs-features:hs-mcp")))
     // hs-remote-env is excluded - doesn't compile with 2025.2+
     pluginModule(implementation(project("hs-localization")))
 

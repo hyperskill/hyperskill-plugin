@@ -33,6 +33,7 @@ include(
   "intellij-plugin:hs-localization",
   "intellij-plugin:hs-features:hs-github",
   "intellij-plugin:hs-features:hs-ai-assistant",
+  "intellij-plugin:hs-features:hs-mcp",
 )
 
 // Note: hs-remote-env is excluded - doesn't compile with 2025.2+

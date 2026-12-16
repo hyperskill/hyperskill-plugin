@@ -1,0 +1,15 @@
+<idea-plugin package="org.hyperskill.academy.mcp">
+  <!-- Loaded only in an IDE with the bundled MCP Server plugin. Every reference to its classes stays in this module -->
+  <!--suppress PluginXmlValidity -->
+  <dependencies>
+    <plugin id="com.intellij.mcpServer"/>
+  </dependencies>
+
+  <extensions defaultExtensionNs="com.intellij.mcpServer">
+    <mcpToolset implementation="org.hyperskill.academy.mcp.HyperskillMcpToolset"/>
+  </extensions>
+
+  <extensions defaultExtensionNs="HyperskillEducational">
+    <checkListener implementation="org.hyperskill.academy.mcp.TaskCheckRunner$Listener"/>
+  </extensions>
+</idea-plugin>
