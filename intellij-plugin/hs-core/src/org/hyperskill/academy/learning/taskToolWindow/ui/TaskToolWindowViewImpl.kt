@@ -43,6 +43,7 @@ import org.hyperskill.academy.learning.stepik.hyperskill.metrics.HyperskillMetri
 import org.hyperskill.academy.learning.submissions.SubmissionsListener
 import org.hyperskill.academy.learning.submissions.SubmissionsManager
 import org.hyperskill.academy.learning.submissions.ui.SubmissionsTab
+import org.hyperskill.academy.learning.taskToolWindow.EditorHider
 import org.hyperskill.academy.learning.taskToolWindow.ui.check.CheckPanel
 import org.hyperskill.academy.learning.taskToolWindow.ui.navigationMap.NavigationMapAction
 import org.hyperskill.academy.learning.taskToolWindow.ui.navigationMap.NavigationMapToolbar
@@ -230,22 +231,24 @@ class TaskToolWindowViewImpl(project: Project, scope: CoroutineScope) : TaskTool
 
     mainPanel.add(checkPanel)
 
-    UIUtil.setBackgroundRecursively(mainPanel, getTaskDescriptionBackgroundColor())
+    val toolWindowPanel = if (EditorHider.isEnabled) ReadingColumn(mainPanel) else mainPanel
+    UIUtil.setBackgroundRecursively(toolWindowPanel, getTaskDescriptionBackgroundColor())
 
     val content = ContentFactory.getInstance()
-      .createContent(mainPanel, EduCoreBundle.message("item.task.title"), false)
+      .createContent(toolWindowPanel, EduCoreBundle.message("item.task.title"), false)
       .apply { isCloseable = false }
     toolWindow.contentManager.addContent(content)
 
     val notificationsPanel = TaskToolWindowNotificationsPanel()
     toolWindow.component.add(notificationsPanel, BorderLayout.NORTH)
 
-    currentTask = project.getCurrentTask()
+    currentTask = project.getCurrentTask() ?: EditorHider.getInstance(project).lastStep
     updateTabs(currentTask)
+    EditorHider.getInstance(project).update()
 
     val connection = project.messageBus.connect()
     connection.subscribe(LafManagerListener.TOPIC, LafManagerListener {
-      UIUtil.setBackgroundRecursively(mainPanel, getTaskDescriptionBackgroundColor())
+      UIUtil.setBackgroundRecursively(toolWindowPanel, getTaskDescriptionBackgroundColor())
     })
     connection.subscribe(EditorColorsManager.TOPIC, EditorColorsListener {
       updateAllTabs(project)
@@ -331,6 +334,25 @@ class TaskToolWindowViewImpl(project: Project, scope: CoroutineScope) : TaskTool
   }
 
   override fun dispose() {}
+
+  /** When the tool window takes the place of the editor, the text would be too wide to read, so it stays in a column in the middle */
+  private class ReadingColumn(private val column: JComponent) : JPanel(null) {
+    init {
+      add(column)
+    }
+
+    override fun doLayout() {
+      val columnWidth = minOf(width, JBUI.scale(MAX_WIDTH))
+      column.setBounds((width - columnWidth) / 2, 0, columnWidth, height)
+    }
+
+    override fun getPreferredSize(): Dimension = column.preferredSize
+    override fun getMinimumSize(): Dimension = column.minimumSize
+
+    companion object {
+      private const val MAX_WIDTH = 900
+    }
+  }
 
   companion object {
     private const val HELP_ID = "task.description"

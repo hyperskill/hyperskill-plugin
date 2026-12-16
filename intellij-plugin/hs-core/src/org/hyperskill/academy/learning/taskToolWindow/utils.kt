@@ -2,28 +2,17 @@
 
 package org.hyperskill.academy.learning.taskToolWindow
 
-import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.util.NlsContexts.LinkLabel
 import com.intellij.openapi.util.io.FileUtilRt
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.findFile
 import com.intellij.ui.JBColor
-import com.intellij.ui.components.AnActionLink
-import com.intellij.util.ui.JBUI
-import org.hyperskill.academy.learning.EduNames
-import org.hyperskill.academy.learning.actions.OpenTaskOnSiteAction
 import org.hyperskill.academy.learning.courseDir
-import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.ext.getDir
-import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
-import org.hyperskill.academy.learning.messages.EduCoreBundle
-import org.hyperskill.academy.learning.taskToolWindow.ui.LightColoredActionLink
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
-import javax.swing.JPanel
 
 private const val SHORTCUT = "shortcut"
 private const val SHORTCUT_ENTITY = "&$SHORTCUT:"
@@ -179,25 +168,6 @@ fun useDarkSrcCustomAttributeIfPresent(element: Element): Boolean {
   else {
     false
   }
-}
-
-fun addActionLinks(course: Course?, linkPanel: JPanel, topMargin: Int, leftMargin: Int) {
-  if (course is HyperskillCourse) {
-    linkPanel.add(
-      createActionLink(EduCoreBundle.message("action.open.on.text", EduNames.JBA), OpenTaskOnSiteAction.ACTION_ID, topMargin, leftMargin)
-    )
-  }
-}
-
-fun createActionLink(
-  @LinkLabel actionText: String,
-  actionId: String,
-  top: Int = 9,
-  left: Int = 10
-): AnActionLink {
-  val link = LightColoredActionLink(actionText, ActionManager.getInstance().getAction(actionId), isExternal = true)
-  link.border = JBUI.Borders.empty(top, left, 0, 0)
-  return link
 }
 
 fun String.containsYoutubeLink(): Boolean = contains(YOUTUBE_LINKS_REGEX)

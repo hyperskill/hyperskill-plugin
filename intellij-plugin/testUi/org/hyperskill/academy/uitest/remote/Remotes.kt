@@ -84,6 +84,9 @@ interface SwingUtilities {
 @Remote("java.awt.Window")
 interface Window {
   fun setBounds(x: Int, y: Int, width: Int, height: Int)
+
+  /** What has the focus in the window, or gets it when the window becomes the active one */
+  fun getMostRecentFocusOwner(): Component?
 }
 
 @Remote("com.intellij.ide.ui.LafManager")

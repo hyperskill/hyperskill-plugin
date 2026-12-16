@@ -2,6 +2,7 @@ package org.hyperskill.academy.uitest
 
 import com.intellij.driver.client.Driver
 import com.intellij.driver.model.OnDispatcher
+import com.intellij.driver.sdk.FileEditorManager
 import com.intellij.driver.sdk.getIdeFrame
 import com.intellij.driver.sdk.getPlugin
 import com.intellij.driver.sdk.indicatorsRunningOrDumbMode
@@ -13,9 +14,12 @@ import com.intellij.driver.sdk.getOpenProjects
 import com.intellij.driver.sdk.ui.components.UiComponent
 import com.intellij.driver.sdk.ui.components.common.codeEditorForFile
 import com.intellij.driver.sdk.ui.components.common.jcef
+import com.intellij.driver.sdk.ui.remote.Component
 import com.intellij.driver.sdk.ui.ui
 import com.intellij.driver.sdk.wait
 import com.intellij.driver.sdk.waitFor
+import com.intellij.ide.starter.driver.execute
+import com.intellij.tools.ide.performanceTesting.commands.reopenProject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -30,6 +34,7 @@ import org.hyperskill.academy.uitest.remote.ProjectView
 import org.hyperskill.academy.uitest.remote.PropertiesComponent
 import org.hyperskill.academy.uitest.remote.SwingUtilities
 import org.hyperskill.academy.uitest.remote.TextComponent
+import org.hyperskill.academy.uitest.remote.Window
 import org.hyperskill.academy.uitest.remote.WindowPictures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -48,6 +53,7 @@ import kotlin.io.path.Path
 import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeLines
+import kotlin.io.path.writeText
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -120,7 +126,7 @@ class HyperskillStageTest {
   /**
    * The prototype of the AI assistant: it says why the check has failed, gives hints one at a time, shows a hint at the line
    * of the error, answers what is typed, goes through the solution and asks about it. The Course view lists the stages.
-   * The replies are prepared ones; with `-PuiTestAssistant=claude` they come from Claude Code, which has to be signed in
+   * The replies are prepared ones; with `-PuiTestAssistant=claude` or `codex` they come from this agent, which has to be signed in
    */
   @Test
   fun `java stage with the assistant`() = withOpenStage(ASSISTANT_STAGE, ASSISTANT_REGISTRY) { mock ->
@@ -168,16 +174,9 @@ class HyperskillStageTest {
    */
   @Test
   fun `topic with the assistant`() {
-    assumeTrue(UiTestIde.hasEmbeddedBrowser, "The question is a page in the embedded browser: pass an installed IDE with -PuiTestIdeHome")
-    val mock = HyperskillMockServer(emptyList(), HyperskillMockServer.TopicsFixture.load())
-    mock.answerCheck = { step, reply ->
-      when (step) {
-        QUESTION_STEP -> if (reply["choices"]?.jsonArray?.map { it.jsonPrimitive.boolean } == List(4) { it == RIGHT_OPTION }) null else ""
-        else -> if ("%" in reply["code"]?.jsonPrimitive?.content.orEmpty()) null else PROBLEM_COMMENT
-      }
-    }
-    // The test asks the page with the question what it shows
-    withIde(TOPIC_TEST, mock, ASSISTANT_REGISTRY + ("ide.browser.jcef.jsQueryPoolSize" to "10000")) {
+    assumeTrue(UiTestIde.hasEmbeddedBrowser, NO_EMBEDDED_BROWSER)
+    val mock = topicServer()
+    withIde(TOPIC_TEST, mock, ASSISTANT_REGISTRY + PAGE_ANSWERS_THE_TEST) {
       openCourse(mock, TOPIC_TEST, "step_id=$THEORY_STEP&language=java", expectedInTree = "Two operators")
       resizeWindow(1600, 1000)
       waitForReply("Show me an example")
@@ -201,7 +200,7 @@ class HyperskillStageTest {
       say("Give me a hint", expectedReply = "Next hint")
       type("so is it 5?", expectedReply = "Next hint")
       pictureOfWindows("7-asked-for-the-answer")
-      press(ui.x("//div[@class='JButton' and @text='Retry']"))
+      press(retryButton())
       chooseOption(RIGHT_OPTION)
       checkStage(mock, QUESTION_STEP, expectedStatus = "correct")
       waitForReply("Skip the question")
@@ -224,6 +223,76 @@ class HyperskillStageTest {
       }
       pictureOfWindows("10-next-topic")
     }
+  }
+
+  /**
+   * Theory and questions are in the Task tool window, so it takes the place of the editor. The editor comes back with a problem, and also
+   * when the learner wants to try code. Closing the file of a problem doesn't lose the problem, and the project is opened where it was closed
+   */
+  @Test
+  fun `topic without the editor`() {
+    assumeTrue(UiTestIde.hasEmbeddedBrowser, NO_EMBEDDED_BROWSER)
+    val mock = topicServer()
+    withIde(EDITOR_TEST, mock, mapOf("hyperskill.hide.editor" to "true") + PAGE_ANSWERS_THE_TEST) {
+      openCourse(mock, EDITOR_TEST, "step_id=$THEORY_STEP&language=java", expectedInTree = "Two operators")
+      resizeWindow(1600, 1000)
+      checkEditor(isShown = false)
+      pictureOfWindows("1-theory")
+      resizeWindow(1800, 1000)
+      checkEditor(isShown = false)
+      pictureOfWindows("2-wider-window")
+      resizeWindow(1600, 1000)
+      press(link("Try code in the editor"))
+      checkEditor(isShown = true)
+      nextButton().wait(3.seconds)
+      pictureOfWindows("3-place-to-try-code")
+      closeFiles()
+      checkEditor(isShown = false)
+      pictureOfWindows("4-theory-again")
+
+      press(nextButton())
+      chooseOption(WRONG_OPTION)
+      checkEditor(isShown = false)
+      pictureOfWindows("5-question")
+      checkStage(mock, QUESTION_STEP, expectedStatus = "wrong")
+      pictureOfWindows("6-wrong-answer")
+
+      val solutionFile = Path(checkNotNull(waitForCourseProject(1.minutes).getBasePath())).resolve(PROBLEM_FILE)
+      solutionFile.writeText(UNFINISHED_SOLUTION)
+      reopenCourse()
+      waitFor("the result of the question to stay", timeout = 1.minutes) { retryButton().present() }
+      checkEditor(isShown = false)
+      pictureOfWindows("7-reopened-project")
+      press(retryButton())
+      chooseOption(RIGHT_OPTION)
+      checkStage(mock, QUESTION_STEP, expectedStatus = "correct")
+      waitFor("the link to the solutions", timeout = 20.seconds) { link("Peek Solution").present() }
+      pictureOfWindows("8-right-answer")
+      assertEquals(UNFINISHED_SOLUTION, solutionFile.readText()) { "The solution after the project was opened again" }
+
+      press(nextButton())
+      waitFor("the problem", timeout = 1.minutes) { checkButton().present() }
+      waitFor("the text of the problem", timeout = 1.minutes) {
+        askPage("document.body.innerText")?.contains("The program reads a number of minutes") == true
+      }
+      checkEditor(isShown = true)
+      checkButton().wait(1.seconds)
+      pictureOfWindows("9-problem")
+      closeFiles()
+      waitFor("the buttons of the problem to stay", timeout = 10.seconds) { checkButton().present() && link("Open on Hyperskill").present() }
+      pictureOfWindows("10-problem-without-its-file")
+    }
+  }
+
+  private fun topicServer(): HyperskillMockServer {
+    val mock = HyperskillMockServer(emptyList(), HyperskillMockServer.TopicsFixture.load())
+    mock.answerCheck = { step, reply ->
+      when (step) {
+        QUESTION_STEP -> if (reply["choices"]?.jsonArray?.map { it.jsonPrimitive.boolean } == List(4) { it == RIGHT_OPTION }) null else ""
+        else -> if ("%" in reply["code"]?.jsonPrimitive?.content.orEmpty()) null else PROBLEM_COMMENT
+      }
+    }
+    return mock
   }
 
   private fun runStage(stage: StageScenario) = withOpenStage(stage) { mock ->
@@ -368,9 +437,12 @@ class HyperskillStageTest {
       "The project was created in $basePath, not in the test's directory"
     }
     waitForBackgroundTasks(project, 15.minutes)
-    // The Gradle tool window opens with the first import and hides the task's window, which has the Check button
-    withContext(OnDispatcher.EDT) { utility(ToolWindowManager::class).getInstance(project).getToolWindow(TASK_TOOL_WINDOW)?.show() }
     checkCourseView(project, expectedInTree)
+    val taskToolWindow = utility(ToolWindowManager::class).getInstance(project).getToolWindow(TASK_TOOL_WINDOW)
+    if (taskToolWindow?.isVisible() != true) {
+      pictureOfWindows("no-task-tool-window")
+      error("The Task tool window has to stay open after the first import")
+    }
   }
 
   /**
@@ -447,7 +519,7 @@ class HyperskillStageTest {
 
   /** Next leads to the next stage, which is not solved yet: it has Check again and no Next */
   private fun Driver.goToNextStage() {
-    val nextButton = ui.x("//div[@class='JButton' and starts-with(@text, 'Next')]")
+    val nextButton = nextButton()
     waitFor("the Next button", timeout = 2.minutes) { nextButton.present() }
     press(nextButton)
     waitFor("the next stage", timeout = 2.minutes) { nextButton.notPresent() && checkButton().present() }
@@ -463,6 +535,41 @@ class HyperskillStageTest {
   }
 
   private fun Driver.checkButton(): UiComponent = ui.x("//div[@class='JButton' and @text='Check']")
+  private fun Driver.retryButton(): UiComponent = ui.x("//div[@class='JButton' and @text='Retry']")
+  private fun Driver.nextButton(): UiComponent = ui.x("//div[@class='JButton' and starts-with(@text, 'Next')]")
+  private fun Driver.link(text: String): UiComponent = ui.x("//div[@class='LightColoredActionLink' and @text='$text']")
+
+  /** Without the editor, the Task tool window has the whole width next to the course tree, and no file is open */
+  private fun Driver.checkEditor(isShown: Boolean) {
+    val project = waitForCourseProject(1.minutes)
+    val ideWidth = ideWindowContent().width
+    var state = ""
+    val isRight = runCatching {
+      waitFor("the editor", timeout = 20.seconds) {
+        val openFiles = service(FileEditorManager::class, project).getOpenFiles().map { it.getName() }
+        val share = ui.x("//div[@class='ReadingColumn']").component.width.toDouble() / ideWidth
+        state = "the Task tool window takes $share of the width, open files: $openFiles"
+        if (isShown) openFiles.isNotEmpty() && share < 0.55 else openFiles.isEmpty() && share > 0.6
+      }
+    }.isSuccess
+    check(isRight) { "The editor has to be ${if (isShown) "shown" else "hidden"}, but $state" }
+    if (isShown) {
+      waitFor("the focus in the editor", timeout = 20.seconds) {
+        ideWindow().getMostRecentFocusOwner()?.getClass()?.getName().orEmpty().endsWith(".EditorComponentImpl")
+      }
+    }
+  }
+
+  private fun Driver.closeFiles() {
+    val manager = service(FileEditorManager::class, waitForCourseProject(1.minutes))
+    withContext(OnDispatcher.EDT) { manager.getOpenFiles().forEach { manager.closeFile(it) } }
+  }
+
+  /** The state of the project's windows is saved and read as with a restart of the IDE */
+  private fun Driver.reopenCourse() {
+    execute { it.reopenProject() }
+    waitForBackgroundTasks(waitForCourseProject(2.minutes), 5.minutes)
+  }
 
   /** The assistant offers the next answers when its reply is complete */
   private fun Driver.waitForReply(nextAnswer: String) {
@@ -503,11 +610,13 @@ class HyperskillStageTest {
   }
 
   private fun Driver.resizeWindow(width: Int, height: Int) {
-    val content = checkNotNull(getIdeFrame(waitForCourseProject(1.minutes))?.getComponent()) { "The project has no window" }
-    withContext(OnDispatcher.EDT) {
-      utility(SwingUtilities::class).getWindowAncestor(content).setBounds(40, 40, width, height)
-    }
+    withContext(OnDispatcher.EDT) { ideWindow().setBounds(40, 40, width, height) }
   }
+
+  private fun Driver.ideWindow(): Window = utility(SwingUtilities::class).getWindowAncestor(ideWindowContent())
+
+  private fun Driver.ideWindowContent(): Component =
+    checkNotNull(getIdeFrame(waitForCourseProject(1.minutes))?.getComponent()) { "The project has no window" }
 
   /** The windows of the IDE only, so it doesn't matter what else is on the screen. The files are in the log directory of the test */
   private fun Driver.pictureOfWindows(name: String) {
@@ -568,16 +677,25 @@ class HyperskillStageTest {
       solution = JAVA_STAGE.solution,
     )
 
-    private val ON_LIVE_MODEL = System.getProperty("ui.test.assistant") == "claude"
+    /** Who replies in the tests with the assistant: the id of an agent or `prepared` */
+    private val ASSISTANT: String = System.getProperty("ui.test.assistant") ?: "prepared"
+    private val ON_LIVE_MODEL = ASSISTANT != "prepared"
 
     private val ASSISTANT_REGISTRY = mapOf(
       "hyperskill.assistant.enabled" to "true",
-      "hyperskill.assistant.backend" to if (ON_LIVE_MODEL) "[auto|claude*|prepared]" else "[auto|claude|prepared*]",
+      "hyperskill.assistant.backend" to "[auto|antigravity|claude|codex|copilot|prepared]".replace(ASSISTANT, "$ASSISTANT*"),
       "hyperskill.course.view.stages" to "true",
+      "hyperskill.hide.editor" to "true",
     )
+
+    private const val NO_EMBEDDED_BROWSER = "The question is a page in the embedded browser: pass an installed IDE with -PuiTestIdeHome"
+
+    /** The test asks the page with the question what it shows */
+    private val PAGE_ANSWERS_THE_TEST = mapOf("ide.browser.jcef.jsQueryPoolSize" to "10000")
 
     /** The steps of `topics.json` */
     private const val TOPIC_TEST = "topic-assistant"
+    private const val EDITOR_TEST = "topic-without-editor"
     private const val THEORY_STEP = 900001
     private const val QUESTION_STEP = 900002
     private const val PROBLEM_STEP = 900003
@@ -600,6 +718,9 @@ class HyperskillStageTest {
       |    }
       |}
       |""".trimMargin()
+
+    private const val PROBLEM_FILE = "Topics/Dividing whole numbers/Hours and minutes/src/Main.java"
+    private const val UNFINISHED_SOLUTION = "class Main {\n    // I'll finish it tomorrow\n}\n"
 
     private val CODE_WITH_EXCEPTION = """
       |package bot;

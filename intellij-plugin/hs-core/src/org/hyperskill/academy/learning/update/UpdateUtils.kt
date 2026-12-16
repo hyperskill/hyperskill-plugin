@@ -273,8 +273,9 @@ object UpdateUtils {
 
   fun navigateToTaskAfterUpdate(project: Project) {
     project.invokeLater {
-      val currentTask = project.getCurrentTask()
       val course = project.course ?: return@invokeLater
+      // The update may have replaced the task the tool window shows, so it's looked up in the updated course
+      val currentTask = project.getCurrentTask()?.let { shown -> course.allTasks.run { find { it === shown } ?: find { it.id == shown.id } } }
 
       if (currentTask != null) {
         NavigationUtils.navigateToTask(project, currentTask)

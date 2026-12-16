@@ -6,7 +6,6 @@ import com.intellij.openapi.project.DumbAwareAction
 import org.hyperskill.academy.learning.EduBrowser
 import org.hyperskill.academy.learning.actions.EduActionUtils.getCurrentTask
 import org.hyperskill.academy.learning.courseFormat.ext.canShowSolution
-import org.hyperskill.academy.learning.eduState
 import org.hyperskill.academy.learning.stepik.hyperskill.HYPERSKILL_SOLUTIONS_ANCHOR
 import org.hyperskill.academy.learning.stepik.hyperskill.hyperskillTaskLink
 import org.jetbrains.annotations.NonNls
@@ -15,9 +14,7 @@ open class CompareWithAnswerAction : DumbAwareAction() {
 
   override fun actionPerformed(e: AnActionEvent) {
     val project = e.project ?: return
-    val state = project.eduState ?: return
-
-    val task = state.task
+    val task = project.getCurrentTask() ?: return
 
     val url = hyperskillTaskLink(task)
     EduBrowser.getInstance().browse("$url$HYPERSKILL_SOLUTIONS_ANCHOR")

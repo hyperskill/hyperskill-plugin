@@ -260,8 +260,8 @@ tasks {
     jvmArgs("-Didea.kotlin.plugin.use.k2=true")
 
     // The prototype of the AI assistant is on in an IDE started from the sources, see documentation/AiAssistantPrototype.md.
-    // Remove before the prototype goes to learners: everywhere else both keys are off by default
-    jvmArgs("-Dhyperskill.assistant.enabled=true", "-Dhyperskill.course.view.stages=true")
+    // Remove before the prototype goes to learners: everywhere else all these keys are off by default
+    jvmArgs("-Dhyperskill.assistant.enabled=true", "-Dhyperskill.course.view.stages=true", "-Dhyperskill.hide.editor=true")
 
     // Uncomment to show localized messages
     // jvmArgs("-Didea.l10n=true")

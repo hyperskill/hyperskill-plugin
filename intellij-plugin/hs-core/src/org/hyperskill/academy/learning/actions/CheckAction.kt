@@ -29,6 +29,7 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.util.concurrency.annotations.RequiresEdt
 import org.hyperskill.academy.learning.*
 import org.hyperskill.academy.learning.EduUtilsKt.showPopup
+import org.hyperskill.academy.learning.actions.EduActionUtils.getCurrentTask
 import org.hyperskill.academy.learning.actions.EduActionUtils.showFakeProgress
 import org.hyperskill.academy.learning.actions.EduActionUtils.updateAction
 import org.hyperskill.academy.learning.checker.CheckListener
@@ -102,9 +103,9 @@ class CheckAction() : ActionWithProgressIcon(), DumbAware {
     }
     updateAction(e)
     val project = e.project ?: return
-    val taskFile = project.selectedTaskFile
-    if (taskFile != null) {
-      templatePresentation.text = taskFile.task.getUICheckLabel()
+    val task = project.getCurrentTask()
+    if (task != null) {
+      templatePresentation.text = task.getUICheckLabel()
     }
     if (e.presentation.isEnabled) {
       e.presentation.isEnabled = !CheckActionState.getInstance(project).isLocked

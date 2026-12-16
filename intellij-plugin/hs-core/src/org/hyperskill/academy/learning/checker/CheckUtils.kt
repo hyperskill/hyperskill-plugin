@@ -33,6 +33,7 @@ import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.messages.EduFormatBundle
 import org.hyperskill.academy.learning.runReadActionInSmartMode
 import org.hyperskill.academy.learning.toPsiFile
+import org.jsoup.Jsoup
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -41,6 +42,9 @@ object CheckUtils {
   private val LOG: Logger = logger<CheckUtils>()
 
   val COMPILATION_ERRORS = listOf("Compilation failed", "Compilation error")
+
+  /** The first two are put in place of the missing comment of the server, see `HyperskillCheckConnector` */
+  private val RESULTS_WITHOUT_COMMENT = setOf("correct solution", "wrong solution", "incorrect solution", "correct", "incorrect")
 
   val CONGRATULATIONS: String
     get() = EduFormatBundle.message("check.correct.solution")
@@ -69,6 +73,12 @@ object CheckUtils {
     }
     return buffer.toString()
   }
+
+  /**
+   * The server and the tests don't always comment on an answer, and then the message only names the result, for example `Correct solution`.
+   * Next to the result itself, it's the same thing said twice
+   */
+  fun isResultWithoutComment(message: String): Boolean = Jsoup.parse(message).text().lowercase() in RESULTS_WITHOUT_COMMENT
 
   fun fillWithIncorrect(message: String): String =
     message.nullize(nullizeSpaces = true) ?: EduCoreBundle.message("check.incorrect")

@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.hyperskill.academy.learning.EduUtilsKt.isEduProject
 import org.hyperskill.academy.learning.EduUtilsKt.isNewlyCreated
+import org.hyperskill.academy.learning.actions.EduActionUtils.getCurrentTask
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.FrameworkLesson
 import org.hyperskill.academy.learning.courseFormat.ext.configurator
@@ -36,6 +37,7 @@ import org.hyperskill.academy.learning.newproject.coursesStorage.CoursesStorage
 import org.hyperskill.academy.learning.projectView.CourseViewPane
 import org.hyperskill.academy.learning.projectView.DataGripCourseViewPane
 import org.hyperskill.academy.learning.submissions.SubmissionSettings
+import org.hyperskill.academy.learning.taskToolWindow.EditorHider
 import org.hyperskill.academy.learning.yaml.YamlFormatSynchronizer
 import org.jetbrains.annotations.VisibleForTesting
 
@@ -65,8 +67,11 @@ class EduProjectActivity : ProjectActivity {
 
     withContext(Dispatchers.EDT) {
       val fileEditorManager = FileEditorManager.getInstance(project)
-      if (!fileEditorManager.hasOpenFiles() && !SubmissionSettings.getInstance(project).stateOnClose) {
-        NavigationUtils.openFirstTask(course, project)
+      // Without open files the learner can still be on a step, for example one that has no files
+      val isStepOpened = fileEditorManager.hasOpenFiles() || project.getCurrentTask() != null
+      if (!isStepOpened && !SubmissionSettings.getInstance(project).stateOnClose) {
+        val lastStep = EditorHider.getInstance(project).lastStep
+        if (lastStep != null) NavigationUtils.navigateToTask(project, lastStep) else NavigationUtils.openFirstTask(course, project)
       }
     }
     selectProjectView(project, true)
