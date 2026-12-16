@@ -208,9 +208,13 @@ tasks {
     jvmArgumentProviders.add(CommandLineArgumentProvider {
       listOf("-Dui.test.jbr=${(installedJbr ?: jbr.get().asFile).absolutePath}")
     })
-    systemProperty("ui.test.work.dir", layout.buildDirectory.dir("ui-tests").get().asFile.absolutePath)
+    // `-PuiTestWorkDir=<dir>` puts what a run leaves elsewhere. A short path keeps the files of the test IDE under
+    // MAX_PATH on Windows when the checkout is deep, such as a worktree in .claude/worktrees
+    val workDir = providers.gradleProperty("uiTestWorkDir").orNull?.let { file(it) }
+                  ?: layout.buildDirectory.dir("ui-tests").get().asFile
+    systemProperty("ui.test.work.dir", workDir.absolutePath)
     // Starter reports to Allure, whose results would go to the module's directory
-    systemProperty("allure.results.directory", layout.buildDirectory.dir("ui-tests/allure-results").get().asFile.absolutePath)
+    systemProperty("allure.results.directory", workDir.resolve("allure-results").absolutePath)
     // Screenshots show the whole screen, not only the IDE: `-PuiTestScreenshots=true` where the screen has nothing else
     systemProperty("ui.test.screenshots", providers.gradleProperty("uiTestScreenshots").getOrElse("false"))
     // Starter's JUnit extensions register themselves through the service loader
