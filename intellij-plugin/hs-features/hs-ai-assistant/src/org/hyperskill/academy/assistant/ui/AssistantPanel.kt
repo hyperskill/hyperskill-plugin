@@ -1,5 +1,6 @@
 package org.hyperskill.academy.assistant.ui
 
+import com.intellij.icons.AllIcons
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.IconLoader
@@ -16,7 +17,10 @@ import com.intellij.util.ui.UIUtil
 import org.hyperskill.academy.assistant.AssistantIcons
 import org.hyperskill.academy.assistant.AssistantListener
 import org.hyperskill.academy.assistant.AssistantService
+import org.hyperskill.academy.assistant.agent.AgentProblem
+import org.hyperskill.academy.assistant.agent.InstalledAgent
 import org.hyperskill.academy.assistant.backend.AssistantBackends
+import org.hyperskill.academy.assistant.backend.BackendListener
 import org.hyperskill.academy.assistant.backend.BackendState
 import org.hyperskill.academy.assistant.context.TaskContext
 import org.hyperskill.academy.assistant.editor.LineHints
@@ -37,6 +41,7 @@ import javax.swing.JButton
 import javax.swing.JPanel
 import javax.swing.KeyStroke
 import javax.swing.ScrollPaneConstants
+import javax.swing.SwingConstants
 import javax.swing.SwingUtilities
 import javax.swing.event.DocumentEvent
 import kotlin.math.abs
@@ -53,7 +58,7 @@ internal class AssistantPanel(
   private val place = JBLabel().withFont(JBFont.label().asBold())
   private val title = JBLabel().withFont(JBFont.medium())
   private val mark = JBLabel(EduAssistantBundle.message("mark.solved.with.help")).withFont(JBFont.medium())
-  private val notice = JPanel(BorderLayout(0, JBUI.scale(4)))
+  private val notice = StackPanel(gap = 4)
   private val conversation = ConversationView(this)
   private val scrollPane =
     JBScrollPane(conversation, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER)
@@ -61,7 +66,9 @@ internal class AssistantPanel(
   private var newestMessage: ChatMessage? = null
   private val suggestions = FlowPanel()
   private val south = StackPanel(gap = 8)
-  private val footnote = JBLabel().withFont(JBFont.small())
+
+  /** Who answers. A click opens the settings. */
+  private val answeredBy = ActionLink("") { AssistantOptions.open(project) }
 
   val input = JBTextArea(1, 20)
 
@@ -72,8 +79,6 @@ internal class AssistantPanel(
     isOpaque = true
     title.foreground = UIUtil.getContextHelpForeground()
     mark.foreground = UIUtil.getContextHelpForeground()
-    footnote.foreground = UIUtil.getContextHelpForeground()
-    footnote.icon = com.intellij.icons.AllIcons.Diff.Lock
     add(createNorth(), BorderLayout.NORTH)
     scrollPane.border = JBUI.Borders.empty()
     scrollPane.isOpaque = false
@@ -83,8 +88,9 @@ internal class AssistantPanel(
     add(createSouth(), BorderLayout.SOUTH)
 
     service.addListener(this, parentDisposable)
+    AssistantBackends.getInstance().addListener(BackendListener(::showState), parentDisposable)
     conversationChanged()
-    checkBackend()
+    service.refreshBackend()
   }
 
   override fun getBackground(): java.awt.Color = JBUI.CurrentTheme.ToolWindow.background()
@@ -105,11 +111,11 @@ internal class AssistantPanel(
     notice.isVisible = false
     notice.background = AssistantColors.notice
     notice.border = JBUI.Borders.compound(JBUI.Borders.customLine(AssistantColors.noticeBorder, 1, 0, 1, 0), JBUI.Borders.empty(8, 12))
-    return JPanel(BorderLayout()).apply {
+    return StackPanel().apply {
       isOpaque = false
       border = JBUI.Borders.customLineBottom(JBColor.border())
-      add(header, BorderLayout.NORTH)
-      add(notice, BorderLayout.SOUTH)
+      add(header)
+      add(notice)
     }
   }
 
@@ -175,7 +181,19 @@ internal class AssistantPanel(
       border = JBUI.Borders.compound(JBUI.Borders.customLineTop(JBColor.border()), JBUI.Borders.empty(8, 12))
       add(suggestions)
       add(field)
-      add(footnote)
+      add(createFootnote())
+    }
+  }
+
+  private fun createFootnote(): JPanel {
+    val promise = JBLabel(EduAssistantBundle.message("chat.footnote"), AllIcons.Diff.Lock, SwingConstants.LEADING).withFont(JBFont.small())
+    promise.foreground = UIUtil.getContextHelpForeground()
+    answeredBy.font = JBFont.small()
+    answeredBy.icon = AllIcons.General.GearPlain
+    answeredBy.toolTipText = EduAssistantBundle.message("chat.settings")
+    return FlowPanel(horizontalGap = 12, verticalGap = 2).apply {
+      add(promise)
+      add(answeredBy)
     }
   }
 
@@ -230,33 +248,43 @@ internal class AssistantPanel(
     }
   }
 
-  private fun checkBackend() = service.refreshBackend(::showState)
+  private fun chooseAgent(agents: List<InstalledAgent>) {
+    if (ChooseAgentDialog.ask(project, agents)) AssistantBackends.getInstance().settingsChanged()
+  }
 
   /** Says who answers. Prepared replies must not be taken for a live model. */
   private fun showState(state: BackendState?) {
-    footnote.text = when (state) {
-      null -> EduAssistantBundle.message("chat.footnote")
-      BackendState.CLAUDE -> EduAssistantBundle.message("chat.footnote.claude")
-      else -> EduAssistantBundle.message("chat.footnote.prepared")
-    }
-    val reason = when (state) {
-      BackendState.CLAUDE_NOT_INSTALLED -> EduAssistantBundle.message("notice.not.installed")
-      BackendState.CLAUDE_NOT_SIGNED_IN -> EduAssistantBundle.message("notice.not.signed.in")
-      else -> null
-    }
+    answeredBy.isVisible = state != null
+    answeredBy.text = if (state is BackendState.Live) state.agent.title else EduAssistantBundle.message("chat.prepared.replies")
+    val reason = state?.let(::whyPrepared)
     notice.removeAll()
     notice.isVisible = reason != null
     if (reason != null) {
-      notice.add(object : StackPanel(gap = 4) {
-        init {
-          isOpaque = false
-          add(MessageText().apply { showMarkdown(reason) })
-          add(FlowPanel().apply { add(ActionLink(EduAssistantBundle.message("notice.check.again")) { checkBackend() }) })
-        }
-      }, BorderLayout.CENTER)
+      val links = FlowPanel(horizontalGap = 12)
+      if (state is BackendState.SeveralAgents) {
+        links.add(ActionLink(EduAssistantBundle.message("notice.choose.agent")) { chooseAgent(state.agents) })
+      }
+      else {
+        links.add(ActionLink(EduAssistantBundle.message("notice.check.again")) { service.refreshBackend() })
+        links.add(ActionLink(EduAssistantBundle.message("notice.settings")) { AssistantOptions.open(project) })
+      }
+      notice.add(MessageText().apply { showMarkdown(reason) })
+      notice.add(links)
     }
     revalidate()
     repaint()
+  }
+
+  /** `null` if a live model answers or the person has chosen the prepared replies. */
+  private fun whyPrepared(state: BackendState): String? = when (state) {
+    is BackendState.Live, BackendState.PreparedByChoice -> null
+    BackendState.NoAgent -> EduAssistantBundle.message("notice.no.agent")
+    is BackendState.SeveralAgents -> EduAssistantBundle.message("notice.several.agents")
+    is BackendState.Broken -> when (state.problem) {
+      AgentProblem.NOT_FOUND -> EduAssistantBundle.message("notice.not.found", state.agent.title)
+      AgentProblem.TOO_OLD -> EduAssistantBundle.message("notice.too.old", state.agent.title, state.agent.minVersion.orEmpty())
+      AgentProblem.NOT_SIGNED_IN -> EduAssistantBundle.message("notice.not.signed.in", state.agent.title, state.agent.signInCommand)
+    }
   }
 
   override fun pick(reply: QuickReply) = service.pick(reply)
@@ -300,9 +328,9 @@ internal class AssistantPanel(
 
     private fun position(): Int {
       val bar = scrollPane.verticalScrollBar
-      val end = bar.maximum - bar.visibleAmount
-      val top = conversation.topOfNewestMessage() ?: return end
-      return minOf(end, top - JBUI.scale(12))
+      // Without messages there is only the greeting
+      val top = conversation.topOfNewestMessage() ?: return 0
+      return minOf(bar.maximum - bar.visibleAmount, top - JBUI.scale(12))
     }
   }
 

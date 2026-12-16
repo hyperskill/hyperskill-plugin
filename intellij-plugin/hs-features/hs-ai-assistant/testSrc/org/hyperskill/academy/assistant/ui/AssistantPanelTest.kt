@@ -10,12 +10,6 @@ import org.hyperskill.academy.assistant.model.ChatMessage
 import org.hyperskill.academy.assistant.model.QuickReply
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.junit.Test
-import java.awt.Component
-import java.awt.Container
-import java.awt.RenderingHints
-import java.awt.image.BufferedImage
-import java.io.File
-import javax.imageio.ImageIO
 
 class AssistantPanelTest : AssistantTestCase() {
   private val panel: AssistantPanel by lazy { AssistantPanel(project, testRootDisposable) }
@@ -100,6 +94,15 @@ class AssistantPanelTest : AssistantTestCase() {
   }
 
   @Test
+  fun `test the greeting is shown from its beginning`() {
+    layOut(340, 260)
+    PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+    val bar = UIUtil.findComponentsOfType(panel, JBScrollPane::class.java).first { it.viewport.view is ConversationView }.verticalScrollBar
+    assertTrue("The greeting fits", bar.maximum > bar.visibleAmount)
+    assertEquals(0, bar.value)
+  }
+
+  @Test
   fun `test a reply that doesn't fit is shown from its beginning`() {
     panel
     finishCheck(exception)
@@ -158,14 +161,14 @@ class AssistantPanelTest : AssistantTestCase() {
     service.pick(QuickReply.HINT)
     val popup = HintPopup.createContent(project, waitForReply()) {}
     popup.size = popup.preferredSize
-    repeat(3) { layOutTree(popup) }
+    Pictures.layOut(popup)
     assertEquals(listOf("Open in chat", "Next hint"), UIUtil.findComponentsOfType(popup, ActionLink::class.java).map { it.text })
     for (child in popup.components) {
       assertTrue("${child.bounds} in ${popup.size}", child.x + child.width <= popup.width && child.y + child.height <= popup.height)
     }
     popup.isOpaque = true
     popup.background = AssistantColors.hintPopup
-    save(popup, "7-popup")
+    Pictures.save(popup, "7-popup")
   }
 
   private fun texts(): String = UIUtil.findComponentsOfType(panel, MessageText::class.java).joinToString("\n") {
@@ -181,33 +184,12 @@ class AssistantPanelTest : AssistantTestCase() {
 
   private fun layOut(width: Int, height: Int) {
     panel.setSize(width, height)
-    // Without a window nothing is laid out by itself. The second pass is for the heights that depend on the widths
-    repeat(3) { layOutTree(panel) }
-  }
-
-  private fun layOutTree(component: Component) {
-    component.doLayout()
-    (component as? Container)?.components?.forEach(::layOutTree)
+    Pictures.layOut(panel)
   }
 
   private fun paint(name: String) {
     panel.conversationChanged()
-    layOut(340, 620)
-    // The conversation scrolls to its end later
-    PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
-    layOut(340, 620)
-    save(panel, name)
-  }
-
-  private fun save(component: Component, name: String) {
-    val image = BufferedImage(component.width, component.height, BufferedImage.TYPE_INT_RGB)
-    val graphics = image.createGraphics()
-    graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
-    component.paint(graphics)
-    graphics.dispose()
-    val file = File("build/pictures/$name.png")
-    file.parentFile.mkdirs()
-    ImageIO.write(image, "png", file)
+    Pictures.paint(panel, name, width = 340, height = 620)
   }
 
   @Test

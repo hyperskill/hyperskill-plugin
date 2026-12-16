@@ -6,6 +6,7 @@ import org.hyperskill.academy.assistant.context.FailureKind
 import org.hyperskill.academy.assistant.messages.EduAssistantBundle.message
 import org.hyperskill.academy.assistant.model.Step
 import org.hyperskill.academy.assistant.model.TaskKind
+import org.hyperskill.academy.learning.checker.CheckUtils
 import org.hyperskill.academy.learning.isUnitTestMode
 
 /**
@@ -65,7 +66,7 @@ internal object PreparedReplies {
   private fun questionFailure(request: ReplyRequest): String {
     val check = request.check ?: return message("prepared.answer")
     if (check.failure == FailureKind.ENVIRONMENT) return message("prepared.question.failed.environment", check.title.ifEmpty { "-" })
-    val comment = check.message.takeIf { it.isNotBlank() && !it.matches(PromptBuilder.NO_COMMENT) }
+    val comment = check.message.takeIf { it.isNotBlank() && !CheckUtils.isResultWithoutComment(it) }
     val happened = if (comment == null) message("prepared.question.failed") else message("prepared.question.failed.comment", comment)
     return if (request.isWalkthrough) happened else "$happened\n\n${message("prepared.offer")}"
   }

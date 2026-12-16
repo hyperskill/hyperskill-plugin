@@ -12,8 +12,7 @@ import org.hyperskill.academy.assistant.model.TaskKind
  * What writes the assistant's replies. The chat knows nothing about the model behind it: the request holds everything
  * that is known about the task, and the reply is a text in the format of [ReplyParser].
  *
- * The prototype has two of them: the command-line program of Claude Code on the learner's machine ([ClaudeCliBackend])
- * and prepared texts ([PreparedBackend]). For real learners a Hyperskill server would take this place.
+ * The prototype has two of them: a command-line agent on the learner's machine ([AgentBackend]) and prepared texts ([PreparedBackend]).
  */
 internal interface AssistantBackend {
   /**

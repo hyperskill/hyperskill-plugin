@@ -17,6 +17,31 @@ class MessageTextTest : AssistantTestCase() {
     }
   }
 
+  @Test
+  fun `test the last line isn't cut off at any width`() {
+    val reply = "I won't write the line for you because writing it yourself is the point of the exercise. Would you like the next hint?"
+    for (text in listOf(reply, LONG_LINE_OF_CODE)) {
+      val message = MessageText()
+      message.showMarkdown(text)
+      for (width in 150..500) {
+        message.setSize(width, message.heightForWidth(width))
+        assertEquals("$width: ${text.take(20)}", message.ui.getPreferredSize(message).height, message.height)
+      }
+    }
+  }
+
+  @Test
+  fun `test a short text takes one line at its natural width`() {
+    val message = MessageText()
+    for (text in listOf("Next hint", "Think about `main`", "So is it 5?", "Что напечатает программа?")) {
+      message.showMarkdown(text)
+      val width = message.naturalWidth()
+      assertEquals(text, message.heightForWidth(2 * width), message.heightForWidth(width))
+      message.setSize(width, message.heightForWidth(width))
+      assertEquals(text, message.height, message.ui.getPreferredSize(message).height)
+    }
+  }
+
   companion object {
     val LONG_LINE_OF_CODE = """
       |A similar example with another type of value: to keep a temperature, write the number at once.

@@ -5,6 +5,7 @@ import org.hyperskill.academy.assistant.context.FailureKind
 import org.hyperskill.academy.assistant.context.QuestionContext
 import org.hyperskill.academy.assistant.context.TaskContext
 import org.hyperskill.academy.assistant.model.TaskKind
+import org.hyperskill.academy.learning.checker.CheckUtils
 
 /**
  * Writes a request to a model: the rules of the behaviour as the system prompt, everything about the task
@@ -18,9 +19,6 @@ internal object PromptBuilder {
   private const val MAX_FILES = 48_000
   private const val MAX_OUTPUT = 4_000
   private const val MAX_TURNS = 16
-
-  /** What the plugin itself says when the server has left no comment, see `HyperskillCheckConnector.toCheckResult`. */
-  val NO_COMMENT = Regex("(?:Wrong|Correct) solution")
 
   val rules: String by lazy {
     val stream = PromptBuilder::class.java.getResourceAsStream("/assistant/rules.md") ?: error("Cannot find the rules of the assistant")
@@ -110,7 +108,7 @@ internal object PromptBuilder {
     append(result)
     if (check.checkedAnswer != null) append("\n\nThe answer that was checked:\n").append(cut(check.checkedAnswer, MAX_OUTPUT))
     // For example `Wrong solution`: it says no more than the line above
-    val comment = check.message.takeIf { it.isNotBlank() && !it.matches(NO_COMMENT) } ?: return@buildString
+    val comment = check.message.takeIf { it.isNotBlank() && !CheckUtils.isResultWithoutComment(it) } ?: return@buildString
     append("\n\nThe comment of the check:\n").append(cut(comment, MAX_OUTPUT))
   }
 

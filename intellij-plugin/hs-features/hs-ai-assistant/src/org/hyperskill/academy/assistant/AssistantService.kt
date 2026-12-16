@@ -42,6 +42,7 @@ import org.hyperskill.academy.assistant.model.QuickReply
 import org.hyperskill.academy.assistant.model.Step
 import org.hyperskill.academy.assistant.model.TaskKind
 import org.hyperskill.academy.assistant.ui.AssistantToolWindowFactory
+import org.hyperskill.academy.assistant.ui.ChooseAgentDialog
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.isUnitTestMode
@@ -242,21 +243,33 @@ internal class AssistantService(private val project: Project, private val scope:
   }
 
   /**
-   * @return the reply and, if the live model has failed and the reply is a prepared one, the reason
+   * @return the reply and, if the live model has failed and the reply is a prepared one, what to say about it
    */
   private suspend fun ask(request: ReplyRequest, message: ChatMessage): Pair<String, String?> {
     val backends = AssistantBackends.getInstance()
-    val state = backends.refresh()
+    val state = findAgent(backends)
     val backend = backends.current
     return try {
       streaming(message) { onText -> backend.reply(request, onText) } to null
     }
     catch (e: AssistantBackendException) {
-      if (!state.isLive) throw e
-      LOG.warn("The live model has failed: ${e.message}")
+      if (state !is BackendState.Live) throw e
+      LOG.warn("${state.agent.title} has failed: ${e.message}")
       backends.forget()
-      streaming(message) { onText -> backends.fallback.reply(request, onText) } to e.message
+      val problem = message("note.live.model.failed", state.agent.title, e.message.orEmpty())
+      streaming(message) { onText -> backends.fallback.reply(request, onText) } to problem
     }
+  }
+
+  /**
+   * When there are several agents, the person chooses one before the first reply, and not when the project opens:
+   * while a modal dialog is open, the IDE doesn't index or import the project.
+   */
+  private suspend fun findAgent(backends: AssistantBackends): BackendState {
+    val state = backends.refresh()
+    if (state !is BackendState.SeveralAgents || !backends.mayAsk()) return state
+    val isChosen = withContext(Dispatchers.EDT) { ChooseAgentDialog.ask(project, state.agents) }
+    return if (isChosen) backends.refresh() else state
   }
 
   /** Shows the reply while it arrives. The pieces come faster than it makes sense to draw them, so only the latest is shown. */
@@ -294,7 +307,7 @@ internal class AssistantService(private val project: Project, private val scope:
     message.complete(reply.text, mark, answersTo(session, request))
     replyJob = null
     if (problem != null) {
-      session.add(ChatMessage.note(message("note.live.model.failed", problem)))
+      session.add(ChatMessage.note(problem))
     }
     if (mark?.location != null) {
       LineHints.getInstance(project).show(session.task, message)
@@ -349,13 +362,12 @@ internal class AssistantService(private val project: Project, private val scope:
   private val isWindowVisible: Boolean
     get() = isUnitTestMode || ToolWindowManager.getInstance(project).getToolWindow(AssistantToolWindowFactory.ID)?.isVisible == true
 
-  /** Asks again what answers now: the person may have signed in to Claude Code in the meantime. */
-  fun refreshBackend(onReady: (BackendState) -> Unit) {
-    scope.launch {
+  /** Asks again what answers now: the person may have installed an agent or signed in to it in the meantime. */
+  fun refreshBackend() {
+    scope.launch(Dispatchers.IO) {
       val backends = AssistantBackends.getInstance()
-      val state = backends.refresh()
-      withContext(Dispatchers.EDT) { onReady(state) }
-      withContext(Dispatchers.IO) { backends.current.prepare() }
+      backends.refresh()
+      backends.current.prepare()
     }
   }
 

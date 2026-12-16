@@ -28,6 +28,9 @@ internal class MessageText : JEditorPane(), WidthAware {
     // Otherwise every new text scrolls the conversation to itself
     caret = DefaultCaret().apply { updatePolicy = DefaultCaret.NEVER_UPDATE }
     putClientProperty(HONOR_DISPLAY_PROPERTIES, true)
+    // Swing keeps a pixel of the width for the caret, so the text would be drawn narrower than it was measured,
+    // and now and then its last line would have no place
+    putClientProperty("caretWidth", 0)
     applyStyle()
   }
 
@@ -89,7 +92,7 @@ internal class MessageText : JEditorPane(), WidthAware {
     val root = rootView()
     root.setSize(UNLIMITED, 0f)
     measuredWidth = -1
-    return root.getPreferredSpan(View.X_AXIS).roundUp() + 1
+    return root.getPreferredSpan(View.X_AXIS).roundUp()
   }
 
   override fun getPreferredSize(): Dimension = if (width > 0) Dimension(width, heightForWidth(width)) else super.getPreferredSize()

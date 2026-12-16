@@ -9,16 +9,10 @@
                  description="Shows the prototype of the AI assistant in Hyperskill projects. \nRequires project reopening"
                  defaultValue="false"/>
     <registryKey key="hyperskill.assistant.backend"
-                 description="What answers in the AI assistant: the Claude Code command-line program of this machine, or prepared replies. `auto` takes Claude Code when it is installed and signed in"
-                 defaultValue="[auto*|claude|prepared]"/>
-    <registryKey key="hyperskill.assistant.claude.path"
-                 description="Path to the Claude Code executable for the AI assistant. Empty: look for `claude` in PATH"
-                 defaultValue=""/>
-    <registryKey key="hyperskill.assistant.claude.model"
-                 description="The model that Claude Code uses for the AI assistant"
-                 defaultValue="sonnet"/>
-    <registryKey key="hyperskill.assistant.claude.effort"
-                 description="The effort level that Claude Code uses for the AI assistant: low, medium or high. Empty: the default of Claude Code"
+                 description="Who answers in the AI assistant whatever is chosen in the settings, for tests and demos: one of the command-line agents of this machine, or prepared replies. `auto` leaves the choice to the settings"
+                 defaultValue="[auto*|antigravity|claude|codex|copilot|prepared]"/>
+    <registryKey key="hyperskill.assistant.effort"
+                 description="The effort level of the agent that answers in the AI assistant: low, medium or high. Empty: the default of the agent"
                  defaultValue="low"/>
 
     <toolWindow id="Assistant" anchor="left" secondary="true"
@@ -32,5 +26,6 @@
   <extensions defaultExtensionNs="HyperskillEducational">
     <checkListener implementation="org.hyperskill.academy.assistant.AssistantCheckListener"/>
     <taskNavigationExtension implementation="org.hyperskill.academy.assistant.AssistantNavigationListener"/>
+    <optionsProvider instance="org.hyperskill.academy.assistant.ui.AssistantOptions"/>
   </extensions>
 </idea-plugin>

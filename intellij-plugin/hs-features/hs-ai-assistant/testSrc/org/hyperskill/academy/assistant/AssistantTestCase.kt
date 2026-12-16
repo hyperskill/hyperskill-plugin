@@ -3,6 +3,11 @@ package org.hyperskill.academy.assistant
 import com.intellij.openapi.fileTypes.PlainTextLanguage
 import com.intellij.openapi.util.registry.Registry
 import com.intellij.testFramework.PlatformTestUtil
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.hyperskill.academy.assistant.agent.FakeAgents
+import org.hyperskill.academy.assistant.backend.AssistantBackends
+import org.hyperskill.academy.assistant.backend.BackendState
 import org.hyperskill.academy.assistant.editor.LineHints
 import org.hyperskill.academy.assistant.model.AssistantSession
 import org.hyperskill.academy.assistant.model.ChatMessage
@@ -26,6 +31,7 @@ abstract class AssistantTestCase : EduTestCase() {
   internal val service: AssistantService get() = AssistantService.getInstance(project)
   internal val session: AssistantSession get() = service.session ?: error("No task is open in the assistant")
   internal val lastMessage: ChatMessage get() = session.messages.last()
+  internal val backends: AssistantBackends get() = AssistantBackends.getInstance()
 
   /** The task that is open when a test starts. */
   protected lateinit var stage: Task
@@ -42,6 +48,7 @@ abstract class AssistantTestCase : EduTestCase() {
     try {
       service.cleanUpState()
       LineHints.getInstance(project).clear()
+      AgentSettings.getInstance().loadState(AgentSettings.AgentState())
     }
     catch (e: Throwable) {
       addSuppressedException(e)
@@ -79,6 +86,14 @@ abstract class AssistantTestCase : EduTestCase() {
   }
 
   protected val course: HyperskillCourse get() = getCourse() as HyperskillCourse
+
+  /** Without this the assistant gives prepared replies: a test may not start the real agents of this machine. */
+  internal fun useAgents(): FakeAgents = FakeAgents().also { backends.withSearch(it, testRootDisposable) }
+
+  internal fun refreshBackend(): BackendState {
+    @Suppress("RAW_RUN_BLOCKING")
+    return runBlocking(Dispatchers.IO) { backends.refresh() }
+  }
 
   internal fun waitForReply(): ChatMessage {
     PlatformTestUtil.waitWithEventsDispatching("No reply of the assistant", { !service.isThinking }, 10)

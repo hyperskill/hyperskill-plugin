@@ -11,12 +11,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.hyperskill.academy.assistant.AssistantCondition.Companion.isAvailable
 import org.hyperskill.academy.assistant.ui.AssistantToolWindowFactory
+import org.hyperskill.academy.learning.actions.EduActionUtils.getCurrentTask
 import org.hyperskill.academy.learning.checker.CheckListener
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.getContainingTask
 import org.hyperskill.academy.learning.navigation.TaskNavigationExtension
-import org.hyperskill.academy.learning.taskToolWindow.ui.TaskToolWindowView
+import org.hyperskill.academy.learning.taskToolWindow.EditorHider
 
 internal class AssistantCheckListener : CheckListener {
   override fun beforeCheck(project: Project, task: Task) {
@@ -47,7 +48,8 @@ internal class AssistantStartupActivity : ProjectActivity {
   override suspend fun execute(project: Project) {
     if (!isAvailable(project)) return
     withContext(Dispatchers.EDT) {
-      TaskToolWindowView.getInstance(project).currentTask?.let { AssistantService.getInstance(project).openTask(it) }
+      val task = project.getCurrentTask() ?: EditorHider.getInstance(project).lastStep
+      if (task != null) AssistantService.getInstance(project).openTask(task)
       // The learner has to see once that the assistant is there. After that it's up to them whether the window is open
       val properties = PropertiesComponent.getInstance(project)
       if (properties.getBoolean(SHOWN_ONCE)) return@withContext
