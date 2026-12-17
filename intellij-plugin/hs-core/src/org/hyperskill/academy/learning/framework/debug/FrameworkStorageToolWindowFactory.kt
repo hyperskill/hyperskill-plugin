@@ -39,6 +39,7 @@ import org.hyperskill.academy.learning.framework.FrameworkStorageListener
 import org.hyperskill.academy.learning.framework.impl.FrameworkStorage
 import org.hyperskill.academy.learning.framework.storage.FileEntry
 import org.hyperskill.academy.learning.framework.impl.getStorageRef
+import org.hyperskill.academy.learning.framework.storage.CommitHistoryIterator
 import org.hyperskill.academy.learning.framework.storage.FileBasedFrameworkStorage
 import java.awt.BorderLayout
 import java.awt.Component
@@ -348,23 +349,17 @@ class FrameworkStoragePanel(private val project: Project) : JPanel(BorderLayout(
       refsByCommit.getOrPut(ref.commitHash) { mutableListOf() }.add(label)
     }
 
-    // Collect commits and build reachability map per ref
+    // Collect commits and build reachability map per ref.
+    // Refs share most of their history, so each commit is read from disk once and then taken from allCommits.
     val allCommits = mutableMapOf<String, CommitData>()
     val reachableByRef = mutableMapOf<String, MutableSet<String>>()
 
-    fun collectCommitsForRef(hash: String, ref: String, visited: MutableSet<String>, depth: Int = 0) {
-      if (hash in visited || depth > 50) return
-      visited.add(hash)
-      reachableByRef.getOrPut(ref) { mutableSetOf() }.add(hash)
-      val commit = storage.getCommit(hash) ?: return
-      allCommits[hash] = CommitData(hash, commit)
-      for (parentHash in commit.parentHashes) {
-        collectCommitsForRef(parentHash, ref, visited, depth + 1)
-      }
-    }
+    fun loadCommit(hash: String): FileBasedFrameworkStorage.Commit? =
+      allCommits[hash]?.commit ?: storage.getCommit(hash)?.also { allCommits[hash] = CommitData(hash, it) }
 
     for (ref in refs) {
-      collectCommitsForRef(ref.commitHash, ref.ref, mutableSetOf())
+      val reachable = reachableByRef.getOrPut(ref.ref) { mutableSetOf() }
+      CommitHistoryIterator(ref.commitHash, ::loadCommit).forEach { reachable.add(it.hash) }
     }
 
     commitsByRef = reachableByRef
