@@ -201,6 +201,7 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
     }
 
     val metadataTaskFiles = newTaskFiles.ifEmpty { task.taskFiles }
+    val earlierRemovedTexts = removedTemplateTextsOfEarlierStages(task)
 
     for (path in paths) {
       val currentEntry = currentSnapshot[path]
@@ -208,7 +209,10 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
       val newText = newInitialState[path]
 
       if (newText == null) {
-        if (currentEntry != null && (oldText == null || currentEntry.content != oldText)) {
+        // The update removes the file: the stage keeps its copy only if the learner changed it. A copy with the
+        // stage's own author text is untouched, and so is a copy carried from an earlier stage that lost the file too
+        if (currentEntry != null &&
+            (oldText == null || currentEntry.content != oldText && currentEntry.content !in earlierRemovedTexts[path].orEmpty())) {
           updatedSnapshot[path] = currentEntry.withLearnerModification()
         }
         continue
@@ -249,6 +253,27 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
       removedTemplateFilesCache[task.id] = removed
       LOG.info("Author files removed from '${task.name}' by course updates: ${removed.keys.joinToString()}")
     }
+  }
+
+  /**
+   * The author's texts, by path, of the files that course updates removed from the stages before [task].
+   * In a lesson that carries files to the next stages, [task]'s stage got a copy of such a file by navigation:
+   * a copy that still has one of these texts was never changed by the learner.
+   */
+  private fun removedTemplateTextsOfEarlierStages(task: Task): Map<String, Set<String>> {
+    if (removedTemplateFilesCache.isEmpty()) return emptyMap()
+    val lesson = task.lesson as? FrameworkLesson ?: return emptyMap()
+    val earlierRemovedFiles = lesson.taskList.take(task.index - 1).mapNotNull { removedTemplateFilesCache[it.id] }
+    // Checked last: for a Hyperskill course it needs the Hyperskill project, which a course without updates may lack
+    if (earlierRemovedFiles.isEmpty() || !lesson.propagateFilesOnNavigation) return emptyMap()
+
+    val texts = mutableMapOf<String, MutableSet<String>>()
+    for (removedFiles in earlierRemovedFiles) {
+      for ((path, text) in removedFiles) {
+        texts.getOrPut(path) { mutableSetOf() } += text
+      }
+    }
+    return texts
   }
 
   override fun addNewFilesToSnapshot(task: Task, newFiles: Map<String, String>) {
@@ -1590,18 +1615,19 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
 
   /**
    * Drops the author files that [task] no longer lists and that still have the author's text: the files a course
-   * update removed (see [rememberRemovedTemplateFiles]) and the files of the task's original template that were
-   * removed from it. A file the learner changed stays.
+   * update removed (see [rememberRemovedTemplateFiles]), also from an earlier stage that carried them to this one,
+   * and the files of the task's original template that were removed from it. A file the learner changed stays.
    *
    * Every other file that [task] does not list is the learner's and stays too: the Hyperskill extension
    * for VS Code, git or a command line tool may have created it, so the file listener never registered it.
    */
   private fun FLTaskState.withoutDeletedTemplateFiles(task: Task): FLTaskState {
     val authorTexts = removedTemplateFilesCache[task.id].orEmpty() + originalTemplateFilesCache[task.id].orEmpty()
-    if (authorTexts.isEmpty()) return this
+    val earlierRemovedTexts = removedTemplateTextsOfEarlierStages(task)
+    if (authorTexts.isEmpty() && earlierRemovedTexts.isEmpty()) return this
 
     val filtered = filter { (path, text) ->
-      path in task.taskFiles || authorTexts[path] != text
+      path in task.taskFiles || authorTexts[path] != text && text !in earlierRemovedTexts[path].orEmpty()
     }
     if (filtered.size != size) {
       LOG.info(
