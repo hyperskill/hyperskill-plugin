@@ -267,6 +267,99 @@ class FrameworkLessonUserFilesNavigationTest : NavigationTestBase() {
     }
   }
 
+  /**
+   * A learner file can be missing from the task files: the Hyperskill extension for VS Code, git or a command line tool
+   * created it in the course folder, so the IDE file listener never registered it.
+   * Such a file must survive going to the next stage and back.
+   */
+  @Test
+  fun `test file created outside the IDE survives switching to the next stage and back`() {
+    val course = createHyperskillProjectCourse()
+    val task1 = course.findTask("project", "stage1")
+    val taskDir = rootDir.findFileByRelativePath("project/task")!!
+
+    // No file listener here: the file appears the way an outside tool creates it
+    createChildFile(project, taskDir, "src/External.kt", InMemoryTextualContents("class External {}"))
+    assertNull("Precondition: the file is not registered", task1.getTaskFile("src/External.kt"))
+
+    withVirtualFileListener(course) {
+      task1.openTaskFileInEditor("src/Task.kt")
+      testAction(NextTaskAction.ACTION_ID)
+      testAction(PreviousTaskAction.ACTION_ID)
+    }
+
+    fileTree {
+      dir("project") {
+        dir("task") {
+          dir("src") {
+            file("Task.kt", "// Stage 1 template")
+            file("External.kt", "class External {}")
+          }
+          dir("test") {
+            file("Tests1.kt", "fun tests1() {}")
+          }
+        }
+        dir("stage1") { file("task.html") }
+        dir("stage2") { file("task.html") }
+      }
+      file("build.gradle")
+      file("settings.gradle")
+    }.assertEquals(rootDir, myFixture)
+
+    val taskFile = task1.getTaskFile("src/External.kt")
+    assertNotNull("The file should be registered in the stage so that it is submitted", taskFile)
+    assertTrue("The file should be marked as created by the learner", taskFile!!.isLearnerCreated)
+  }
+
+  /**
+   * A learner file that an outside tool created on a stage must come back when the learner returns to that stage.
+   */
+  @Test
+  fun `test file created outside the IDE comes back when switching forward to its stage`() {
+    val course = createHyperskillProjectCourse()
+    val task1 = course.findTask("project", "stage1")
+    val task2 = course.findTask("project", "stage2")
+    val taskDir = rootDir.findFileByRelativePath("project/task")!!
+
+    withVirtualFileListener(course) {
+      task1.openTaskFileInEditor("src/Task.kt")
+      testAction(NextTaskAction.ACTION_ID)
+    }
+
+    // No file listener here: the file appears the way an outside tool creates it
+    createChildFile(project, taskDir, "src/External.kt", InMemoryTextualContents("class External {}"))
+    assertNull("Precondition: the file is not registered", task2.getTaskFile("src/External.kt"))
+
+    withVirtualFileListener(course) {
+      testAction(PreviousTaskAction.ACTION_ID)
+      assertNull("Stage 1 never had the file", taskDir.findFileByRelativePath("src/External.kt"))
+
+      testAction(NextTaskAction.ACTION_ID)
+    }
+
+    fileTree {
+      dir("project") {
+        dir("task") {
+          dir("src") {
+            file("Task.kt", "// Stage 1 template")
+            file("External.kt", "class External {}")
+          }
+          dir("test") {
+            file("Tests2.kt", "fun tests2() {}")
+          }
+        }
+        dir("stage1") { file("task.html") }
+        dir("stage2") { file("task.html") }
+      }
+      file("build.gradle")
+      file("settings.gradle")
+    }.assertEquals(rootDir, myFixture)
+
+    val taskFile = task2.getTaskFile("src/External.kt")
+    assertNotNull("The file should be registered in the stage so that it is submitted", taskFile)
+    assertTrue("The file should be marked as created by the learner", taskFile!!.isLearnerCreated)
+  }
+
   private fun createHyperskillProjectCourse(): Course = courseWithFiles(
     language = FakeGradleBasedLanguage,
     courseProducer = ::HyperskillCourse

@@ -333,6 +333,18 @@ When loading non-propagatable files:
 - Populated from API (anonymous request to get original files, not user submissions)
 - Preserves `isEditable` property per file (some hidden files may be editable, some not)
 
+### `removedTemplateFilesCache`
+- Maps `stepId` → `Map<String, String>` (path → the author's text before the update)
+- Contains the author files that a course update removed from the task, filled in `updateUserChanges()`
+  (the update replaces `originalTemplateFilesCache`, so it no longer has them)
+- Used by `withoutDeletedTemplateFiles()` together with `originalTemplateFilesCache`: an author file that
+  `task.taskFiles` no longer lists and that still has the author's text is dropped from the disk state and
+  from the target snapshot during navigation
+- Any other file that `task.taskFiles` does not list belongs to the learner and is kept: the Hyperskill
+  extension for VS Code, git or a command line tool may have created it without the file listener noticing
+- Such learner files are registered as learner-created (and written to `task-info.yaml`) when the stage is
+  saved on navigation or auto-save, so they are submitted and carried like files created in the IDE
+
 ## Migration from Legacy Storage
 
 The old storage used auto-incrementing integer IDs (`task.record`). The new storage uses string-based refs (`stage_<stepId>`).

@@ -452,6 +452,33 @@ abstract class FrameworkLessonsUpdateTest<T : Course> : UpdateTestBase<T>() {
   }
 
   @Test
+  fun `removed author file that an outside tool brings back unchanged is not a learner file`() {
+    with(localCourse) {
+      task1.addTaskFile(TaskFile("Task2.kt", "boo 1"))
+      task2.addTaskFile(TaskFile("Task2.kt", "boo 2"))
+      task3.addTaskFile(TaskFile("Task2.kt", "boo 3"))
+    }
+    val taskDir = project.courseDir.findFileByRelativePath("lesson1/task")!!
+    createChildFile(project, taskDir, "Task2.kt", InMemoryTextualContents("boo 1"))
+
+    updateCourse {
+      task1.removeTaskFile("Task2.kt")
+      task2.removeTaskFile("Task2.kt")
+      task3.removeTaskFile("Task2.kt")
+    }
+    assertNull("The update removes the unchanged author file", taskDir.findChild("Task2.kt"))
+
+    // Without the file listener, as the extension for VS Code or git would do it:
+    // the author's old file comes back, and the learner creates a file of their own
+    createChildFile(project, taskDir, "Task2.kt", InMemoryTextualContents("boo 1"))
+    createChildFile(project, taskDir, "Learner.kt", InMemoryTextualContents("fun learner() {}"))
+
+    val state = FrameworkLessonManager.getInstance(project).getTaskState(frameworkLesson, localCourse.task1)
+    assertFalse("The author removed Task2.kt and the learner never changed it", "Task2.kt" in state)
+    assertEquals("fun learner() {}", state["Learner.kt"])
+  }
+
+  @Test
   fun `user creates file and then gets the same on update`() {
     withVirtualFileListener(localCourse) {
       val taskDir = project.courseDir.findFileByRelativePath("lesson1/task")!!
