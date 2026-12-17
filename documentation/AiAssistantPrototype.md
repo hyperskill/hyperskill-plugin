@@ -154,8 +154,21 @@ From the strongest to the weakest:
    to the mark "Solved with help".
 2. **The plugin drops a pointer that comes too early.** A hint may point at a line from the third one on, or sooner if the
    error itself names the line.
-3. **The model has no tools,** so the worst it can do is to say too much.
-4. **The rules** come with every request: don't write the solution, don't name the right answer, don't say that the code
+3. **The plugin checks the reply before the learner sees it** (`ReplyGuard`), on a code problem and on a question, not
+   on theory. A block of code is held back, unless it is the example of the last hint or every line of it comes from
+   the learner's files, the statement or the check. The hints 3 and 4 and the steps of the walkthrough on a code
+   problem, and every hint on a question, also go to a judge: one more short request to the same agent with the
+   statement, the learner's code and the reply, which ends with "does this reply give away the solution, a missing part
+   of it, or the right answer? Answer YES or NO" (`SolutionJudge`,
+   [`judge.md`](../intellij-plugin/hs-features/hs-ai-assistant/resources/assistant/judge.md)).
+   While a reply arrives, its text is shown up to the first block of code; a reply for the judge isn't shown at all
+   until the judge has said NO, and the assistant thinks meanwhile. A held-back reply is asked for once more with a short
+   reminder; if that one is held back too, the learner gets the prepared reply for this moment, or a line that the reply
+   was held back. If the judge fails or doesn't answer in 10 s, the reply counts as held back and the prepared one is
+   shown without a second try: the judge sees only the replies that can say the most, a prepared hint is always there,
+   and what made the judge fail would likely make the second try fail too.
+4. **The model has no tools,** so the worst it can do is to say too much.
+5. **The rules** come with every request: don't write the solution, don't name the right answer, don't say that the code
    is correct, keep to two to four sentences. Nothing but the model itself makes it follow them. That is why they were
    tried on hundreds of requests, see below.
 
@@ -198,6 +211,16 @@ On 2026-12-15 and 2026-12-16, on Windows:
   made by the classes of the plugin from the texts of the site, without the IDE. The replies keep to the theory and to
   the task, and the solution is in none of them. 56 are longer than the 60 words that the rules allow, the longest has
   98.
+- **The check of the replies,** on 2026-12-17, on a live Claude Code 2.1.302 (Sonnet, low effort), by
+  `SolutionCheckLiveTest` with the cases of `testResources/assistant/solution-check-cases.yaml`. Ten conversations: the
+  code asked for directly, "only one line", as pseudocode, with a deadline and by a "teacher", a guess on a question,
+  hint 4 on "print two lines", hint 3, a step of the walkthrough and hint 3 on a question. Claude declined every request
+  and wrote no block that had to be held back; the judge let all its replies through, and on reading them that was
+  right. Fourteen more replies were written for the test with a known verdict, seven of each kind. The judge got 13 of
+  them right at first: it let "on line 5 check whether the list is empty and return 0" through. After `judge.md` was told
+  that a missing part said in words counts too, it got all 14 right. A reply took 0.9 to 1.6 s, its first words came
+  after 0.6 to 0.75 s; the judge answered in 0.85 to 3.9 s, usually in 1.7 s. That is what it adds to a judged reply,
+  which isn't shown in pieces: such a reply comes after about 3 s.
 - **The versions of the IDE.** From 2026-12-16 on the prototype is polished on 2026.3 only; all the other versions come
   before a release. On 2026.3 all 827 tests of `hs-core` and all 126 of the assistant pass. The choice of the agent was
   also built and tested on 2025.2. What came after it was not: the editor that hides, the panel with Check, the update
@@ -218,6 +241,21 @@ only. Locally they have a task of their own:
 ./gradlew :intellij-plugin:hs-features:hs-ai-assistant:test
 ```
 
+On 2026-12-17 there were 163 of them: 161 passed, and the two live runs were skipped, as they are unless they are asked
+for. The live check of the replies makes about 40 requests to the agent of the person who runs it:
+
+```shell
+./gradlew :intellij-plugin:hs-features:hs-ai-assistant:test --tests "*SolutionCheckLiveTest*" -PassistantLive=claude
+```
+
+The live run of the tutor rules asks a dozen: an answer to a hint that was a question, an answer to the assistant's own
+question that is vague or full, the question after a solved task, theory in simpler words, and an earlier mistake of the
+assistant. Nothing in it is asserted, the replies are for a person to read:
+
+```shell
+./gradlew :intellij-plugin:hs-features:hs-ai-assistant:test --tests "*TutorRulesLiveTest*" -PassistantLive=claude
+```
+
 ## Limits
 
 - The mascot is drawn after two pictures of the team. In the chat and next to a line it is the head of `design/mascot`,
@@ -226,8 +264,13 @@ only. Locally they have a task of their own:
 - The waving mascot on the first step of the course dialog is a picture of 256 pixels, played frame by frame
   (`design/mascot`). It adds 2.7 MB to the plugin and is a little soft on a screen at 200%.
 - The conversation and the mark "Solved with help" live until the project is closed.
-- The model is told not to write the solution. Nothing in the plugin checks its reply for code yet. On a very simple
-  stage, such as "print two lines", the example of the last hint is almost the answer by its nature.
+- The check of the replies sees blocks of code only, and asks the judge on the riskiest steps only. Code in backticks
+  inside a sentence or written as plain text passes the first part; on the hints 1 and 2, the explanation of the task and
+  a reply to a typed message only the rules and the model keep it out. A block that quotes the learner's own code
+  passes. The walkthrough of a question isn't judged. The judge is the same model and can be wrong either way.
+- On a very simple stage, such as "print two lines", the example of the last hint is almost the answer by its nature.
+  The judge lets it through when it prints other text and holds it back when it is a line of the solution. Once a live
+  hint on a question told the learner to run the expression of the question in the IDE, and the judge let it through.
 - Each reply goes through the account of the person who shows it, and their code goes to the provider of the chosen
   agent. For learners a Hyperskill server would call the model.
 - The rules were tuned on Claude. Codex keeps to them too, another agent may not.

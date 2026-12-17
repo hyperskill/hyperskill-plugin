@@ -13,6 +13,7 @@ import org.hyperskill.academy.assistant.model.TaskKind
  * that is known about the task, and the reply is a text in the format of [ReplyParser].
  *
  * The prototype has two of them: a command-line agent on the learner's machine ([AgentBackend]) and prepared texts ([PreparedBackend]).
+ * What an agent writes goes through [ReplyGuard] before the learner sees it.
  */
 internal interface AssistantBackend {
   /**
@@ -38,10 +39,18 @@ internal class ReplyRequest(
   val conversation: List<Turn>,
   /** The number of the last hint given on the current problem, 0 if there was none. */
   val hintLevel: Int,
-  val isWalkthrough: Boolean
+  val isWalkthrough: Boolean,
+  /** Why the request is made once more: the first reply was held back, see [ReplyGuard]. */
+  val reminder: String? = null
 ) {
   /** [hintLevel] is set for the messages of the assistant that were hints. */
   class Turn(val isLearner: Boolean, val text: String, val pressed: QuickReply?, val hintLevel: Int?)
+
+  fun withReminder(reminder: String): ReplyRequest = ReplyRequest(task, check, step, conversation, hintLevel, isWalkthrough, reminder)
+
+  /** What [reply] turned out to be: the learner may have asked for the next hint in their own words. */
+  fun stepOf(reply: Reply): Step =
+    if (step is Step.Answer && reply.isHint && hintLevel < HintLadder.LAST_LEVEL && !isSolved) Step.Hint(hintLevel + 1) else step
 
   /**
    * Whether the reply may name a line of the code. Until the third hint it may not, because finding the place is a part

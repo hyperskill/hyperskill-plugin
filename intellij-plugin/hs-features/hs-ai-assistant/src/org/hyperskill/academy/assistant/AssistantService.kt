@@ -26,7 +26,8 @@ import kotlinx.coroutines.withContext
 import org.hyperskill.academy.assistant.backend.AssistantBackendException
 import org.hyperskill.academy.assistant.backend.AssistantBackends
 import org.hyperskill.academy.assistant.backend.BackendState
-import org.hyperskill.academy.assistant.backend.Reply
+import org.hyperskill.academy.assistant.backend.CheckedReply
+import org.hyperskill.academy.assistant.backend.ReplyGuard
 import org.hyperskill.academy.assistant.backend.ReplyParser
 import org.hyperskill.academy.assistant.backend.ReplyRequest
 import org.hyperskill.academy.assistant.context.CheckSnapshot
@@ -248,9 +249,9 @@ internal class AssistantService(private val project: Project, private val scope:
       try {
         val context = readAction { TaskContext.of(project, task) }
         val request = ReplyRequest(context, check, step, conversation, hintLevel, isWalkthrough)
-        val (raw, problem) = ask(request, message)
+        val (reply, problem) = ask(request, message)
         withContext(Dispatchers.EDT) {
-          finish(session, message, request, ReplyParser.parse(raw, isComplete = true), problem)
+          finish(session, message, request, reply, problem)
         }
       }
       catch (e: CancellationException) {
@@ -265,21 +266,23 @@ internal class AssistantService(private val project: Project, private val scope:
   }
 
   /**
+   * The reply of a live model goes through [ReplyGuard] before the learner sees it.
+   *
    * @return the reply and, if the live model has failed and the reply is a prepared one, what to say about it
    */
-  private suspend fun ask(request: ReplyRequest, message: ChatMessage): Pair<String, String?> {
+  private suspend fun ask(request: ReplyRequest, message: ChatMessage): Pair<CheckedReply, String?> {
     val backends = AssistantBackends.getInstance()
     val state = findAgent(backends)
     val backend = backends.current
     return try {
-      streaming(message) { onText -> backend.reply(request, onText) } to null
+      streaming(message) { show -> ReplyGuard(backend, backends.judgeOf(backend)).reply(request, show) } to null
     }
     catch (e: AssistantBackendException) {
       if (state !is BackendState.Live) throw e
       LOG.warn("${state.agent.title} has failed: ${e.message}")
       backends.forget()
       val problem = message("note.live.model.failed", state.agent.title, e.message.orEmpty())
-      streaming(message) { onText -> backends.fallback.reply(request, onText) } to problem
+      streaming(message) { show -> ReplyGuard(backends.fallback, judge = null).reply(request, show) } to problem
     }
   }
 
@@ -294,13 +297,16 @@ internal class AssistantService(private val project: Project, private val scope:
     return if (isChosen) backends.refresh() else state
   }
 
-  /** Shows the reply while it arrives. The pieces come faster than it makes sense to draw them, so only the latest is shown. */
-  private suspend fun streaming(message: ChatMessage, reply: suspend ((String) -> Unit) -> String): String = coroutineScope {
+  /**
+   * Shows the reply while it arrives, as much of it as [ReplyGuard] lets through. The pieces come faster than it makes sense to draw
+   * them, so only the latest is shown.
+   */
+  private suspend fun <T> streaming(message: ChatMessage, reply: suspend (show: (String) -> Unit) -> T): T = coroutineScope {
     val parts = Channel<String>(Channel.CONFLATED)
     val painter = launch(Dispatchers.EDT) {
-      for (part in parts) {
-        val text = ReplyParser.parse(part, isComplete = false).text
-        if (text.isNotEmpty() && !message.isComplete) {
+      for (text in parts) {
+        // An empty text takes back the beginning of a reply that was held back
+        if (text != message.text && !message.isComplete) {
           message.showPart(text)
           listeners.multicaster.messageChanged(message)
         }
@@ -315,16 +321,13 @@ internal class AssistantService(private val project: Project, private val scope:
     }
   }
 
-  private fun finish(session: AssistantSession, message: ChatMessage, request: ReplyRequest, reply: Reply, problem: String?) {
-    val level = when {
-      request.step is Step.Hint -> request.step.level
-      // The learner asked for a hint in their own words
-      request.step is Step.Answer && reply.isHint && !session.areHintsOver && !session.isSolved -> session.hintLevel + 1
-      else -> null
-    }
+  private fun finish(session: AssistantSession, message: ChatMessage, request: ReplyRequest, checked: CheckedReply, problem: String?) {
+    val reply = ReplyParser.parse(checked.raw, isComplete = true)
+    // A hint also when the learner has asked for it in their own words, and nothing when the reply was held back
+    val step = checked.step
+    val level = (step as? Step.Hint)?.level
     if (level != null) session.hintGiven(level)
-    val step = if (level != null) Step.Hint(level) else request.step
-    val location = reply.location?.takeIf { request.mayShowLine(step) }?.let { findLine(session.task, request, it) }
+    val location = reply.location?.takeIf { step != null && request.mayShowLine(step) }?.let { findLine(session.task, request, it) }
     val mark = if (level != null || location != null) HintMark(level, location) else null
     message.complete(reply.text, mark, answersTo(session, request))
     replyJob = null

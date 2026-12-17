@@ -15,7 +15,7 @@ internal class ClaudeAgent(program: AgentProgram, options: AgentOptions) : Agent
   override val canWait: Boolean get() = true
 
   override fun start(): Process {
-    val rules = AgentProgram.writeRules(type, options.rules)
+    val rules = AgentProgram.writeRules(type, options.role, options.rules)
     val arguments = buildList {
       add("-p")
       add("--input-format"); add("stream-json")

@@ -55,11 +55,14 @@ class AgentSearchTest : UsefulTestCase() {
 
   @Test
   fun `test rules are written again only when they change`() {
-    val file = AgentProgram.writeRules(AgentType.CLAUDE, "one")
+    val file = AgentProgram.writeRules(AgentType.CLAUDE, "rules", "one")
     assertEquals("one", file.readText())
-    assertEquals(file, AgentProgram.writeRules(AgentType.CLAUDE, "two"))
+    assertEquals(file, AgentProgram.writeRules(AgentType.CLAUDE, "rules", "two"))
     assertEquals("two", file.readText())
-    assertFalse(file == AgentProgram.writeRules(AgentType.CODEX, "three"))
+    assertFalse(file == AgentProgram.writeRules(AgentType.CODEX, "rules", "three"))
+    assertEquals("two", file.readText())
+    // The judge of the replies is started next to the assistant
+    assertFalse(file == AgentProgram.writeRules(AgentType.CLAUDE, "judge", "four"))
     assertEquals("two", file.readText())
   }
 }

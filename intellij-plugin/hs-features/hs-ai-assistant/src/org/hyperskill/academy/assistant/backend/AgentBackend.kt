@@ -24,14 +24,23 @@ import kotlin.time.Duration.Companion.seconds
  * Asks one of the command-line agents of this machine: one process of its program for one reply.
  *
  * If the program is slow to start, [prepare] starts the next process in advance.
+ *
+ * The same class asks the judge of the replies, see [SolutionJudge]: an agent started with other rules.
  */
-internal class AgentBackend(private val agent: Agent, private val timeout: Duration = 90.seconds) : AssistantBackend, Disposable {
+internal class AgentBackend(
+  private val agent: Agent,
+  private val timeout: Duration = 90.seconds
+) : AssistantBackend, JudgeAgent, Disposable {
   private val spare = AtomicReference<Process?>()
 
   @Volatile
   private var isDisposed = false
 
-  override suspend fun reply(request: ReplyRequest, onText: (String) -> Unit): String = withContext(Dispatchers.IO) {
+  override suspend fun reply(request: ReplyRequest, onText: (String) -> Unit): String = request(PromptBuilder.message(request), onText)
+
+  override suspend fun ask(message: String): String = request(message) {}
+
+  private suspend fun request(message: String, onText: (String) -> Unit): String = withContext(Dispatchers.IO) {
     val startedAt = System.nanoTime()
     val process = takeProcess()
     // Both readers block on the output of the process, and nothing but its end can stop them. A program that the agent has started
@@ -39,7 +48,7 @@ internal class AgentBackend(private val agent: Agent, private val timeout: Durat
     val readers = CoroutineScope(Dispatchers.IO)
     try {
       val complaints = readers.async { lastLines(process.errorStream) }
-      val reader = readers.async { exchange(process, PromptBuilder.message(request), onText) }
+      val reader = readers.async { exchange(process, message, onText) }
       val result = withTimeoutOrNull(timeout) { reader.await() } ?: throw AssistantBackendException(message("agent.error.timeout"))
       if (result.isError || result.text.isBlank()) {
         AgentProgram.kill(process)

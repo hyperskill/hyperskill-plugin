@@ -86,8 +86,8 @@ internal class AgentProgram(val type: AgentType, private val command: List<Strin
     private fun emptyDirectory(): Path = NioFiles.createDirectories(directory.resolve("empty"))
 
     /** The rules are too long for a command line on Windows, so a program reads them from a file. */
-    fun writeRules(type: AgentType, rules: String): Path {
-      val file = NioFiles.createDirectories(directory).resolve("rules-${type.id}.md")
+    fun writeRules(type: AgentType, role: String, rules: String): Path {
+      val file = NioFiles.createDirectories(directory).resolve("$role-${type.id}.md")
       if (!Files.exists(file) || Files.readString(file) != rules) {
         Files.writeString(file, rules)
       }

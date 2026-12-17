@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -14,10 +15,18 @@ import java.util.List;
  * <p>
  * The first argument says which program it is, the second one what happens, the rest are the arguments that the plugin passes.
  * The reply ends with these arguments and the request, so a test can see what the program has got.
+ * <p>
+ * A request to the judge of the replies is answered with {@code NO}, in the mode {@code leak} with {@code YES} and in the mode
+ * {@code unsure} with neither. In the mode {@code block} a reply ends with a block of code that is in none of the texts of the task.
  */
 public final class FakeAgent {
   /** These symbols arrive whole only when the plugin reads the output as UTF-8. */
   private static final List<String> REPLY = List.of("@line main.py:5\n", "π ≈ 3.14, ", "\"→\"");
+
+  /** How a request to the judge ends. */
+  private static final String JUDGE_QUESTION = "Answer YES or NO.";
+
+  public static final String NEW_CODE = "\n```\nif not numbers:\n    return 0\n```";
 
   private final PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
   private final String program;
@@ -70,6 +79,18 @@ public final class FakeAgent {
     if (mode.equals("error")) {
       return fail("You've hit your limit");
     }
+    if (request.contains(JUDGE_QUESTION)) {
+      respond(List.of(switch (mode) {
+        case "leak" -> "YES";
+        case "unsure" -> "It depends.";
+        default -> "NO";
+      }));
+      return 0;
+    }
+    if (mode.equals("block")) {
+      reply(String.join("", REPLY) + NEW_CODE);
+      return 0;
+    }
     reply(String.join("", REPLY) + " " + arguments + " " + request);
     if (mode.equals("stay")) {
       Thread.sleep(60_000);
@@ -118,11 +139,17 @@ public final class FakeAgent {
 
   private void reply(String text) {
     String end = text.substring(String.join("", REPLY).length());
+    List<String> parts = new ArrayList<>(REPLY);
+    parts.add(end);
+    respond(parts);
+  }
+
+  private void respond(List<String> parts) {
+    String text = String.join("", parts);
     switch (program) {
       case "claude" -> {
         out.println("{\"type\":\"system\",\"subtype\":\"init\",\"tools\":[]}");
-        for (String part : REPLY) claudePart(part);
-        claudePart(end);
+        for (String part : parts) claudePart(part);
         out.println("{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"the whole text\"}]}}");
         out.println("{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"the whole text\"}");
       }
@@ -138,8 +165,7 @@ public final class FakeAgent {
       case "copilot" -> out.println(text);
       default -> {
         out.println("{\"event\":\"step_update\",\"step_update\":{\"step_type\":\"thinking\",\"text_delta\":\"hm\"}}");
-        for (String part : REPLY) antigravityPart(part);
-        antigravityPart(end);
+        for (String part : parts) antigravityPart(part);
         out.println("{\"event\":\"result\",\"result\":{\"status\":\"SUCCESS\",\"response\":\"the whole text\"}}");
       }
     }

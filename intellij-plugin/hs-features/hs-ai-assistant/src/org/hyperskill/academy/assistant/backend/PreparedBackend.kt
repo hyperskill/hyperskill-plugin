@@ -4,6 +4,7 @@ import kotlinx.coroutines.delay
 import org.hyperskill.academy.assistant.context.CheckSnapshot
 import org.hyperskill.academy.assistant.context.FailureKind
 import org.hyperskill.academy.assistant.messages.EduAssistantBundle.message
+import org.hyperskill.academy.assistant.model.HintLadder
 import org.hyperskill.academy.assistant.model.Step
 import org.hyperskill.academy.assistant.model.TaskKind
 import org.hyperskill.academy.learning.checker.CheckUtils
@@ -49,18 +50,37 @@ internal object PreparedReplies {
     is Step.Walkthrough -> message("prepared.walkthrough")
   }
 
+  /**
+   * What the learner gets when a reply of the model was held back twice, see [ReplyGuard]. The step is the one the reply turned
+   * out to be. `null` where a prepared text would claim that there is no model, or would say nothing of what was asked: then the
+   * learner is told that the reply was held back.
+   */
+  fun insteadOfHeldBack(request: ReplyRequest, step: Step): String? = when (step) {
+    is Step.Hint -> when {
+      request.task.kind == TaskKind.THEORY -> null
+      step.level >= HintLadder.LAST_LEVEL ->
+        if (request.task.kind == TaskKind.QUESTION) message("guard.question.hint.4") else message("guard.hint.4")
+      request.task.kind == TaskKind.QUESTION -> questionHint(step.level)
+      else -> hint(request, step.level)
+    }
+    is Step.ExplainFailure, Step.ExplainError, Step.ExplainTask, Step.AskQuestion -> text(request)
+    is Step.Answer, Step.ShowExample, is Step.Walkthrough -> null
+  }
+
   private fun question(request: ReplyRequest): String = when (val step = request.step) {
     is Step.ExplainFailure, Step.ExplainError -> questionFailure(request)
     is Step.ExplainTask -> message("prepared.question")
-    is Step.Hint -> when (step.level) {
-      1 -> message("prepared.question.hint.1")
-      2 -> message("prepared.question.hint.2")
-      3 -> message("prepared.question.hint.3")
-      else -> message("prepared.question.hint.4")
-    }
+    is Step.Hint -> questionHint(step.level)
     is Step.AskQuestion -> message("prepared.question.solved")
     is Step.Answer, Step.ShowExample -> message("prepared.answer")
     is Step.Walkthrough -> message("prepared.walkthrough")
+  }
+
+  private fun questionHint(level: Int): String = when (level) {
+    1 -> message("prepared.question.hint.1")
+    2 -> message("prepared.question.hint.2")
+    3 -> message("prepared.question.hint.3")
+    else -> message("prepared.question.hint.4")
   }
 
   private fun questionFailure(request: ReplyRequest): String {

@@ -23,17 +23,19 @@ internal object StepInstructions {
     is Step.ExplainError -> "The learner asks what the message of the last check means. Explain it in plain words and say how to read " +
                             "such a message next time. This is not a hint: don't say how to fix the code." + lineRule(request, step)
     is Step.ExplainTask -> "The learner does not understand the task. Say in other words what the program has to do, and show one " +
-                           "example of what goes in and what comes out. A block with this example is allowed, a block with code is not. " +
-                           "Talk about the task only: say nothing about the learner's code and ask no question."
+                           "example of what goes in and what comes out. If the statement has one, copy it exactly: only such a copy " +
+                           "may be a block. Otherwise write the values in a sentence. A block with code is not allowed. Talk about the " +
+                           "task only: say nothing about the learner's code and ask no question."
     is Step.ShowExample -> SHOW_EXAMPLE
     is Step.Hint -> hint(request, step)
     is Step.Answer -> answer(request)
     is Step.AskQuestion -> "The check has passed, so the task is solved. Say so in two or three words and ask one question that " +
                            "shows whether the learner understands their own code: what it prints for a certain input or after a " +
-                           "small change, why a certain line is needed, or what happens in an unusual case. They must be able to " +
-                           "answer in one sentence after reading the code, but a person who only copied it would have to think. " +
-                           "Don't ask about a change that would not compile. Name the function, the variable or the value you ask " +
-                           "about. Don't give the answer and don't talk about the next stage."
+                           "small change, why a certain line is needed, what happens in an unusual case, or what is wrong in a claim " +
+                           "about their code that sounds right, for example that a certain line could be left out or replaced. They " +
+                           "must be able to answer in one sentence after reading the code, but a person who only copied it would have " +
+                           "to think. Don't ask about a change that would not compile. Name the function, the variable or the value " +
+                           "you ask about. Don't give the answer and don't talk about the next stage."
     is Step.Walkthrough -> "The hints are over, and the learner agreed to go through the solution with you. This is message " +
                            "${step.number} of the walkthrough. Look at the current code and name one thing, the next one to write: what " +
                            "it has to do and why, in words, without code. Don't say what comes after it: that is the next message. If " +
@@ -58,7 +60,8 @@ internal object StepInstructions {
 
   private fun hintDescription(request: ReplyRequest, level: Int): String = hintNumber(level) + when (level) {
     1 -> "It is a leading question that makes the learner look at the right thing. Don't explain the reason and don't say what to change."
-    2 -> "It is the idea in words: the concept or the approach that is missing here. ${whereItIsCovered(request)} Don't say what to " +
+    2 -> "It is the idea in words: the concept or the approach that is missing here. Start from the kind of problem it solves, in " +
+         "general and not in their code, then give the idea as the answer to it. ${whereItIsCovered(request)} Don't say what to " +
          "change in the code."
     3 -> "It is the exact place and the reason: which line or condition it is, and why it gives this result. Stop at the reason. Don't " +
          "say what to write, save, add or use instead and don't give a plan, not even in words: working that out is what is left for the " +
@@ -81,6 +84,10 @@ internal object StepInstructions {
           .append("written.")
       request.hintLevel < HintLadder.LAST_LEVEL -> {
         append(" If they tell you their plan, react to the plan: what in it will work, and one thing to think about.")
+        append(" If your last hint was a question and they answer it: when the answer is right, say so in a few words and ask what ")
+          .append("follows from it for their code; when it is wrong or right only in part, ask one narrower question about the same ")
+          .append("thing, for example with a value from the test. Don't name or quote the line and don't say the reason: that is a ")
+          .append("later hint.")
         append(" If they ask what something means or how it works, explain that and stop there: a question is not a request for a hint.")
         append(" If they ask for the code or the answer, decline in one sentence and ask whether they want the next hint. ")
           .append("Don't give it yet.")
@@ -108,9 +115,10 @@ internal object StepInstructions {
     is Step.Hint -> questionHint(request, step.level)
     is Step.Answer -> answerOnQuestion(request)
     is Step.AskQuestion -> "The check has passed: the learner's answer is right. Say so in two or three words and ask one question that " +
-                           "shows whether they know why it is right: the reason for it, why another option doesn't fit, or what the " +
-                           "answer would be after a small change. They must be able to answer in one sentence, but a person who has " +
-                           "guessed would have to think. Don't give the answer to your question and don't talk about the next task."
+                           "shows whether they know why it is right: the reason for it, why another option doesn't fit, what the " +
+                           "answer would be after a small change, or what is wrong in a claim about it that sounds right. They must " +
+                           "be able to answer in one sentence, but a person who has guessed would have to think. Don't give the " +
+                           "answer to your question and don't talk about the next task."
     is Step.Walkthrough -> "The hints are over, and the learner agreed to reason the question out with you. This is message " +
                            "${step.number} of it. Make one step of the reasoning, the next one: what to look at and what follows from " +
                            "it. Don't say what comes after it: that is the next message. The last step, the answer itself, is always the " +
@@ -129,7 +137,8 @@ internal object StepInstructions {
     1 -> "It is a leading question that makes the learner look at the right thing: a word in the question, or a small case to try. " +
          "Don't explain anything. Don't name any of the options and don't say which of them to look at, even if it is the one that the " +
          "learner chose."
-    2 -> "It is the idea in words: the rule or the concept that the question is about. ${whereItIsCovered(request)} Say it in general, " +
+    2 -> "It is the idea in words: the rule or the concept that the question is about. Start from the kind of problem it solves, then " +
+         "give the rule as the answer to it. ${whereItIsCovered(request)} Say it in general, " +
          "as if there was no question: take no value, no name and no option from it. Applying the idea is what is left for the learner."
     3 -> "It is the reason: take the answer that the check has rejected and say why it doesn't fit. Talk about that answer only and stop " +
          "before the right one: don't say what has to be there instead, not even as a result, and say nothing about the other options. " +
@@ -155,6 +164,9 @@ internal object StepInstructions {
           .append("hint. Don't apply it to the question.")
         append(" If they ask which answer is right, or whether a certain one is, say in one short sentence that the check tells that, and ")
           .append("ask whether they want the next hint. Say nothing else: the same words have to fit a right guess and a wrong one.")
+        append(" If your last hint was a question and they answer it: when the answer is right, say so in a few words and ask what it ")
+          .append("means for the question; when it is wrong or right only in part, ask one narrower question about the same thing. Say ")
+          .append("nothing about the options.")
         append(" If they tell you how they reason, look at every step of it. If a step is wrong, name it as the thing to think about, ")
           .append("without correcting it. If every step holds, say that the reasoning holds and that the check has the last word: this ")
           .append("is not confirming a guess.")
@@ -167,7 +179,8 @@ internal object StepInstructions {
   private fun theory(step: Step): String = when (step) {
     is Step.ShowExample -> SHOW_EXAMPLE
     is Step.AskQuestion -> "The learner wants to check whether they have understood the theory. Ask one question about its main ideas: " +
-                           "what a few lines of code print, what happens in a certain case, or how two things differ. They must be able " +
+                           "what a few lines of code print, what happens in a certain case, how two things differ, or " +
+                           "what is wrong in a claim that sounds right. They must be able " +
                            "to answer in one sentence after reading, but a person who only looked through the text would have to think. " +
                            "A block of code is allowed here, four lines at most. If you have asked before, ask about another idea. Don't " +
                            "give the answer and don't explain anything yet."
@@ -175,9 +188,10 @@ internal object StepInstructions {
                       "what they ask. One or two examples are enough, and a block of code, six lines at most, if it makes the answer " +
                       "clearer. If they answered your question, $VERDICT_IS_LAST Don't ask another question."
     else -> "The learner asks you to explain the theory in simpler words. Take its main idea, the one that everything else in it stands " +
-            "on, and say it as to a person who has never programmed: what it is and what it is needed for. Something from everyday life " +
-            "may help. Explain this one idea and leave the others out: they come when the learner asks again. If you have explained it " +
-            "before, take the next one. Then ask whether it is clear now."
+            "on, and say it as to a person who has never programmed: start from the problem it solves, then give the idea as the answer " +
+            "to it. Something from everyday life may help. Explain this one idea and leave the others out: they come when the learner " +
+            "asks again. If you have explained it before, take the next one. Then offer to ask them a question to check themselves: " +
+            "don't ask whether it is clear."
   }
 
   private fun hintNumber(level: Int): String = "Give hint $level of ${HintLadder.LAST_LEVEL}. "
@@ -193,7 +207,8 @@ internal object StepInstructions {
   /** A model that names the verdict first sometimes comes to the opposite one while it explains. */
   private const val VERDICT_IS_LAST =
     "show in one or two sentences how the right answer comes out. Only after that, in the last sentence, compare it with the answer in " +
-    "the learner's message and say whether theirs is right: a question of yours has no check that would tell them."
+    "the learner's message and say whether theirs is right: a question of yours has no check that would tell them. An answer that is " +
+    "vague or right only in part is not right: say which part is missing, and don't count what is not written in it."
 
   private const val COULD_NOT_RUN =
     "The check could not run. It is not the learner's fault and not the point of the task, so say directly what to do, starting with " +

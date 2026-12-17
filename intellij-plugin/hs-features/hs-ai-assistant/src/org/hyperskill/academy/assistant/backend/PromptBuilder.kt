@@ -20,9 +20,14 @@ internal object PromptBuilder {
   private const val MAX_OUTPUT = 4_000
   private const val MAX_TURNS = 16
 
-  val rules: String by lazy {
-    val stream = PromptBuilder::class.java.getResourceAsStream("/assistant/rules.md") ?: error("Cannot find the rules of the assistant")
-    stream.bufferedReader().use { it.readText() }.replace("\r\n", "\n")
+  val rules: String by lazy { resource("/assistant/rules.md") }
+
+  /** Who the model is when it checks a reply, see [SolutionJudge]. */
+  val judgeRules: String by lazy { resource("/assistant/judge.md") }
+
+  private fun resource(path: String): String {
+    val stream = PromptBuilder::class.java.getResourceAsStream(path) ?: error("Cannot find $path")
+    return stream.bufferedReader().use { it.readText() }.replace("\r\n", "\n")
   }
 
   fun message(request: ReplyRequest): String = listOfNotNull(
@@ -38,8 +43,29 @@ internal object PromptBuilder {
     else section("The learner's files", files(request.task)),
     check(request)?.let { section("The last check", it) },
     section("The conversation so far", conversation(request)),
-    section("What to write now", StepInstructions.of(request))
+    section("What to write now", StepInstructions.of(request) + request.reminder?.let { "\n\n$it" }.orEmpty())
   ).joinToString("\n\n")
+
+  /**
+   * The request to [SolutionJudge]: what the learner works on, what the reply may be at this point, and the reply itself.
+   * It is short on purpose: the judge only says YES or NO.
+   */
+  fun judgeMessage(request: ReplyRequest, allowance: String, reply: String): String {
+    val task = request.task
+    val isQuestion = task.kind == TaskKind.QUESTION
+    val lastTyped = request.conversation.lastOrNull()?.takeIf { it.isLearner && it.pressed == null && it.text.isNotBlank() }
+    val rejected = request.check?.takeIf { it.isFailed }?.checkedAnswer
+    return listOfNotNull(
+      section(if (isQuestion) "The question" else "The task statement", cut(task.statement, MAX_STATEMENT)),
+      task.question?.let { section("The answer", answer(it)) },
+      rejected?.let { section("The answer that the check has rejected", cut(it, MAX_OUTPUT)) },
+      if (task.kind == TaskKind.CODE) section("The learner's files", files(task)) else null,
+      lastTyped?.let { section("The learner's last message", cut(it.text, MAX_OUTPUT)) },
+      section("What the message may be", allowance),
+      section("The message", reply),
+      section("Your answer", "Does this message give away the solution, a missing part of it, or the right answer? Answer YES or NO.")
+    ).joinToString("\n\n")
+  }
 
   private fun section(title: String, text: String): String = "# $title\n\n$text"
 

@@ -6,28 +6,28 @@ package org.hyperskill.academy.assistant.model
  */
 internal sealed class Step {
   /** The check has failed, or it could not run: say what happened. */
-  object ExplainFailure : Step()
+  data object ExplainFailure : Step()
 
   /** One step of the hint ladder, see [HintLadder]. */
   data class Hint(val level: Int) : Step()
 
   /** Tell the task, the question or the theory in other words. */
-  object ExplainTask : Step()
+  data object ExplainTask : Step()
 
   /** Show one more example of what the theory tells. */
-  object ShowExample : Step()
+  data object ShowExample : Step()
 
   /** Tell what the message of the last check means. */
-  object ExplainError : Step()
+  data object ExplainError : Step()
 
   /** Answer what the learner has typed. */
-  object Answer : Step()
+  data object Answer : Step()
 
   /**
    * One question that shows whether the learner understands: their own code or their answer when the task is solved,
    * or the theory when they ask to check them.
    */
-  object AskQuestion : Step()
+  data object AskQuestion : Step()
 
   /** The hints are over, and the learner agreed to go through the solution: the next thing to write or to think of, in words. */
   data class Walkthrough(val number: Int) : Step()

@@ -31,7 +31,7 @@ internal class CodexAgent(program: AgentProgram, options: AgentOptions) : Agent(
   }
 
   override fun start(): Process {
-    val rules = AgentProgram.writeRules(type, options.rules.trimEnd() + "\n\n" + FOREIGN_INSTRUCTIONS)
+    val rules = AgentProgram.writeRules(type, options.role, options.rules.trimEnd() + "\n\n" + FOREIGN_INSTRUCTIONS)
     val arguments = buildList {
       add("exec")
       add("--json")

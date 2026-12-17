@@ -85,6 +85,9 @@ internal class AssistantBackends(private val scope: CoroutineScope) : Disposable
   /** The replies that are always there. */
   val fallback: AssistantBackend get() = prepared
 
+  /** What checks the replies of [backend] before the learner sees them. `null` for the prepared replies. */
+  fun judgeOf(backend: AssistantBackend): SolutionJudge? = live?.takeIf { it.backend === backend }?.judge
+
   fun addListener(listener: BackendListener, parentDisposable: Disposable) {
     listeners.addListener(listener, parentDisposable)
   }
@@ -129,11 +132,15 @@ internal class AssistantBackends(private val scope: CoroutineScope) : Disposable
 
   private fun connect(program: AgentProgram): BackendState {
     val settings = LiveSettings.of(program.type)
-    val options = AgentOptions(PromptBuilder.rules, settings.model ?: program.type.defaultModel, settings.effort)
-    val backend = AgentBackend(program.type.createAgent(program, options))
+    val model = settings.model ?: program.type.defaultModel
+    val backend = AgentBackend(program.type.createAgent(program, AgentOptions(PromptBuilder.rules, model, settings.effort)))
+    // The same agent judges the replies, with rules of its own
+    val judgeOptions = AgentOptions(PromptBuilder.judgeRules, model, settings.effort, role = "judge")
+    val judge = AgentBackend(program.type.createAgent(program, judgeOptions))
     Disposer.register(this, backend)
-    live?.let { Disposer.dispose(it.backend) }
-    live = LiveBackend(backend, program, settings)
+    Disposer.register(this, judge)
+    live?.dispose()
+    live = LiveBackend(backend, judge, program, settings)
     return BackendState.Live(program.type)
   }
 
@@ -177,7 +184,7 @@ internal class AssistantBackends(private val scope: CoroutineScope) : Disposable
     Disposer.register(parentDisposable) {
       this.search = null
       state = null
-      live?.let { Disposer.dispose(it.backend) }
+      live?.dispose()
       live = null
       isQuestionAsked.set(false)
     }
@@ -185,7 +192,19 @@ internal class AssistantBackends(private val scope: CoroutineScope) : Disposable
 
   override fun dispose() {}
 
-  private class LiveBackend(val backend: AgentBackend, val program: AgentProgram, val settings: LiveSettings)
+  private class LiveBackend(
+    val backend: AgentBackend,
+    private val judgeAgent: AgentBackend,
+    val program: AgentProgram,
+    val settings: LiveSettings
+  ) {
+    val judge: SolutionJudge = SolutionJudge(judgeAgent)
+
+    fun dispose() {
+      Disposer.dispose(backend)
+      Disposer.dispose(judgeAgent)
+    }
+  }
 
   /** What [LiveBackend] was made with: it may change while the IDE is open. */
   private data class LiveSettings(val path: String?, val model: String?, val effort: String?) {

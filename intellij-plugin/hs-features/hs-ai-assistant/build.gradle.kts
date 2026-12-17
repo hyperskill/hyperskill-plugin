@@ -18,3 +18,9 @@ dependencies {
   // The tests read the data of questions in the format of the server. `hs-core` brings the library at runtime
   testCompileOnly(libs.jackson.dataformat.yaml)
 }
+
+tasks.test {
+  // `SolutionCheckLiveTest` asks a live agent, so it is off unless asked for: `-PassistantLive=claude`
+  providers.gradleProperty("assistantLive").orNull?.let { systemProperty("hyperskill.assistant.live", it) }
+  providers.gradleProperty("assistantLiveCases").orNull?.let { systemProperty("hyperskill.assistant.live.cases", it) }
+}
