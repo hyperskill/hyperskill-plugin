@@ -280,6 +280,19 @@ class FileBasedFrameworkStorage(private val baseDir: Path) : Closeable {
   }
 
   /**
+   * Every commit reachable from [commitHash], newest first, read lazily. See [CommitHistoryIterator].
+   * Commits that cannot be read are skipped.
+   */
+  fun getHistory(commitHash: String): Iterator<HistoryEntry> = CommitHistoryIterator(commitHash) { hash ->
+    try {
+      getCommit(hash)
+    }
+    catch (e: Exception) {
+      null
+    }
+  }
+
+  /**
    * Check if a commit is an ancestor of another commit.
    * Uses BFS to traverse the parent chain.
    *

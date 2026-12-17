@@ -6,8 +6,10 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.util.io.storage.AbstractStorage
 import org.hyperskill.academy.learning.framework.storage.Change
+import org.hyperskill.academy.learning.framework.storage.CommitHistoryIterator
 import org.hyperskill.academy.learning.framework.storage.FileBasedFrameworkStorage
 import org.hyperskill.academy.learning.framework.storage.FileEntry
+import org.hyperskill.academy.learning.framework.storage.HistoryEntry
 import org.hyperskill.academy.learning.framework.storage.UserChanges
 import java.io.IOException
 import java.nio.file.Files
@@ -103,6 +105,12 @@ class FrameworkStorage(private val storagePath: Path) : Disposable {
       }
     } else null
   }
+
+  /**
+   * Every commit reachable from [commitHash], newest first, read lazily as the iterator advances.
+   * See [CommitHistoryIterator]: no depth limit, both sides of every merge.
+   */
+  fun getHistory(commitHash: String): Iterator<HistoryEntry> = CommitHistoryIterator(commitHash, ::getCommit)
 
   /**
    * Resolve ref name to commit hash.

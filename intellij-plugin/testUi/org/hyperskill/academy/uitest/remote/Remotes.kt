@@ -60,6 +60,12 @@ interface ProjectView {
   fun getCurrentViewId(): String?
 }
 
+/** Draws the windows of the IDE into files, and nothing else of what is on the screen */
+@Remote("com.jetbrains.performancePlugin.commands.TakeScreenshotCommandKt", plugin = "com.jetbrains.performancePlugin")
+interface WindowPictures {
+  fun takeScreenshotOfAllWindowsBlocking(childFolder: String)
+}
+
 @Remote("org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector", plugin = PLUGIN_ID)
 interface HyperskillConnector {
   fun isLoggedIn(): Boolean
@@ -68,12 +74,6 @@ interface HyperskillConnector {
 @Remote("javax.swing.text.JTextComponent")
 interface TextComponent {
   fun setText(text: String)
-}
-
-/** Draws the windows of the IDE into files, and nothing else of what is on the screen */
-@Remote("com.jetbrains.performancePlugin.commands.TakeScreenshotCommandKt", plugin = "com.jetbrains.performancePlugin")
-interface WindowPictures {
-  fun takeScreenshotOfAllWindowsBlocking(childFolder: String)
 }
 
 @Remote("javax.swing.SwingUtilities")

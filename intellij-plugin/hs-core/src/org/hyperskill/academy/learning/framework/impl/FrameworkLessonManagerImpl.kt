@@ -70,6 +70,11 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
   // These are used to calculate user changes correctly, since TaskFile.contents may be modified
   private val originalTemplateFilesCache = java.util.concurrent.ConcurrentHashMap<Int, Map<String, String>>()
 
+  // Author files that a course update removed from a task (by step ID): path -> the author's last text.
+  // originalTemplateFilesCache no longer has them after the update. A copy of such a file that the learner
+  // never changed is dropped from disk and snapshot states, see withoutDeletedTemplateFiles.
+  private val removedTemplateFilesCache = java.util.concurrent.ConcurrentHashMap<Int, Map<String, String>>()
+
   // Flag to track user's propagation choice during multi-stage navigation (jump).
   // - null: no choice made yet (first stage in jump) → show dialog
   // - true: user chose Replace → show dialog for each subsequent stage
@@ -196,6 +201,7 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
     }
 
     val metadataTaskFiles = newTaskFiles.ifEmpty { task.taskFiles }
+    val earlierRemovedTexts = removedTemplateTextsOfEarlierStages(task)
 
     for (path in paths) {
       val currentEntry = currentSnapshot[path]
@@ -203,7 +209,10 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
       val newText = newInitialState[path]
 
       if (newText == null) {
-        if (currentEntry != null && (oldText == null || currentEntry.content != oldText)) {
+        // The update removes the file: the stage keeps its copy only if the learner changed it. A copy with the
+        // stage's own author text is untouched, and so is a copy carried from an earlier stage that lost the file too
+        if (currentEntry != null &&
+            (oldText == null || currentEntry.content != oldText && currentEntry.content !in earlierRemovedTexts[path].orEmpty())) {
           updatedSnapshot[path] = currentEntry.withLearnerModification()
         }
         continue
@@ -217,6 +226,8 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
       }
     }
 
+    rememberRemovedTemplateFiles(task, oldInitialState, if (newTaskFiles.isNotEmpty()) newTaskFiles.keys else newInitialState.keys)
+
     try {
       storage.saveSnapshot(ref, updatedSnapshot, getParentRef(task), "Update initial files for '${task.name}'")
       updateOriginalTemplateFilesCache(task, metadataTaskFiles)
@@ -224,6 +235,45 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
     catch (e: IOException) {
       LOG.error("Failed to update snapshot for task '${task.name}'", e)
     }
+  }
+
+  /**
+   * Remembers the author files of [task] that a course update removes, with the author's text before the update.
+   * [oldAuthorFiles] are the task's author files before the update, [newPaths] the paths the task has after it.
+   * A file the author brings back is forgotten.
+   */
+  private fun rememberRemovedTemplateFiles(task: Task, oldAuthorFiles: FLTaskState, newPaths: Set<String>) {
+    val removedNow = oldAuthorFiles.filterKeys { it !in newPaths }
+    val stillRemoved = removedTemplateFilesCache[task.id].orEmpty().filterKeys { it !in newPaths }
+    val removed = stillRemoved + removedNow
+    if (removed.isEmpty()) {
+      removedTemplateFilesCache.remove(task.id)
+    }
+    else {
+      removedTemplateFilesCache[task.id] = removed
+      LOG.info("Author files removed from '${task.name}' by course updates: ${removed.keys.joinToString()}")
+    }
+  }
+
+  /**
+   * The author's texts, by path, of the files that course updates removed from the stages before [task].
+   * In a lesson that carries files to the next stages, [task]'s stage got a copy of such a file by navigation:
+   * a copy that still has one of these texts was never changed by the learner.
+   */
+  private fun removedTemplateTextsOfEarlierStages(task: Task): Map<String, Set<String>> {
+    if (removedTemplateFilesCache.isEmpty()) return emptyMap()
+    val lesson = task.lesson as? FrameworkLesson ?: return emptyMap()
+    val earlierRemovedFiles = lesson.taskList.take(task.index - 1).mapNotNull { removedTemplateFilesCache[it.id] }
+    // Checked last: for a Hyperskill course it needs the Hyperskill project, which a course without updates may lack
+    if (earlierRemovedFiles.isEmpty() || !lesson.propagateFilesOnNavigation) return emptyMap()
+
+    val texts = mutableMapOf<String, MutableSet<String>>()
+    for (removedFiles in earlierRemovedFiles) {
+      for ((path, text) in removedFiles) {
+        texts.getOrPut(path) { mutableSetOf() } += text
+      }
+    }
+    return texts
   }
 
   override fun addNewFilesToSnapshot(task: Task, newFiles: Map<String, String>) {
@@ -420,6 +470,7 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
     else {
       currentPropagatableFiles
     }
+    registerUntrackedLearnerFiles(currentTask, currentPropagatableFiles)
     logTiming("readCurrentDiskState")
 
     // 2. Save current state to storage before leaving the stage.
@@ -1406,6 +1457,7 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
     Disposer.dispose(storage)
     originalNonPropagatableFilesCache.clear()
     originalTemplateFilesCache.clear()
+    removedTemplateFilesCache.clear()
   }
 
   /**
@@ -1435,6 +1487,8 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
     // check below will short-circuit cases where there is genuinely nothing to save.
     val currentDiskState = getAllFilesFromTaskDir(taskDir, currentTask)
     val (propagatableFiles, _) = currentDiskState.split(currentTask)
+    // A check saves all documents first, so this also makes such files part of the submission
+    registerUntrackedLearnerFiles(currentTask, propagatableFiles)
 
     // Check if there are actual changes compared to saved snapshot (compare only user files)
     val ref = currentTask.storageRef()
@@ -1538,33 +1592,46 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
     return result.withoutDeletedTemplateFiles(task)
   }
 
-  private fun FLTaskState.withoutDeletedTemplateFiles(task: Task): FLTaskState {
-    val originalTemplateFiles = originalTemplateFilesCache[task.id]
-    val deletedTemplateFiles = keys - task.taskFiles.keys
-    if (deletedTemplateFiles.isEmpty()) return this
+  /**
+   * Registers the learner's files on disk that [task] does not list as learner-created and writes them to
+   * task-info.yaml, as [org.hyperskill.academy.learning.handlers.UserCreatedFileListener] does for a file created
+   * in the IDE. A file created by the Hyperskill extension for VS Code, git or a command line tool never reaches
+   * the listener; once registered, it is submitted with the stage and carried to the next one like any other.
+   *
+   * @param propagatableFiles the propagatable files of [task] read from disk
+   */
+  private fun registerUntrackedLearnerFiles(task: Task, propagatableFiles: FLTaskState) {
+    val untrackedPaths = propagatableFiles.keys.filter { path ->
+      task.getTaskFile(path) == null && !EduUtilsKt.isTaskDescriptionFile(path)
+    }
+    if (untrackedPaths.isEmpty()) return
 
-    val storedSnapshot = try {
-      if (storage.hasRef(task.storageRef())) storage.getSnapshot(task.storageRef()) else emptyMap()
+    for (path in untrackedPaths.sorted()) {
+      task.addTaskFile(path).isLearnerCreated = true
     }
-    catch (e: IOException) {
-      LOG.warn("Failed to load snapshot while filtering deleted template files for '${task.name}'", e)
-      return this
-    }
+    LOG.info("Registered learner files missing from the task files of '${task.name}': ${untrackedPaths.joinToString()}")
+    YamlFormatSynchronizer.saveItem(task)
+  }
+
+  /**
+   * Drops the author files that [task] no longer lists and that still have the author's text: the files a course
+   * update removed (see [rememberRemovedTemplateFiles]), also from an earlier stage that carried them to this one,
+   * and the files of the task's original template that were removed from it. A file the learner changed stays.
+   *
+   * Every other file that [task] does not list is the learner's and stays too: the Hyperskill extension
+   * for VS Code, git or a command line tool may have created it, so the file listener never registered it.
+   */
+  private fun FLTaskState.withoutDeletedTemplateFiles(task: Task): FLTaskState {
+    val authorTexts = removedTemplateFilesCache[task.id].orEmpty() + originalTemplateFilesCache[task.id].orEmpty()
+    val earlierRemovedTexts = removedTemplateTextsOfEarlierStages(task)
+    if (authorTexts.isEmpty() && earlierRemovedTexts.isEmpty()) return this
 
     val filtered = filter { (path, text) ->
-      if (path !in deletedTemplateFiles) return@filter true
-      if (storedSnapshot[path]?.hasLearnerModification == true) return@filter true
-
-      val originalText = originalTemplateFiles?.get(path)
-      when {
-        originalText != null -> text != originalText
-        storedSnapshot.containsKey(path) -> storedSnapshot[path]?.content != text
-        else -> true
-      }
+      path in task.taskFiles || authorTexts[path] != text && text !in earlierRemovedTexts[path].orEmpty()
     }
     if (filtered.size != size) {
       LOG.info(
-        "Filtered deleted template files from disk state for '${task.name}': " +
+        "Dropped author files that '${task.name}' no longer lists: " +
         (keys - filtered.keys).joinToString()
       )
     }
@@ -1798,6 +1865,7 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
     storage.closeAndClean()
     originalNonPropagatableFilesCache.clear()
     originalTemplateFilesCache.clear()
+    removedTemplateFilesCache.clear()
   }
 
   override fun findTaskAtStorageHead(lesson: FrameworkLesson): Task? {

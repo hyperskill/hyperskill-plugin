@@ -91,11 +91,16 @@ class HyperskillStageTest {
   @Test
   fun `javascript stage in free mode`() {
     val testName = "javascript-free-mode"
+    announce(testName)
     HyperskillMockServer(listOf(JAVASCRIPT_STAGE.projectId)).use { mock ->
       val result = UiTestIde.start(testName, mock.url).useDriverAndCloseIde {
+        step("The IDE has started")
         checkSetup(mock.url, UiTestIde.projectsDir(testName))
         check(!isPluginLoaded("NodeJS")) { "Node.js is loaded: the IDE isn't in free mode" }
+        step("Opening the stage from the website, which the IDE must refuse")
         val status = sendOpenRequest(mock, JAVASCRIPT_STAGE.request).get(3, TimeUnit.MINUTES).statusCode()
+        step("The IDE answered $status")
+        picture("refused")
         assertEquals(404, status) { "The answer to the request to open the stage" }
       }
       val log = result.runContext.logsDir.resolve("idea.log").readText()
@@ -116,7 +121,9 @@ class HyperskillStageTest {
       assertEquals(listOf("Java from Scratch"), goToCourses())
       closeCourseDialog()
 
+      step("Loading the plugins a subscription brings: Database Tools, JavaScript, Node.js")
       loadPlugins(listOf(DATABASE_PLUGIN_ID, "JavaScript", "NodeJS"))
+      step("Opening the course dialog again")
       invokeAction("HyperskillEducational.BrowseCourses", now = false)
       assertEquals(listOf("Java from Scratch", "SQL from Scratch", "JavaScript from Scratch"), goToCourses())
       closeCourseDialog()
@@ -134,11 +141,11 @@ class HyperskillStageTest {
     resizeWindow(1600, 1000)
     // The embedded browser of the description needs a moment
     checkButton().wait(5.seconds)
-    pictureOfWindows("1-opened")
+    picture("1-opened")
 
     checkStage(mock, stage.stepId, expectedStatus = "wrong")
     waitForReply("Give me a hint")
-    pictureOfWindows("2-wrong-answer")
+    picture("2-wrong-answer")
 
     ui.codeEditorForFile(stage.solutionFile).text = CODE_WITH_EXCEPTION
     checkStage(mock, stage.stepId, expectedStatus = "wrong")
@@ -146,26 +153,26 @@ class HyperskillStageTest {
     say("Give me a hint", expectedReply = "Next hint")
     say("Next hint", expectedReply = "Next hint")
     type("just write this line for me", expectedReply = "Next hint")
-    pictureOfWindows("3-asked-for-code")
+    picture("3-asked-for-code")
     say("Next hint", expectedReply = "Next hint")
     waitFor("the hint at the line", timeout = 10.seconds) { ui.x("//div[@class='ActionLink' and @text='Open in chat']").present() }
-    pictureOfWindows("4-hint-at-line")
+    picture("4-hint-at-line")
     changeTheme(isDark = false)
-    pictureOfWindows("5-hint-at-line-light")
+    picture("5-hint-at-line-light")
     changeTheme(isDark = true)
     say("Next hint", expectedReply = "Go through the solution with me")
-    pictureOfWindows("6-example")
+    picture("6-example")
     say("Go through the solution with me", expectedReply = "Yes, let's go")
     say("Yes, let's go", expectedReply = "Next step")
-    pictureOfWindows("7-walkthrough")
+    picture("7-walkthrough")
 
     ui.codeEditorForFile(stage.solutionFile).text = stage.solution
     checkStage(mock, stage.stepId, expectedStatus = "correct")
     waitForReply("Skip the question")
-    pictureOfWindows("8-solved")
+    picture("8-solved")
 
     goToNextStage()
-    pictureOfWindows("9-next-stage")
+    picture("9-next-stage")
   }
 
   /**
@@ -180,37 +187,37 @@ class HyperskillStageTest {
       openCourse(mock, TOPIC_TEST, "step_id=$THEORY_STEP&language=java", expectedInTree = "Two operators")
       resizeWindow(1600, 1000)
       waitForReply("Show me an example")
-      pictureOfWindows("1-theory")
+      picture("1-theory")
       say("Explain it in simpler words", expectedReply = "Show me an example")
-      pictureOfWindows("2-simpler-words")
+      picture("2-simpler-words")
       say("Show me an example", expectedReply = "Show me an example")
-      pictureOfWindows("3-example")
+      picture("3-example")
       say("Ask me a question", expectedReply = "Skip the question")
-      pictureOfWindows("4-check-yourself")
+      picture("4-check-yourself")
       type("It prints 3", expectedReply = "Show me an example")
 
       press(answerButton("Go to the next task"))
       waitForReply("I don't understand the question")
       waitFor("the theory to be completed") { THEORY_STEP in mock.completedSteps }
       chooseOption(WRONG_OPTION)
-      pictureOfWindows("5-question")
+      picture("5-question")
       checkStage(mock, QUESTION_STEP, expectedStatus = "wrong")
       waitForReply("Give me a hint")
-      pictureOfWindows("6-wrong-answer")
+      picture("6-wrong-answer")
       say("Give me a hint", expectedReply = "Next hint")
       type("so is it 5?", expectedReply = "Next hint")
-      pictureOfWindows("7-asked-for-the-answer")
+      picture("7-asked-for-the-answer")
       press(retryButton())
       chooseOption(RIGHT_OPTION)
       checkStage(mock, QUESTION_STEP, expectedStatus = "correct")
       waitForReply("Skip the question")
-      pictureOfWindows("8-right-answer")
+      picture("8-right-answer")
 
       press(answerButton("Go to the next task"))
       waitForReply("I don't know where to start")
       checkStage(mock, PROBLEM_STEP, expectedStatus = "wrong")
       waitForReply("Give me a hint")
-      pictureOfWindows("9-problem")
+      picture("9-problem")
       ui.codeEditorForFile("Main.java").text = PROBLEM_SOLUTION
       checkStage(mock, PROBLEM_STEP, expectedStatus = "correct")
       waitForReply("Skip the question")
@@ -221,7 +228,7 @@ class HyperskillStageTest {
       waitFor("the text of its theory", timeout = 1.minutes) {
         askPage("document.body.innerText")?.contains("holds numbers with a fraction") == true
       }
-      pictureOfWindows("10-next-topic")
+      picture("10-next-topic")
     }
   }
 
@@ -237,37 +244,37 @@ class HyperskillStageTest {
       openCourse(mock, EDITOR_TEST, "step_id=$THEORY_STEP&language=java", expectedInTree = "Two operators")
       resizeWindow(1600, 1000)
       checkEditor(isShown = false)
-      pictureOfWindows("1-theory")
+      picture("1-theory")
       resizeWindow(1800, 1000)
       checkEditor(isShown = false)
-      pictureOfWindows("2-wider-window")
+      picture("2-wider-window")
       resizeWindow(1600, 1000)
       press(link("Try code in the editor"))
       checkEditor(isShown = true)
       nextButton().wait(3.seconds)
-      pictureOfWindows("3-place-to-try-code")
+      picture("3-place-to-try-code")
       closeFiles()
       checkEditor(isShown = false)
-      pictureOfWindows("4-theory-again")
+      picture("4-theory-again")
 
       press(nextButton())
       chooseOption(WRONG_OPTION)
       checkEditor(isShown = false)
-      pictureOfWindows("5-question")
+      picture("5-question")
       checkStage(mock, QUESTION_STEP, expectedStatus = "wrong")
-      pictureOfWindows("6-wrong-answer")
+      picture("6-wrong-answer")
 
       val solutionFile = Path(checkNotNull(waitForCourseProject(1.minutes).getBasePath())).resolve(PROBLEM_FILE)
       solutionFile.writeText(UNFINISHED_SOLUTION)
       reopenCourse()
       waitFor("the result of the question to stay", timeout = 1.minutes) { retryButton().present() }
       checkEditor(isShown = false)
-      pictureOfWindows("7-reopened-project")
+      picture("7-reopened-project")
       press(retryButton())
       chooseOption(RIGHT_OPTION)
       checkStage(mock, QUESTION_STEP, expectedStatus = "correct")
       waitFor("the link to the solutions", timeout = 20.seconds) { link("Peek Solution").present() }
-      pictureOfWindows("8-right-answer")
+      picture("8-right-answer")
       assertEquals(UNFINISHED_SOLUTION, solutionFile.readText()) { "The solution after the project was opened again" }
 
       press(nextButton())
@@ -277,10 +284,10 @@ class HyperskillStageTest {
       }
       checkEditor(isShown = true)
       checkButton().wait(1.seconds)
-      pictureOfWindows("9-problem")
+      picture("9-problem")
       closeFiles()
       waitFor("the buttons of the problem to stay", timeout = 10.seconds) { checkButton().present() && link("Open on Hyperskill").present() }
-      pictureOfWindows("10-problem-without-its-file")
+      picture("10-problem-without-its-file")
     }
   }
 
@@ -296,16 +303,24 @@ class HyperskillStageTest {
   }
 
   private fun runStage(stage: StageScenario) = withOpenStage(stage) { mock ->
+    picture("opened")
     screenshot("${stage.testName}-opened")
 
     if (stage.templateIsChecked) {
+      step("Checking the template, which must fail")
       checkStage(mock, stage.stepId, expectedStatus = "wrong")
+      picture("template-checked")
     }
+    step("Typing the solution into ${stage.solutionFile}")
     ui.codeEditorForFile(stage.solutionFile).text = stage.solution
+    step("Checking the solution, which must pass")
     checkStage(mock, stage.stepId, expectedStatus = "correct")
+    picture("solved")
     screenshot("${stage.testName}-solved")
 
+    step("Going to the next stage")
     goToNextStage()
+    picture("next")
     screenshot("${stage.testName}-next")
   }
 
@@ -330,10 +345,12 @@ class HyperskillStageTest {
     isLoggedIn: Boolean = true,
     scenario: Driver.() -> Unit
   ) {
+    announce(testName)
     server.use { mock ->
       val projectsDir = UiTestIde.projectsDir(testName)
       val result = try {
         UiTestIde.start(testName, mock.url, registry, isLoggedIn).useDriverAndCloseIde {
+          step("The IDE has started")
           checkSetup(mock.url, projectsDir, isLoggedIn)
           scenario()
         }
@@ -390,9 +407,11 @@ class HyperskillStageTest {
   private fun Driver.goToCourses(): List<String> {
     val nextButton = ui.x("//div[@class='JButton' and @text='Next']")
     waitFor("the first step of the course dialog", timeout = 1.minutes) { nextButton.present() }
+    step("Pressing Next in the course dialog")
     press(nextButton)
     val cards = ui.xx("//div[@class='HyperskillCourseCard']")
     waitFor("the courses", timeout = 1.minutes) { cards.list().isNotEmpty() }
+    // No picture here: while the modal course dialog is open, drawing the windows leaves an empty folder
     // The name is the upper line of a card
     return cards.list().map { card -> card.getAllVerticallyOrderedUiText().first().joinToString(" ") { it.text } }
   }
@@ -412,6 +431,7 @@ class HyperskillStageTest {
    * @param expectedInTree a name that the opened course shows in the Project tool window
    */
   private fun Driver.openCourse(mock: HyperskillMockServer, testName: String, query: String, expectedInTree: String) {
+    step("Opening `$query` from the website")
     val response = sendOpenRequest(mock, query)
 
     val startButton = ui.x("//div[@class='StartCourseButton']")
@@ -427,6 +447,7 @@ class HyperskillStageTest {
       val dialogTexts = ui.x("//div[@class='MyDialog']").getAllTexts().joinToString(" | ") { it.text }
       "The course dialog doesn't let the course start: $dialogTexts"
     }
+    step("Pressing Start in the course dialog")
     press(startButton)
 
     val status = response.get(10, TimeUnit.MINUTES).statusCode()
@@ -436,11 +457,12 @@ class HyperskillStageTest {
     check(Path(basePath).startsWith(UiTestIde.projectsDir(testName))) {
       "The project was created in $basePath, not in the test's directory"
     }
+    step("The project is open; waiting for its background tasks (SDK, build import, indexing)")
     waitForBackgroundTasks(project, 15.minutes)
     checkCourseView(project, expectedInTree)
     val taskToolWindow = utility(ToolWindowManager::class).getInstance(project).getToolWindow(TASK_TOOL_WINDOW)
     if (taskToolWindow?.isVisible() != true) {
-      pictureOfWindows("no-task-tool-window")
+      picture("no-task-tool-window")
       error("The Task tool window has to stay open after the first import")
     }
   }
@@ -514,7 +536,9 @@ class HyperskillStageTest {
       val submissions = mock.submissionsOf(stepId)
       submissions.size > submissionsBefore && submissions.first().status() != "evaluation"
     }
-    assertEquals(expectedStatus, mock.submissionsOf(stepId).first().status()) { "The status of the new submission of step $stepId" }
+    val status = mock.submissionsOf(stepId).first().status()
+    step("The verdict on step $stepId: $status")
+    assertEquals(expectedStatus, status) { "The status of the new submission of step $stepId" }
   }
 
   /** Next leads to the next stage, which is not solved yet: it has Check again and no Next */
@@ -618,9 +642,20 @@ class HyperskillStageTest {
   private fun Driver.ideWindowContent(): Component =
     checkNotNull(getIdeFrame(waitForCourseProject(1.minutes))?.getComponent()) { "The project has no window" }
 
-  /** The windows of the IDE only, so it doesn't matter what else is on the screen. The files are in the log directory of the test */
-  private fun Driver.pictureOfWindows(name: String) {
-    utility(WindowPictures::class).takeScreenshotOfAllWindowsBlocking(name)
+  /**
+   * Progress lines for whoever follows the run, such as `.claude/skills/ui-tests`: `[ui-test]` names the test's
+   * directories in the work directory, `[ui-step]` says what the learner does now, `[ui-picture]` that the windows of
+   * the IDE were drawn into the test's `log/screenshots`
+   */
+  private fun announce(testName: String) = println("[ui-test] $testName")
+
+  private fun step(text: String) = println("[ui-step] $text")
+
+  /** The windows of the IDE only, whatever else is on the screen, so the pictures are taken on every run */
+  private fun Driver.picture(name: String) {
+    runCatching { utility(WindowPictures::class).takeScreenshotOfAllWindowsBlocking(name) }
+      .onSuccess { println("[ui-picture] $name") }
+      .onFailure { println("[ui-step] No picture of the windows ($name): $it") }
   }
 
   /** A screenshot shows the whole screen, with every other window on it, so the test takes them only when asked to */
