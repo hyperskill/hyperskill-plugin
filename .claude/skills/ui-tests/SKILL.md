@@ -31,7 +31,7 @@ Windows, `python3` elsewhere; `--help` prints the options).
 1. Start the run with Bash, `run_in_background: true`:
 
    ```bash
-   python .claude/skills/ui-tests/scripts/ui_tests.py run intellij                 # all five tests, ~3.5 min after the build
+   python .claude/skills/ui-tests/scripts/ui_tests.py run intellij                 # all the tests, ~4 min after the build
    python .claude/skills/ui-tests/scripts/ui_tests.py run intellij --tests "*java*"
    python .claude/skills/ui-tests/scripts/ui_tests.py run vscode --repo <hyperskill-plugin-vscode checkout>
    ```

@@ -12,6 +12,7 @@ of the Hyperskill API, so the tests need no account and see the same data on eve
 | `javascript stage in free mode`       | 220, Coffee Machine (JavaScript)  | Free IntelliJ IDEA has no Node.js: the website gets 404, the IDE says why   |
 | `sql stage checked remotely`          | 272, Library Management System    | `main.sql` sent to the server, which tests it: wrong, then correct; Next    |
 | `sql step stage`                      | 358, Databases for Sales          | A `sql` step: `query.sql` sent as the answer, correct; Next                 |
+| `courses before the login`            | None, the courses are made up     | The dialog that opens by itself, its courses in free IDEA and in a paid one |
 
 Every stage test also checks that the Project tool window shows the course tree, and fails when the IDE reported an
 error and blamed the plugin for it (`Plugin to blame` in `idea.log`): a learner would see it in the IDE.

@@ -79,7 +79,7 @@ it, write that down.
 - [ ] Remotely tested stage (`RemoteEduTask`)
 - [ ] Quizzes: every kind available (choice, string, number, matching, sorting, table, fill-blanks, parsons, math, free answer, …): wrong, right, Retry
 - [ ] A step the IDE can't solve (video, dataset, admin, prompt, …): it should offer to open it on the site (`UnsupportedTask`)
-- [ ] Compare with Answer and Apply Code from the diff, Open on Site, Leave Feedback, Reset Content
+- [ ] Compare with Answer and Apply Code from the diff, Open on Site, Leave Feedback, Solve again (resets the task)
 
 ### Framework project (stages share one directory)
 
