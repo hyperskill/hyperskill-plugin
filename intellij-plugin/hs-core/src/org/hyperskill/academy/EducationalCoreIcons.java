@@ -73,6 +73,7 @@ public final class EducationalCoreIcons {
     public static final Icon Python = load("/icons/org/hyperskill/academy/learning/PythonLogo.svg");
     public static final Icon Scala = load("/icons/org/hyperskill/academy/learning/ScalaLogo.svg");
     public static final Icon Shell = load("/icons/org/hyperskill/academy/learning/ShellLogo.svg");
+    public static final Icon Sql = load("/icons/org/hyperskill/academy/learning/SqlLogo.svg");
   }
 
   /**
