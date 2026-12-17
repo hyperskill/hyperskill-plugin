@@ -10,7 +10,6 @@ import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextArea
-import com.intellij.util.IconUtil
 import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
@@ -105,7 +104,7 @@ internal class AssistantPanel(
     val header = JPanel(BorderLayout(JBUI.scale(8), 0)).apply {
       isOpaque = false
       border = JBUI.Borders.empty(8, 12)
-      add(JBLabel(IconUtil.scale(AssistantIcons.Mascot, this, 1.25f)), BorderLayout.WEST)
+      add(JBLabel(AssistantIcons.MascotAvatar), BorderLayout.WEST)
       add(names, BorderLayout.CENTER)
     }
     notice.isVisible = false

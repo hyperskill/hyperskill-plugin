@@ -75,11 +75,7 @@ internal class MessageView(val message: ChatMessage, private val actions: Messag
     bubble.removeAll()
     if (message.author == Author.ASSISTANT) {
       text.showMarkdown(message.text)
-      face.icon = when {
-        !message.isComplete -> AssistantIcons.MascotThinking
-        isLast && QuickReply.SKIP_QUESTION in message.replies -> AssistantIcons.MascotHappy
-        else -> AssistantIcons.Mascot
-      }
+      face.icon = if (isLast && message.isComplete && QuickReply.SKIP_QUESTION in message.replies) AssistantIcons.MascotHappy else AssistantIcons.Mascot
     }
     else {
       text.showPlain(message.text)

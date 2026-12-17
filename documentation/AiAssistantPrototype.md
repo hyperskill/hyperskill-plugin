@@ -220,8 +220,9 @@ only. Locally they have a task of their own:
 
 ## Limits
 
-- The mascot is drawn after two pictures of the team. The face that thinks is in neither of them, it is drawn for the
-  prototype.
+- The mascot is drawn after two pictures of the team. In the chat and next to a line it is the head of `design/mascot`,
+  which has open eyes or a wink: the assistant winks when the task is solved and has no face of its own while it
+  thinks. The greeting still shows the earlier full figure, and the mark at the line the earlier simple head.
 - The waving mascot on the first step of the course dialog is a picture of 256 pixels, played frame by frame
   (`design/mascot`). It adds 2.7 MB to the plugin and is a little soft on a screen at 200%.
 - The conversation and the mark "Solved with help" live until the project is closed.

@@ -6,15 +6,17 @@ import org.jetbrains.annotations.NotNull;
 import javax.swing.*;
 
 /**
- * The face of the assistant is the Hyperskill mascot, drawn after two pictures of the team: the simplified head for small places
- * and the full figure for the greeting. The face that thinks is in neither of them: it is the simplified head with both eyes open.
+ * The face of the assistant is the Hyperskill mascot: its head, the one of {@code design/mascot}, in the chat and next to a line,
+ * and the full figure for the greeting. The heads of 24 pixels are the simpler ones the design has for small places.
  */
 public final class AssistantIcons {
   public static final Icon ToolWindow = load("assistantToolWindow.svg"); // 16x16
   public static final Icon Gutter = load("mascotGutter.svg"); // 14x14
-  public static final Icon Mascot = load("mascot.svg"); // 28x19
-  public static final Icon MascotThinking = load("mascotThinking.svg"); // 28x19
-  public static final Icon MascotHappy = load("mascotHappy.svg"); // 28x19
+  public static final Icon Mascot = load("mascot.svg"); // 24x24
+  /** The head that winks, when the task is solved */
+  public static final Icon MascotHappy = load("mascotHappy.svg"); // 24x24
+  /** The head at the top of the chat */
+  public static final Icon MascotAvatar = load("mascotAvatar.svg"); // 32x32
   public static final Icon MascotGreeting = load("mascotGreeting.svg"); // 72x67
   public static final Icon Send = load("send.svg"); // 16x16
 
