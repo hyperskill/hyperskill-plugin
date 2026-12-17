@@ -20,8 +20,13 @@
     const figure = (src, size, caption) =>
       `<figure><img src="${src}" width="${size}" height="${size}" alt=""><figcaption>${caption}</figcaption></figure>`;
     const row = name => `<div class="row">${figure(`${name}.svg`, 256, 'SVG, 256 px')}${figure(`${name}.apng`, 256, 'APNG, 256 px')}${figure(`${name}.svg`, 96, 'SVG, 96 px')}</div>`;
+    // The still heads: the full ones from 32 px up, the small ones for 16-24 px
+    const heads = () => `<div class="row">${[96, 48, 32].map(s => figure('mascot-head.svg', s, `${s} px`)).join('')}${figure('mascot-head-wink.svg', 32, 'wink, 32 px')}</div>
+      <div class="row">${[24, 20, 16].map(s => figure('mascot-head-small.svg', s, `${s} px`)).join('')}${[24, 16].map(s => figure('mascot-head-small-wink.svg', s, `wink, ${s} px`)).join('')}</div>`;
     document.body.innerHTML = versions.map(([name, title]) =>
-      `<h2>${title}: ${name}</h2><section class="light">${row(name)}</section><section class="dark">${row(name)}</section>`).join('');
+      `<h2>${title}: ${name}</h2><section class="light">${row(name)}</section><section class="dark">${row(name)}</section>`).join('')
+      + `<h2>Heads: mascot-head, mascot-head-wink; for 16-24 px mascot-head-small, mascot-head-small-wink</h2>`
+      + `<section class="light">${heads()}</section><section class="dark">${heads()}</section>`;
   </script>
 </body>
 </html>
