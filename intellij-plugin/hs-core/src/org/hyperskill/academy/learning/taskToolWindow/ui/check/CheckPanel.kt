@@ -4,17 +4,24 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionGroup
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionToolbar
+import com.intellij.openapi.actionSystem.AnActionEvent
 // BACKCOMPAT: ActionToolbarImpl is internal API, but required for setActionButtonBorder().
 // ActionManager.createActionToolbar() doesn't expose this customization.
 import com.intellij.openapi.actionSystem.impl.ActionToolbarImpl
+import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.FileEditorManagerListener
+import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.NlsContexts.LinkLabel
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.util.Alarm
 import com.intellij.util.ui.*
+import org.hyperskill.academy.learning.EduNames
 import org.hyperskill.academy.learning.actions.*
 import org.hyperskill.academy.learning.checker.CheckUtils.getCustomRunConfigurationForRunner
-import org.hyperskill.academy.learning.course
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
+import org.hyperskill.academy.learning.courseFormat.ext.canShowSolution
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.QuizTask
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
@@ -22,8 +29,10 @@ import org.hyperskill.academy.learning.courseFormat.tasks.TheoryTask
 import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.navigation.NavigationUtils
 import org.hyperskill.academy.learning.projectView.CourseViewUtils.isSolved
-import org.hyperskill.academy.learning.taskToolWindow.addActionLinks
+import org.hyperskill.academy.learning.taskToolWindow.EditorHider
+import org.hyperskill.academy.learning.taskToolWindow.ui.LightColoredActionLink
 import org.hyperskill.academy.learning.taskToolWindow.ui.TaskToolWindowView
+import org.hyperskill.academy.learning.ui.WrappingRow
 import org.hyperskill.academy.learning.ui.getUICheckLabel
 import java.awt.BorderLayout
 import java.awt.Dimension
@@ -32,10 +41,12 @@ import javax.swing.JPanel
 
 class CheckPanel(private val project: Project, parentDisposable: Disposable) : JPanel(BorderLayout()) {
   private val checkFinishedPanel: JPanel = JPanel(BorderLayout())
-  private val linkPanel = JPanel(BorderLayout())
   private val checkDetailsPlaceholder: JPanel = JPanel(BorderLayout())
+  private val openOnSiteLink = createLink(EduCoreBundle.message("action.open.on.text", EduNames.JBA), OpenTaskOnSiteAction.ACTION_ID)
+  private val peekSolutionLink = createLink(EduCoreBundle.message("label.peek.solution"), CompareWithAnswerAction.ACTION_ID)
+  private val openEditorLink = LightColoredActionLink(EduCoreBundle.message("label.try.code.in.editor"), OpenEditorAction()).withButtonInsets()
 
-  val checkActionsPanel: JPanel = JPanel(BorderLayout())
+  private val checkActionsPanel: JPanel = JPanel(BorderLayout())
 
   val checkAdditionalInformationPanel: AdditionalInformationPanel = AdditionalInformationPanel.create(project, this)
 
@@ -47,7 +58,6 @@ class CheckPanel(private val project: Project, parentDisposable: Disposable) : J
   private val checkButtonWrapper = JPanel(BorderLayout())
   private val rightActionsToolbar: ActionToolbar = createRightActionToolbar()
   private val leftActionsToolbar: ActionToolbar = createLeftActionToolbar()
-  private val course = project.course
   private val checkTimeAlarm: Alarm = Alarm(parentDisposable)
   private val asyncProcessIcon = AsyncProcessIcon("Submitting...")
 
@@ -55,20 +65,33 @@ class CheckPanel(private val project: Project, parentDisposable: Disposable) : J
     leftActionsPanel.layout = BoxLayout(leftActionsPanel, BoxLayout.X_AXIS)
     leftActionsPanel.add(checkButtonWrapper)
     leftActionsPanel.add(leftActionsToolbar.component)
-    checkActionsPanel.add(leftActionsPanel, BorderLayout.WEST)
-    checkActionsPanel.add(checkFinishedPanel, BorderLayout.CENTER)
-    checkActionsPanel.add(rightActionsToolbar.component, BorderLayout.EAST)
-    checkActionsPanel.add(linkPanel, BorderLayout.NORTH)
+    val buttonsPanel = JPanel(BorderLayout())
+    buttonsPanel.add(leftActionsPanel, BorderLayout.WEST)
+    buttonsPanel.add(checkFinishedPanel, BorderLayout.CENTER)
+    // When the tool window is narrow, the links go under the buttons, and the toolbar stays level with the buttons
+    val buttonsAndLinks = WrappingRow(gap = 12)
+    buttonsAndLinks.add(buttonsPanel)
+    buttonsAndLinks.add(openOnSiteLink)
+    buttonsAndLinks.add(peekSolutionLink)
+    buttonsAndLinks.add(openEditorLink)
+    val toolbarPanel = JPanel(BorderLayout())
+    toolbarPanel.add(rightActionsToolbar.component, BorderLayout.NORTH)
+    checkActionsPanel.add(buttonsAndLinks, BorderLayout.CENTER)
+    checkActionsPanel.add(toolbarPanel, BorderLayout.EAST)
     add(checkActionsPanel, BorderLayout.CENTER)
     add(checkDetailsPlaceholder, BorderLayout.NORTH)
     add(checkAdditionalInformationPanel, BorderLayout.SOUTH)
     asyncProcessIcon.border = JBUI.Borders.empty(8, 6, 0, 10)
     maximumSize = Dimension(Int.MAX_VALUE, 30)
     border = JBUI.Borders.empty(2, 0, 0, 10)
+    project.messageBus.connect(parentDisposable).subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER, object : FileEditorManagerListener {
+      override fun fileOpened(source: FileEditorManager, file: VirtualFile) = updateOpenEditorLink()
+      override fun fileClosed(source: FileEditorManager, file: VirtualFile) = updateOpenEditorLink()
+    })
   }
 
   fun readyToCheck() {
-    addActionLinks(course, linkPanel, 10, 3)
+    peekSolutionLink.isVisible = false
     checkFinishedPanel.removeAll()
     checkDetailsPlaceholder.removeAll()
     checkTimeAlarm.cancelAllRequests()
@@ -89,10 +112,18 @@ class CheckPanel(private val project: Project, parentDisposable: Disposable) : J
 
     val checkResult = result ?: restoreSavedResult(task)
     if (checkResult != null) {
-      linkPanel.removeAll()
       checkDetailsPlaceholder.add(CheckDetailsPanel(project, task, checkResult, checkTimeAlarm), BorderLayout.SOUTH)
     }
+    openOnSiteLink.isVisible = task.course is HyperskillCourse
+    peekSolutionLink.isVisible = task.canShowSolution()
+    updateOpenEditorLink(task)
     updateBackground()
+  }
+
+  /** While a file is open, the editor is already on the screen */
+  private fun updateOpenEditorLink(task: Task? = TaskToolWindowView.getInstance(project).currentTask) {
+    openEditorLink.isVisible = task != null && EditorHider.isNotNeededFor(task) && task.taskFiles.values.any { it.isVisible }
+                               && !FileEditorManager.getInstance(project).hasOpenFiles()
   }
 
   private fun restoreSavedResult(task: Task): CheckResult? {
@@ -138,6 +169,12 @@ class CheckPanel(private val project: Project, parentDisposable: Disposable) : J
       border = JBEmptyBorder(8, 0, 0, 0)
     }
   }
+
+  private fun createLink(@LinkLabel text: String, actionId: String): LightColoredActionLink =
+    LightColoredActionLink(text, ActionManager.getInstance().getAction(actionId), isExternal = true).withButtonInsets()
+
+  /** The same space above as the buttons have, and the space on the left that a button has around its frame */
+  private fun LightColoredActionLink.withButtonInsets(): LightColoredActionLink = apply { border = JBUI.Borders.empty(8, 3, 0, 0) }
 
   private fun updateCheckButtonWrapper(task: Task) {
     checkButtonWrapper.removeAll()
@@ -203,6 +240,14 @@ class CheckPanel(private val project: Project, parentDisposable: Disposable) : J
       minimumSize?.width ?: preferredSize.width,
       preferredSize.height
     )
+  }
+
+  private class OpenEditorAction : DumbAwareAction() {
+    override fun actionPerformed(e: AnActionEvent) {
+      val project = e.project ?: return
+      val task = TaskToolWindowView.getInstance(project).currentTask ?: return
+      NavigationUtils.openFirstTaskFile(project, task)
+    }
   }
 
   companion object {

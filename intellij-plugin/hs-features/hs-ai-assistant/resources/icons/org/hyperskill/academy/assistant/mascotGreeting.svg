@@ -1,0 +1,63 @@
+<svg width="72" height="67" viewBox="184 170 970 900" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ring" x1="660" y1="265" x2="660" y2="910" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3E98F9"/>
+      <stop offset="0.42" stop-color="#3F88F8"/>
+      <stop offset="0.68" stop-color="#3C65F3"/>
+      <stop offset="1" stop-color="#382FE6"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="660" y1="290" x2="660" y2="875" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#50EBFB"/>
+      <stop offset="0.17" stop-color="#51E2FA"/>
+      <stop offset="0.5" stop-color="#4FBCFA"/>
+      <stop offset="0.8" stop-color="#5292F8"/>
+      <stop offset="1" stop-color="#567FF6"/>
+    </linearGradient>
+    <linearGradient id="ear" x1="0" y1="180" x2="0" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3E9BFB"/>
+      <stop offset="1" stop-color="#357DF5"/>
+    </linearGradient>
+    <linearGradient id="eye" x1="390" y1="540" x2="519" y2="556" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#B4F1FF"/>
+      <stop offset="0.22" stop-color="#5FE2F6"/>
+      <stop offset="1" stop-color="#34A9EC"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="205" cy="470" r="215" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.72"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body" x1="600" y1="880" x2="600" y2="1400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#46A6FA"/>
+      <stop offset="0.17" stop-color="#4086F5"/>
+      <stop offset="0.33" stop-color="#3C6FF2"/>
+      <stop offset="0.54" stop-color="#3657EE"/>
+      <stop offset="1" stop-color="#3340EB"/>
+    </linearGradient>
+    <linearGradient id="belly" x1="480" y1="1000" x2="650" y2="1340" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5CE0F6"/>
+      <stop offset="1" stop-color="#48A8FA"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="880" x2="0" y2="1250" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6FE6FC"/>
+      <stop offset="1" stop-color="#42CFFE"/>
+    </linearGradient>
+  </defs>
+  <path d="M445 866C397 894 333 984 310 1060C296 1106 291 1153 304 1184C314 1208 327 1224 350 1224C373 1224 393 1213 406 1200V1418H558V1372Q558 1350 580 1350H630Q652 1350 652 1372V1418H804V1199C813 1237 845 1261 880 1261C918 1261 936 1212 936 1163C936 1081 898 998 843 938C830 924 806 908 775 898Z" fill="url(#body)"/>
+  <path d="M443 1027C431 1062 429 1120 431 1150L407 1200C398 1140 414 1072 443 1027ZM754 1037C766 1080 769 1140 769 1200V1418H804V1199C800 1150 790 1080 754 1037Z" fill="#2F31CE" fill-opacity="0.6"/>
+  <ellipse cx="564.5" cy="1166" rx="136" ry="183.5" fill="url(#belly)"/>
+  <path d="M470 868C438 892 405 920 387 940C358 975 326 1040 326 1108C326 1152 341 1196 370 1220" stroke="url(#line)" stroke-width="11"/>
+  <path d="M776 908C842 944 898 1050 898 1138C898 1186 882 1232 850 1254" stroke="url(#line)" stroke-width="11"/>
+  <path d="M480 862C483 922 538 967 602 967C656 967 702 942 728 898" stroke="#46F0FD" stroke-width="21"/>
+  <circle cx="439" cy="270" r="80" stroke="url(#ear)" stroke-width="21"/>
+  <circle cx="994" cy="326.5" r="81.5" stroke="url(#ear)" stroke-width="22"/>
+  <path d="M895 300C942 304 988 326 1025 353C1270 528 1107 957 804 913L471 865C436 859 402 854 368 839C131 733 141 393 371 285C406 269 451 254 491 258Z" fill="url(#ring)"/>
+  <path d="M895 300C942 304 988 326 1025 353C1270 528 1107 957 804 913L471 865C436 859 402 854 368 839C131 733 141 393 371 285C406 269 451 254 491 258Z" fill="url(#shine)"/>
+  <path d="M870 331C1156 363 1185 762 932 862C893 877 849 884 807 878L484 832C447 827 411 823 377 807C156 708 173 380 402 304C431 294 466 287 497 290Z" fill="url(#rim)"/>
+  <path d="M871 430C1117 456 1068 830 825 805C748 797 696 737 621 723C523 706 473 771 369 736C208 683 212 448 370 393C389 387 411 382 431 384Z" fill="#000000"/>
+  <path d="M266 639A66 66 0 1 1 343 725C308 707 281 677 266 639Z" fill="#282828"/>
+  <path d="M870 804A73 73 0 1 1 990 740C964 776 924 799 870 804Z" fill="#282828"/>
+  <path fill-rule="evenodd" d="M454.5 482.5A65 65 0 1 1 454.5 612.5A65 65 0 1 1 454.5 482.5ZM459 497A47 47 0 1 0 459 591A47 47 0 1 0 459 497Z" fill="url(#eye)"/>
+  <circle cx="475" cy="529" r="15.5" fill="#FFFFFF"/>
+  <path d="M594 602C601 620 616 627 634 627C651 627 665 621 670 611" stroke="#FFFFFF" stroke-width="23" stroke-linecap="round"/>
+  <path d="M866 560L779 590.5L854 645" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

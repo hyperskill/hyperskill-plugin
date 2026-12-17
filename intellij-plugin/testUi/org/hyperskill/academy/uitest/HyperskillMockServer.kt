@@ -32,19 +32,27 @@ import java.util.concurrent.atomic.AtomicInteger
  * - a submission of a locally checked stage carries the score the IDE has determined, and is accepted with it;
  * - a submission of a remotely checked stage is `evaluation` first, and [remoteCheck] decides it when the IDE asks again.
  *
- * It can also serve the courses of [catalog], which the course dialog lists.
+ * It can also serve the steps of [topics], whose answers [answerCheck] decides, and leads from one topic to the next one,
+ * and the courses of [catalog], which the course dialog lists.
  *
  * Every request is logged in [requests]. Requests it doesn't know get 404 and are also listed in [unhandledRequests],
  * so a test can tell an endpoint missing here from a bug in the plugin.
  */
-class HyperskillMockServer(projectIds: List<Int>, private val catalog: CatalogFixture? = null) : AutoCloseable {
+class HyperskillMockServer(
+  projectIds: List<Int>,
+  private val topics: TopicsFixture? = null,
+  private val catalog: CatalogFixture? = null,
+) : AutoCloseable {
   private val server: HttpServer = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
   private val fixtures: Map<Int, ProjectFixture> = projectIds.associateWith { ProjectFixture.load(it) }
-  private val steps: Map<Int, JsonObject> = fixtures.values.flatMap { it.steps }.associateBy { it.int("id") }
+  private val steps: Map<Int, JsonObject> = (fixtures.values.flatMap { it.steps } + topics?.steps.orEmpty()).associateBy { it.int("id") }
 
   private val ids = AtomicInteger(1000)
-  private val attemptSteps = ConcurrentHashMap<Int, Int>()
+  private val attempts = ConcurrentHashMap<Int, JsonObject>()
   private val submissions = ConcurrentHashMap<Int, JsonObject>()
+
+  /** The steps of the topics that are read or solved */
+  val completedSteps: MutableSet<Int> = ConcurrentHashMap.newKeySet()
 
   val requests: MutableList<String> = CopyOnWriteArrayList()
   val unhandledRequests: MutableList<String> = CopyOnWriteArrayList()
@@ -52,6 +60,13 @@ class HyperskillMockServer(projectIds: List<Int>, private val catalog: CatalogFi
   /** Decides a remotely checked submission from its step and files (name to text). `true` is a correct solution */
   @Volatile
   var remoteCheck: (step: Int, files: Map<String, String>) -> Boolean = { _, _ -> true }
+
+  /**
+   * Decides a submission of a step of a topic. `null` is for a right answer, and for a wrong one it is the comment of the server:
+   * an empty one for a question, the failed test for a problem with code
+   */
+  @Volatile
+  var answerCheck: (step: Int, reply: JsonObject) -> String? = { _, _ -> null }
 
   val url: String get() = "http://127.0.0.1:${server.address.port}"
 
@@ -97,8 +112,17 @@ class HyperskillMockServer(projectIds: List<Int>, private val catalog: CatalogFi
       method == "GET" && path == "/api/stages" -> fixtures[query.getValue("project").toInt()]?.stages
       method == "GET" && path == "/api/steps" && "ids" in query -> {
         val requested = query.getValue("ids").split(',').map { it.trim().toInt() }
-        list("steps", *requested.mapNotNull { steps[it] }.toTypedArray())
+        list("steps", *requested.mapNotNull { steps[it]?.withProgress() }.toTypedArray())
       }
+      method == "GET" && path == "/api/steps" && "topic" in query -> {
+        val topic = query.getValue("topic").toInt()
+        list("steps", *topics?.steps.orEmpty().filter { it.int("topic") == topic }.map { it.withProgress() }.toTypedArray())
+      }
+      method == "POST" && segments.size == 3 && segments[0] == "steps" && segments[2] == "complete" -> {
+        completedSteps += segments[1].toInt()
+        JsonObject(emptyMap())
+      }
+      method == "GET" && path == "/api/learning-activities/next" -> nextActivity()
       method == "GET" && path == "/api/topics" -> list("topics")
       method == "GET" && path == "/api/submissions" -> {
         val requested = query["step"].orEmpty().split(',').mapNotNull { it.trim().toIntOrNull() }.toSet()
@@ -108,9 +132,14 @@ class HyperskillMockServer(projectIds: List<Int>, private val catalog: CatalogFi
         val submission = submissions[segments[1].toInt()] ?: return respond(exchange, 404, list("submissions"))
         list("submissions", decide(submission))
       }
-      method == "GET" && path == "/api/attempts" -> list("attempts")
+      method == "GET" && path == "/api/attempts" -> {
+        val step = query["step"]?.toIntOrNull()
+        list("attempts", *attempts.values.filter { it.int("step") == step }.sortedByDescending { it.int("id") }.toTypedArray())
+      }
       method == "POST" && path == "/api/attempts" -> list("attempts", newAttempt(Json.parseToJsonElement(body).jsonObject))
       method == "POST" && path == "/api/submissions" -> list("submissions", newSubmission(Json.parseToJsonElement(body).jsonObject))
+      // There is no web socket here: the IDE submits the code itself then, and asks for the verdict
+      method == "POST" && path == "/api/ws" -> return respond(exchange, 404, buildJsonObject { put("detail", "Not found") })
       method == "POST" && (path == "/api/frontend-events" || path == "/api/time-spent-events") -> JsonObject(emptyMap())
       else -> null
     }
@@ -127,27 +156,47 @@ class HyperskillMockServer(projectIds: List<Int>, private val catalog: CatalogFi
     put("email", "")
     put("fullname", USER_NAME)
     put("is_guest", false)
-    put("project", fixtures.keys.first())
+    put("project", fixtures.keys.firstOrNull())
+  }
+
+  private fun JsonObject.withProgress(): JsonObject =
+    if (int("id") in completedSteps) JsonObject(this + mapOf("is_completed" to JsonPrimitive(true))) else this
+
+  /** The study plan goes through the topics in their order: the next one starts with its theory */
+  private fun nextActivity(): JsonObject {
+    val next = topics?.steps.orEmpty().firstOrNull { it.int("id") !in completedSteps }
+    return buildJsonObject {
+      put("learning-activities", buildJsonArray {
+        if (next != null) {
+          add(buildJsonObject {
+            put("type", LEARN_TOPIC)
+            put("target_id", next.int("id"))
+            put("topic_id", next.int("topic"))
+          })
+        }
+      })
+    }
   }
 
   private fun newAttempt(request: JsonObject): JsonObject {
     val id = ids.incrementAndGet()
     val step = request.int("step")
-    attemptSteps[id] = step
-    return buildJsonObject {
+    val attempt = buildJsonObject {
       put("id", id)
       put("step", step)
-      put("dataset", "")
+      put("dataset", topics?.datasets?.get(step) ?: JsonPrimitive(""))
       put("status", "active")
       put("time", Instant.now().toString())
       put("user", USER_ID.toString())
     }
+    attempts[id] = attempt
+    return attempt
   }
 
   private fun newSubmission(request: JsonObject): JsonObject {
     val id = ids.incrementAndGet()
     val attempt = request.int("attempt")
-    val step = attemptSteps[attempt] ?: error("Submission for unknown attempt $attempt")
+    val step = attempts[attempt]?.int("step") ?: error("Submission for unknown attempt $attempt")
     val reply = request["reply"]?.jsonObject ?: JsonObject(emptyMap())
     val score = reply["score"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
     val status = when {
@@ -174,23 +223,32 @@ class HyperskillMockServer(projectIds: List<Int>, private val catalog: CatalogFi
   private fun decide(submission: JsonObject): JsonObject {
     if (submission.string("status") != EVALUATION) return submission
     val reply = submission["reply"]?.jsonObject ?: JsonObject(emptyMap())
-    val files = reply["solution"]?.jsonArray.orEmpty().associate { it.jsonObject.string("name") to it.jsonObject.string("text") } +
-                // A `sql` step is answered with the text of its query file
-                listOfNotNull(reply["solve_sql"]?.jsonPrimitive?.content?.let { SQL_QUERY_FILE to it })
-    val correct = remoteCheck(submission.int("step"), files)
+    val step = submission.int("step")
+    val isInTopic = topics?.steps.orEmpty().any { it.int("id") == step }
+    val comment = when {
+      isInTopic -> answerCheck(step, reply)
+      remoteCheck(step, filesOf(reply)) -> null
+      else -> "Wrong answer in test #1"
+    }
+    if (isInTopic && comment == null) completedSteps += step
     val decided = JsonObject(submission + mapOf(
-      "status" to JsonPrimitive(if (correct) CORRECT else WRONG),
-      "hint" to JsonPrimitive(if (correct) "" else "Wrong answer in test #1"),
+      "status" to JsonPrimitive(if (comment == null) CORRECT else WRONG),
+      "hint" to JsonPrimitive(comment.orEmpty()),
     ))
     submissions[submission.int("id")] = decided
     return decided
   }
 
-  /** Stages the server tests, and `sql` steps, whose query the server runs */
+  private fun filesOf(reply: JsonObject): Map<String, String> =
+    reply["solution"]?.jsonArray.orEmpty().associate { it.jsonObject.string("name") to it.jsonObject.string("text") } +
+    // A `sql` step is answered with the text of its query file
+    listOfNotNull(reply["solve_sql"]?.jsonPrimitive?.content?.let { SQL_QUERY_FILE to it })
+
+  /** Stages the server tests, and everything that is not a stage tested in the IDE: questions, code problems, `sql` steps */
   private fun isRemotelyChecked(step: Int): Boolean {
     val source = steps[step] ?: return false
     return source["is_remote_tested"]?.jsonPrimitive?.content == "true" ||
-           source["block"]?.jsonObject?.string("name") == SQL_BLOCK
+           source["block"]?.jsonObject?.string("name") != LOCALLY_TESTED_BLOCK
   }
 
   override fun close() {
@@ -226,6 +284,20 @@ class HyperskillMockServer(projectIds: List<Int>, private val catalog: CatalogFi
     }
   }
 
+  /** The steps of topics and, for the questions, the options. They are made up for the tests */
+  class TopicsFixture(val steps: List<JsonObject>, val datasets: Map<Int, JsonObject>) {
+    companion object {
+      fun load(): TopicsFixture {
+        val text = checkNotNull(TopicsFixture::class.java.getResource("/hyperskill/topics.json")).readText()
+        val json = Json.parseToJsonElement(text).jsonObject
+        return TopicsFixture(
+          steps = json["steps"]!!.jsonArray.map { it.jsonObject },
+          datasets = json["datasets"]!!.jsonObject.entries.associate { (step, dataset) -> step.toInt() to dataset.jsonObject }
+        )
+      }
+    }
+  }
+
   /** The courses, which the API calls tracks, and their projects. They are made up for the tests */
   class CatalogFixture(val courses: List<JsonObject>, val projects: List<JsonObject>) {
     companion object {
@@ -246,7 +318,10 @@ class HyperskillMockServer(projectIds: List<Int>, private val catalog: CatalogFi
 
     /** The file a `sql` step is answered with, `QuizTask.SQL_FILE_NAME` */
     const val SQL_QUERY_FILE: String = "query.sql"
-    private const val SQL_BLOCK = "sql"
+    private const val LOCALLY_TESTED_BLOCK = "pycharm"
+
+    /** The type of an activity of the study plan, `HyperskillLearningActivity.LEARN_TOPIC` */
+    private const val LEARN_TOPIC = 10
 
     private const val EVALUATION = "evaluation"
     private const val CORRECT = "correct"

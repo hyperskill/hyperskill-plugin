@@ -12,6 +12,7 @@ import com.intellij.util.ArrayUtil
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import org.hyperskill.academy.EducationalCoreIcons
+import org.hyperskill.academy.learning.checker.CheckUtils
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckResultDiff
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
@@ -36,12 +37,12 @@ class CheckMessagePanel private constructor() : JPanel() {
   }
 
   private val messageIconLabel: JBLabel = JBLabel()
+  private val messagePanel = JPanel(BorderLayout())
 
   init {
     layout = BoxLayout(this, BoxLayout.Y_AXIS)
     border = JBUI.Borders.emptyLeft(FOCUS_BORDER_WIDTH)
 
-    val messagePanel = JPanel(BorderLayout())
     messagePanel.add(messagePane, BorderLayout.CENTER)
     messagePanel.add(messageIconLabel, BorderLayout.WEST)
     add(messagePanel)
@@ -49,8 +50,7 @@ class CheckMessagePanel private constructor() : JPanel() {
 
   var messageShortened: Boolean = false
 
-  override fun isVisible(): Boolean =
-    componentCount > 1 || messagePane.document.getText(0, messagePane.document.length).isNotEmpty()
+  override fun isVisible(): Boolean = components.any { it.isVisible }
 
   private fun setMessage(message: String) {
     val lines = message.lines()
@@ -65,6 +65,7 @@ class CheckMessagePanel private constructor() : JPanel() {
       message
     }
     messagePane.text = prepareHtmlText(displayMessage)
+    messagePanel.isVisible = message.isNotBlank() && !CheckUtils.isResultWithoutComment(message)
   }
 
   private fun setHyperlinkListener(listener: HyperlinkListener) {

@@ -50,6 +50,9 @@ public final class EducationalCoreIcons {
     public static final Icon LessonSolved = load("/icons/org/hyperskill/academy/eduLessonDone.svg");
     public static final Icon Section = load("/icons/org/hyperskill/academy/eduSectionDefault.svg");
     public static final Icon SectionSolved = load("/icons/org/hyperskill/academy/eduSectionDone.svg");
+    public static final Icon StageAhead = load("/icons/org/hyperskill/academy/stageAhead.svg");
+    public static final Icon StageCurrent = load("/icons/org/hyperskill/academy/stageCurrent.svg");
+    public static final Icon StageSolved = load("/icons/org/hyperskill/academy/stageSolved.svg");
     public static final Icon Task = load("/icons/org/hyperskill/academy/eduTaskDefault.svg");
     public static final Icon TaskFailed = load("/icons/org/hyperskill/academy/eduTaskFailed.svg");
     public static final Icon TaskSolved = load("/icons/org/hyperskill/academy/eduTaskDone.svg");

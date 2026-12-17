@@ -7,6 +7,7 @@ import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.progress.runBlockingCancellable
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
+import com.intellij.openapi.util.text.StringUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.hyperskill.academy.learning.*
@@ -14,6 +15,7 @@ import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.EduFile
 import org.hyperskill.academy.learning.courseFormat.FrameworkLesson
 import org.hyperskill.academy.learning.courseFormat.Lesson
+import org.hyperskill.academy.learning.courseFormat.ext.getDescriptionFile
 import org.hyperskill.academy.learning.courseFormat.ext.getDir
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillProject
@@ -140,9 +142,10 @@ class HyperskillCourseUpdater(private val project: Project, val course: Hyperski
    * It can happen because of bugs
    */
   private fun taskIsDifferent(first: Task, second: Task): Boolean {
-    val result = first.descriptionText != second.descriptionText ||
+    val result = first.savedDescription != StringUtil.convertLineSeparators(second.descriptionText) ||
                  first.feedbackLink != second.feedbackLink ||
-                 first.name != second.name
+                 // `name` of the local task is the name of its directory, which can't have all the symbols of the title
+                 first.presentableName != second.presentableName
     if (result) return true
 
     return when {
@@ -155,6 +158,16 @@ class HyperskillCourseUpdater(private val project: Project, val course: Hyperski
       else -> false
     }
   }
+
+  /** When a project is opened, the descriptions aren't loaded together with its tasks: only their files have them */
+  private val Task.savedDescription: String
+    get() {
+      val description = descriptionText.ifEmpty {
+        // BACKCOMPAT: 253. Use `runReadActionBlocking`, which 2026.1 added and which deprecates `runReadAction` on 2026.3
+        runReadAction { getDescriptionFile(project, guessFormat = true)?.getTextFromTaskTextFile() }.orEmpty()
+      }
+      return StringUtil.convertLineSeparators(description)
+    }
 
   @VisibleForTesting
   fun doUpdate(remoteCourse: HyperskillCourse?, problemsUpdates: List<TaskUpdateInfo>) {
@@ -259,6 +272,9 @@ class HyperskillCourseUpdater(private val project: Project, val course: Hyperski
           GeneratorUtils.createTaskContent(project, taskFromServer, localTask.getDir(project.courseDir)!!)
         }
         updateTaskDescription(project, localTask, taskFromServer)
+        if (localTask.presentableName != taskFromServer.presentableName) {
+          localTask.customPresentableName = taskFromServer.presentableName
+        }
         localTask.updateDate = taskFromServer.updateDate
         localTask.status = taskFromServer.status
         localTask.feedback = taskFromServer.feedback

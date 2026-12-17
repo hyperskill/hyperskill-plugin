@@ -23,6 +23,10 @@ import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.courseGeneration.GeneratorUtils
 import org.hyperskill.academy.learning.framework.FrameworkLessonManager
+import org.hyperskill.academy.learning.taskToolWindow.EditorHider
+import org.hyperskill.academy.learning.taskToolWindow.EduFileEditorManagerListener
+import org.hyperskill.academy.learning.taskToolWindow.ui.TaskToolWindowFactory
+import org.hyperskill.academy.learning.taskToolWindow.ui.TaskToolWindowView
 import org.jetbrains.annotations.VisibleForTesting
 import javax.swing.tree.TreePath
 
@@ -249,21 +253,24 @@ object NavigationUtils {
     val taskDir = task.getDir(project.courseDir) ?: return
 
     if (taskFiles.isEmpty()) {
-      val selectingDir = task.findSourceDir(taskDir) ?: taskDir
-      ProjectView.getInstance(project).select(selectingDir, selectingDir, false)
+      openWithoutFile(project, task, taskDir)
       return
     }
 
     @Suppress("NAME_SHADOWING")
     var fileToActivate: VirtualFile? = fileToActivate
 
-    if (fileToActivate == null) {
+    val isEditorNeeded = !EditorHider.isNotNeededFor(task) || FileEditorManager.getInstance(project).hasOpenFiles()
+    if (fileToActivate == null && isEditorNeeded) {
       fileToActivate = getFirstTaskFile(taskDir, task)
     }
 
     ProjectView.getInstance(project).refresh()
     if (fileToActivate != null) {
       updateProjectView(project, fileToActivate)
+    }
+    else {
+      openWithoutFile(project, task, taskDir)
     }
 
     ToolWindowManager.getInstance(project).getToolWindow(ToolWindowId.RUN)?.hide(null)
@@ -275,6 +282,24 @@ object NavigationUtils {
         }
       }
     }
+  }
+
+  /** A task usually gets into the tool window together with its file, see [EduFileEditorManagerListener]. This one opens no file */
+  @RequiresEdt
+  private fun openWithoutFile(project: Project, task: Task, taskDir: VirtualFile) {
+    val selectingDir = task.findSourceDir(taskDir) ?: taskDir
+    ProjectView.getInstance(project).select(selectingDir, selectingDir, false)
+    TaskToolWindowView.getInstance(project).currentTask = task
+    ToolWindowManager.getInstance(project).getToolWindow(TaskToolWindowFactory.STUDY_TOOL_WINDOW)?.show()
+    EditorHider.getInstance(project).update()
+  }
+
+  /** Brings the editor back on a step that was opened without its file, see [EditorHider] */
+  @RequiresEdt
+  fun openFirstTaskFile(project: Project, task: Task) {
+    val taskDir = task.getDir(project.courseDir) ?: return
+    val file = getFirstTaskFile(taskDir, task) ?: return
+    updateProjectView(project, file)
   }
 
   @RequiresEdt

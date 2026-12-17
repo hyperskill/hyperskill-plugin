@@ -103,7 +103,7 @@ object CourseViewUtils {
   }
 
   @TestOnly
-  fun testPresentation(node: AbstractTreeNode<out PsiFileSystemItem>): String {
+  fun testPresentation(node: AbstractTreeNode<*>): String {
     val presentation = node.presentation
     val fragments = presentation.coloredText
     val className = node.javaClass.simpleName
