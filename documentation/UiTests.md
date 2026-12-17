@@ -41,18 +41,31 @@ The tests take two to three minutes once Gradle, the JDK and the course's depend
   the JDK in `~/.jdks`, Gradle in `GRADLE_USER_HOME`.
 - **Node.js on `PATH`**, for the JavaScript project.
 - **A desktop the IDE can take.** The IDE window comes to the front, and Starter captures the whole screen when a test
-  fails (`log/screenshots` of the test's directory). The tests take their own screenshots only with
-  `-PuiTestScreenshots=true`. Run them where the screen shows nothing private: a virtual machine, a separate user
+  fails (`full_screen.png` in `log/screenshots` of the test's directory). The tests draw the IDE's own windows after
+  each step on every run, which shows nothing else of the screen; whole-screen screenshots of their own they take only
+  with `-PuiTestScreenshots=true`. Run them where the screen shows nothing private: a virtual machine, a separate user
   session, CI.
 - **One test IDE at a time.** Starter gives every IDE the same ports (11111 for the built-in server, 7777 for JMX).
 
-Everything a run leaves is in `intellij-plugin/build/ui-tests/`:
+Everything a run leaves is in `intellij-plugin/build/ui-tests/`, or in the directory `-PuiTestWorkDir` names. A
+short one keeps the test IDE's paths under `MAX_PATH` on Windows when the checkout is deep, such as a worktree in
+`.claude/worktrees`:
 
 - `starter/out/ide-tests/tests/<build>/<test>/`: the IDE's config, system and plugins directories, and
-  `.../log/idea.log` with `ui-hierarchy/ui.html` (the component tree when the test failed);
+  `.../log/idea.log` with `ui-hierarchy/ui.html` (the component tree when the test failed) and `screenshots/` (the
+  pictures of the IDE's windows, one folder per step);
 - `projects/<test>/`: the course project the IDE created;
 - `<test>-requests.txt`: every request the IDE sent to the mock server;
 - `allure-results/`: Starter's Allure reports, when it writes any.
+
+### Following a run
+
+While a test runs it prints what the learner does: `[ui-test] <test>` names the test's directories, `[ui-step] ...`
+is a step, such as pressing Start in the course dialog or the verdict on a Check, and `[ui-picture] <name>` says the
+windows were drawn. The [`ui-tests` skill](../.claude/skills/ui-tests/SKILL.md) runs the tests for an agent: it
+starts `testUi` with a short work directory and the main checkout's IDEs, turns these lines into events an agent can
+follow while the run goes on, and writes a `result.json` with every test's steps, error and files. It runs the
+Playwright UI tests of the VS Code extension the same way.
 
 ### Coverage
 
@@ -134,3 +147,7 @@ Each of these broke a run of the pilot; the code has a comment where it handles 
   `ProjectViewPane`, shows the course in DataGrip instead; the test expects it there.
 - **The built-in server listens on 11111**, outside 63342..63362. The plugin's OAuth code warns about it; that's
   harmless here.
+- **`gradlew.bat --tests *java*` runs no test from the checkout.** On Windows `java.exe` replaces an argument with a
+  wildcard by the files it matches in the current directory, quoted or not, and the checkout has `.java-version`. The
+  build still succeeds, as `failOnNoMatchingTests` is off. Run Gradle from another directory with `-p <checkout>`,
+  as the `ui-tests` skill does, or use a pattern no file there matches, such as `*java stage*`.

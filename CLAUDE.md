@@ -154,6 +154,11 @@ grep "YourSearchPattern" intellij-plugin/build/idea-sandbox/idea-sandbox-*/log_r
 A user's logs (an `idea.log`, a Collect Logs zip, a freeze dump) are triaged with the `triage-user-log` skill: its
 parser groups the plugin's errors, matches known issues and maps a released version to its commit.
 
+The UI tests (`documentation/UiTests.md`) start a real IntelliJ IDEA with the plugin and go through a Hyperskill
+project as a learner does. Run them with the `ui-tests` skill: it reports each step while they run and writes a
+`result.json` with the steps, errors, logs and pictures of the IDE's windows. It runs the VS Code extension's UI
+tests too.
+
 ## Issue Tracker
 
 Report issues to [YouTrack EDU project](https://youtrack.jetbrains.com/issues/EDU).

@@ -22,6 +22,7 @@ import org.hyperskill.academy.uitest.remote.HyperskillConnector
 import org.hyperskill.academy.uitest.remote.PluginEnabler
 import org.hyperskill.academy.uitest.remote.ProjectView
 import org.hyperskill.academy.uitest.remote.PropertiesComponent
+import org.hyperskill.academy.uitest.remote.WindowPictures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -75,11 +76,16 @@ class HyperskillStageTest {
   @Test
   fun `javascript stage in free mode`() {
     val testName = "javascript-free-mode"
+    announce(testName)
     HyperskillMockServer(listOf(JAVASCRIPT_STAGE.projectId)).use { mock ->
       val result = UiTestIde.start(testName, mock.url).useDriverAndCloseIde {
+        step("The IDE has started")
         checkSetup(mock.url, UiTestIde.projectsDir(testName))
         check(!isPluginLoaded("NodeJS")) { "Node.js is loaded: the IDE isn't in free mode" }
+        step("Opening the stage from the website, which the IDE must refuse")
         val status = sendOpenStageRequest(mock, JAVASCRIPT_STAGE).get(3, TimeUnit.MINUTES).statusCode()
+        step("The IDE answered $status")
+        picture("refused")
         assertEquals(404, status) { "The answer to the request to open the stage" }
       }
       val log = result.runContext.logsDir.resolve("idea.log").readText()
@@ -100,7 +106,9 @@ class HyperskillStageTest {
       assertEquals(listOf("Java from Scratch"), goToCourses())
       closeCourseDialog()
 
+      step("Loading the plugins a subscription brings: Database Tools, JavaScript, Node.js")
       loadPlugins(listOf(DATABASE_PLUGIN_ID, "JavaScript", "NodeJS"))
+      step("Opening the course dialog again")
       invokeAction("HyperskillEducational.BrowseCourses", now = false)
       assertEquals(listOf("Java from Scratch", "SQL from Scratch", "JavaScript from Scratch"), goToCourses())
       closeCourseDialog()
@@ -113,25 +121,35 @@ class HyperskillStageTest {
     withIde(stage.testName, mock) {
       loadPlugins(stage.requiredPlugins)
       openStage(mock, stage)
+      picture("opened")
       screenshot("${stage.testName}-opened")
 
       if (stage.templateIsChecked) {
+        step("Checking the template, which must fail")
         checkStage(mock, stage.stepId, expectedStatus = "wrong")
+        picture("template-checked")
       }
+      step("Typing the solution into ${stage.solutionFile}")
       ui.codeEditorForFile(stage.solutionFile).text = stage.solution
+      step("Checking the solution, which must pass")
       checkStage(mock, stage.stepId, expectedStatus = "correct")
+      picture("solved")
       screenshot("${stage.testName}-solved")
 
+      step("Going to the next stage")
       goToNextStage()
+      picture("next")
       screenshot("${stage.testName}-next")
     }
   }
 
   private fun withIde(testName: String, server: HyperskillMockServer, isLoggedIn: Boolean = true, scenario: Driver.() -> Unit) {
+    announce(testName)
     server.use { mock ->
       val projectsDir = UiTestIde.projectsDir(testName)
       val result = try {
         UiTestIde.start(testName, mock.url, isLoggedIn).useDriverAndCloseIde {
+          step("The IDE has started")
           checkSetup(mock.url, projectsDir, isLoggedIn)
           scenario()
         }
@@ -188,9 +206,11 @@ class HyperskillStageTest {
   private fun Driver.goToCourses(): List<String> {
     val nextButton = ui.x("//div[@class='JButton' and @text='Next']")
     waitFor("the first step of the course dialog", timeout = 1.minutes) { nextButton.present() }
+    step("Pressing Next in the course dialog")
     press(nextButton)
     val cards = ui.xx("//div[@class='HyperskillCourseCard']")
     waitFor("the courses", timeout = 1.minutes) { cards.list().isNotEmpty() }
+    // No picture here: while the modal course dialog is open, drawing the windows leaves an empty folder
     // The name is the upper line of a card
     return cards.list().map { card -> card.getAllVerticallyOrderedUiText().first().joinToString(" ") { it.text } }
   }
@@ -208,6 +228,7 @@ class HyperskillStageTest {
    * The project appears only after that, so `pauseOnIndicators` of the IDE start can't wait for its background tasks
    */
   private fun Driver.openStage(mock: HyperskillMockServer, stage: StageScenario) {
+    step("Opening stage ${stage.stageId} of project ${stage.projectId} from the website")
     val response = sendOpenStageRequest(mock, stage)
 
     val startButton = ui.x("//div[@class='StartCourseButton']")
@@ -223,6 +244,7 @@ class HyperskillStageTest {
       val dialogTexts = ui.x("//div[@class='MyDialog']").getAllTexts().joinToString(" | ") { it.text }
       "The course dialog doesn't let the course start: $dialogTexts"
     }
+    step("Pressing Start in the course dialog")
     press(startButton)
 
     val status = response.get(10, TimeUnit.MINUTES).statusCode()
@@ -232,6 +254,7 @@ class HyperskillStageTest {
     check(Path(basePath).startsWith(UiTestIde.projectsDir(stage.testName))) {
       "The project was created in $basePath, not in the test's directory"
     }
+    step("The project is open; waiting for its background tasks (SDK, build import, indexing)")
     waitForBackgroundTasks(project, 15.minutes)
     // The Gradle tool window opens with the first import and hides the task's window, which has the Check button
     withContext(OnDispatcher.EDT) { utility(ToolWindowManager::class).getInstance(project).getToolWindow(TASK_TOOL_WINDOW)?.show() }
@@ -304,7 +327,9 @@ class HyperskillStageTest {
       val submissions = mock.submissionsOf(stepId)
       submissions.size > submissionsBefore && submissions.first().status() != "evaluation"
     }
-    assertEquals(expectedStatus, mock.submissionsOf(stepId).first().status()) { "The status of the new submission of step $stepId" }
+    val status = mock.submissionsOf(stepId).first().status()
+    step("The verdict on step $stepId: $status")
+    assertEquals(expectedStatus, status) { "The status of the new submission of step $stepId" }
   }
 
   /** Next leads to the next stage, which is not solved yet: it has Check again and no Next */
@@ -325,6 +350,22 @@ class HyperskillStageTest {
   }
 
   private fun Driver.checkButton(): UiComponent = ui.x("//div[@class='JButton' and @text='Check']")
+
+  /**
+   * Progress lines for whoever follows the run, such as `.claude/skills/ui-tests`: `[ui-test]` names the test's
+   * directories in the work directory, `[ui-step]` says what the learner does now, `[ui-picture]` that the windows of
+   * the IDE were drawn into the test's `log/screenshots`
+   */
+  private fun announce(testName: String) = println("[ui-test] $testName")
+
+  private fun step(text: String) = println("[ui-step] $text")
+
+  /** The windows of the IDE only, whatever else is on the screen, so the pictures are taken on every run */
+  private fun Driver.picture(name: String) {
+    runCatching { utility(WindowPictures::class).takeScreenshotOfAllWindowsBlocking(name) }
+      .onSuccess { println("[ui-picture] $name") }
+      .onFailure { println("[ui-step] No picture of the windows ($name): $it") }
+  }
 
   /** A screenshot shows the whole screen, with every other window on it, so the test takes them only when asked to */
   private fun Driver.screenshot(name: String) {
