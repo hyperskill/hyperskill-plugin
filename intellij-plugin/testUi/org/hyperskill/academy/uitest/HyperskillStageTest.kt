@@ -210,7 +210,7 @@ class HyperskillStageTest {
     press(nextButton)
     val cards = ui.xx("//div[@class='HyperskillCourseCard']")
     waitFor("the courses", timeout = 1.minutes) { cards.list().isNotEmpty() }
-    picture("courses")
+    // No picture here: while the modal course dialog is open, drawing the windows leaves an empty folder
     // The name is the upper line of a card
     return cards.list().map { card -> card.getAllVerticallyOrderedUiText().first().joinToString(" ") { it.text } }
   }
