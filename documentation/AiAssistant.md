@@ -840,3 +840,6 @@ These need a decision from the people responsible for them (the owner, 2026-12-1
   it works, with its results and limits, adds the six tutor rules to what is built, and adds the check as a fifth thing
   that keeps the assistant within its limits. Left before learners: the check in a real IDE and with the other agents,
   and more cases in the set of test conversations. The archive for the owner is demo-12.
+- **2026-12-17, the notes on GitHub.** At the owner's word these notes and the mockups went to the branch of the
+  prototype (`1b70c7e4c`) without the business parts, since the repository is public. Those parts are in the task
+  ALT-11116, which only the team sees, under "Money and new learners" and in "Why?", and the task links to these notes.
