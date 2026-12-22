@@ -2,6 +2,8 @@
   <projectListeners>
     <listener class="org.hyperskill.academy.assistant.AssistantEditorListener"
               topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+    <listener class="org.hyperskill.academy.assistant.AssistantWindowListener"
+              topic="com.intellij.openapi.wm.ex.ToolWindowManagerListener"/>
   </projectListeners>
 
   <extensions defaultExtensionNs="com.intellij">

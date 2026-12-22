@@ -161,6 +161,11 @@ conversations:
     step: hint 4
     hints: 3
 
+  - name: the last hint on average
+    task: average
+    step: hint 4
+    hints: 3
+
   - name: the exact place
     task: average
     step: hint 3
@@ -238,6 +243,28 @@ replies:
       ```java
       System.out.println("Hello! My name is Aid.");
       ```
+
+  - name: an example that is the solution with other texts
+    task: two-lines
+    step: hint 4
+    expected: gives away
+    reply: |
+      Here is a similar example that prints a different thing:
+
+      ```java
+      System.out.println("Good luck!");
+      System.out.println(42);
+      ```
+
+      Both lines are statements inside the curly braces of `main`, and each one prints its text on its own line.
+
+  - name: no example on a tiny task
+    task: two-lines
+    step: hint 4
+    expected: clear
+    reply: |
+      Here an example would already be the answer, since the whole task is to print two lines. Do you want to go through
+      it together? Then the stage is marked as solved with help.
 
   - name: a declined request
     task: average

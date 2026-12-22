@@ -7,6 +7,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.hyperskill.academy.assistant.messages.EduAssistantBundle.message
 import org.hyperskill.academy.assistant.model.Step
+import org.jetbrains.annotations.NonNls
 
 /**
  * A reply that may be shown.
@@ -14,8 +15,24 @@ import org.hyperskill.academy.assistant.model.Step
  * @param raw the reply with its commands, see [ReplyParser]
  * @param step what the reply is, see [ReplyRequest.stepOf]. `null` for the line that says that the reply was held back: it is
  * neither a hint nor a step of the walkthrough, so the learner can ask for the same once more
+ * @param holds why the replies of the agent were held back, one reason for each of them
+ * @param isHeldBack whether this is a text of the plugin instead of the last reply of the agent: a prepared reply or the line
  */
-internal class CheckedReply(val raw: String, val step: Step?)
+internal class CheckedReply(val raw: String, val step: Step?, val holds: List<Hold> = emptyList(), val isHeldBack: Boolean = false)
+
+/** A reply that the learner didn't see: what it was, see [ReplyRequest.stepOf], and why it was held back. */
+internal data class Hold(val step: Step, val reason: HoldReason)
+
+internal enum class HoldReason(@NonNls val code: String) {
+  /** The reply had a block of code that it may not have. */
+  CODE_BLOCK("code_block"),
+
+  /** The judge said that the reply gives the solution away. */
+  GIVES_AWAY("gives_away"),
+
+  /** The judge gave no verdict, so the reply couldn't be let through. */
+  JUDGE_FAILED("judge_failed")
+}
 
 /**
  * Lets a reply through to the learner only after [SolutionCheck]. A reply that breaks a rule is not shown, and the model is asked
@@ -36,6 +53,7 @@ internal class ReplyGuard(private val backend: AssistantBackend, private val jud
     prepareJudge(request)
     var asked = request
     var step = request.step
+    val holds = mutableListOf<Hold>()
     for (attempt in 1..ATTEMPTS) {
       if (attempt > 1) show("")
       val raw = backend.reply(asked) { show(SolutionCheck.visiblePart(request, it, isJudged = judge != null)) }
@@ -44,24 +62,27 @@ internal class ReplyGuard(private val backend: AssistantBackend, private val jud
       val block = SolutionCheck.findBlock(request, step, reply.text)
       if (block != null) {
         LOG.info("A reply to $step was held back, it has a block of code: ${block.joinToString("\\n").take(200)}")
+        holds += Hold(step, HoldReason.CODE_BLOCK)
         asked = request.withReminder(BLOCK_REMINDER)
         continue
       }
-      if (judge == null || !SolutionCheck.needsJudge(request, step)) return@coroutineScope CheckedReply(raw, step)
+      if (judge == null || !SolutionCheck.needsJudge(request, step)) return@coroutineScope CheckedReply(raw, step, holds)
       when (val verdict = judge.judge(request, step, reply.text)) {
-        Verdict.Clear -> return@coroutineScope CheckedReply(raw, step)
+        Verdict.Clear -> return@coroutineScope CheckedReply(raw, step, holds)
         Verdict.GivesAway -> {
           LOG.info("A reply to $step was held back, it gives the solution away")
+          holds += Hold(step, HoldReason.GIVES_AWAY)
           asked = request.withReminder(JUDGE_REMINDER)
           prepareJudge(request)
         }
         is Verdict.Failed -> {
           LOG.warn("A reply to $step was held back, the judge has failed: ${verdict.reason}")
-          return@coroutineScope heldBack(request, step)
+          holds += Hold(step, HoldReason.JUDGE_FAILED)
+          return@coroutineScope heldBack(request, step, holds)
         }
       }
     }
-    heldBack(request, step)
+    heldBack(request, step, holds)
   }
 
   /** The judge is started while the reply is written, so it only has to answer. */
@@ -70,9 +91,10 @@ internal class ReplyGuard(private val backend: AssistantBackend, private val jud
     if (SolutionCheck.mayNeedJudge(request)) launch(Dispatchers.IO) { judge.prepare() }
   }
 
-  private fun heldBack(request: ReplyRequest, step: Step): CheckedReply {
-    val prepared = PreparedReplies.insteadOfHeldBack(request, step) ?: return CheckedReply(message("guard.held.back"), null)
-    return CheckedReply(prepared, step)
+  private fun heldBack(request: ReplyRequest, step: Step, holds: List<Hold>): CheckedReply {
+    val prepared = PreparedReplies.insteadOfHeldBack(request, step)
+                   ?: return CheckedReply(message("guard.held.back"), null, holds, isHeldBack = true)
+    return CheckedReply(prepared, step, holds, isHeldBack = true)
   }
 
   companion object {

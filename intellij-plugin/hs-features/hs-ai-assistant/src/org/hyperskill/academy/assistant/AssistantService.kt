@@ -78,6 +78,9 @@ internal class AssistantService(private val project: Project, private val scope:
   private var replyJob: Job? = null
   private var checkedFiles: Map<String, String>? = null
 
+  /** The plugin is about to show the window by itself, see [AssistantStartupActivity]. */
+  private var isShownByPlugin = false
+
   var session: AssistantSession? = null
     private set
 
@@ -145,7 +148,11 @@ internal class AssistantService(private val project: Project, private val scope:
     checkedFiles = null
     val check = if (checked.kind == TaskKind.CODE) CheckSnapshot.of(result, files, PathCleaner.create(project))
     else CheckSnapshot.ofQuestion(result, QuestionContext.answerOf(task))
+    val wasSolved = checked.lastCheck?.isSolved == true
     checked.checkFinished(check)
+    if (check.isSolved && !wasSolved && checked.isWalkthrough) {
+      AssistantMetrics.record(task, AssistantEvent.SOLVED_WITH_HELP)
+    }
     // The learner may have gone to another stage while the check was running
     if (checked !== session) return
     if (isWindowVisible) {
@@ -166,7 +173,10 @@ internal class AssistantService(private val project: Project, private val scope:
     val session = session ?: return
     if (text.isBlank()) return
     stop()
+    val isAnswer = session.isQuestionOpen
     session.add(ChatMessage.fromLearner(text.trim()))
+    AssistantMetrics.record(session.task, AssistantEvent.MESSAGE)
+    if (isAnswer) AssistantMetrics.record(session.task, AssistantEvent.QUESTION_ANSWERED)
     reply(session, Step.Answer)
   }
 
@@ -193,9 +203,17 @@ internal class AssistantService(private val project: Project, private val scope:
       }
       QuickReply.EXPLAIN_ERROR -> reply(session, Step.ExplainError)
       QuickReply.WALK_ME_THROUGH -> offerWalkthrough(session)
-      QuickReply.AGREE_TO_WALKTHROUGH, QuickReply.NEXT_STEP -> reply(session, Step.Walkthrough(session.nextWalkthroughStep()))
+      QuickReply.AGREE_TO_WALKTHROUGH, QuickReply.NEXT_STEP -> {
+        if (reply == QuickReply.AGREE_TO_WALKTHROUGH && !session.isWalkthrough) {
+          AssistantMetrics.record(session.task, AssistantEvent.WALKTHROUGH_STARTED)
+        }
+        reply(session, Step.Walkthrough(session.nextWalkthroughStep()))
+      }
       QuickReply.NOT_NOW -> answer(session, message("answer.not.now"))
-      QuickReply.SKIP_QUESTION -> answer(session, skipText(session))
+      QuickReply.SKIP_QUESTION -> {
+        AssistantMetrics.record(session.task, AssistantEvent.QUESTION_SKIPPED)
+        answer(session, skipText(session))
+      }
       QuickReply.NEXT_STAGE, QuickReply.NEXT_TASK -> {}
     }
   }
@@ -245,13 +263,14 @@ internal class AssistantService(private val project: Project, private val scope:
     val check = session.lastCheck
     val hintLevel = session.hintLevel
     val isWalkthrough = session.isWalkthrough
+    val startedAt = System.currentTimeMillis()
     replyJob = scope.launch {
       try {
         val context = readAction { TaskContext.of(project, task) }
         val request = ReplyRequest(context, check, step, conversation, hintLevel, isWalkthrough)
-        val (reply, problem) = ask(request, message)
+        val answer = ask(request, message)
         withContext(Dispatchers.EDT) {
-          finish(session, message, request, reply, problem)
+          finish(session, message, request, answer, System.currentTimeMillis() - startedAt)
         }
       }
       catch (e: CancellationException) {
@@ -259,6 +278,7 @@ internal class AssistantService(private val project: Project, private val scope:
       }
       catch (e: Exception) {
         LOG.error("Failed to reply on ${task.name}", e)
+        AssistantMetrics.failed(task, agent = null, AssistantMetrics.NO_REPLY)
         withContext(Dispatchers.EDT) { fail(session, message) }
       }
     }
@@ -266,23 +286,28 @@ internal class AssistantService(private val project: Project, private val scope:
   }
 
   /**
-   * The reply of a live model goes through [ReplyGuard] before the learner sees it.
-   *
-   * @return the reply and, if the live model has failed and the reply is a prepared one, what to say about it
+   * @param agent who has written the reply: the id of the agent, or [AssistantMetrics.PREPARED]
+   * @param problem if the live model has failed and the reply is a prepared one, what to say about it
+   * @param failedAgent the live agent that has failed
    */
-  private suspend fun ask(request: ReplyRequest, message: ChatMessage): Pair<CheckedReply, String?> {
+  private class Answer(val reply: CheckedReply, val agent: String, val problem: String? = null, val failedAgent: String? = null)
+
+  /** The reply of a live model goes through [ReplyGuard] before the learner sees it. */
+  private suspend fun ask(request: ReplyRequest, message: ChatMessage): Answer {
     val backends = AssistantBackends.getInstance()
     val state = findAgent(backends)
     val backend = backends.current
+    val agent = (state as? BackendState.Live)?.agent?.id ?: AssistantMetrics.PREPARED
     return try {
-      streaming(message) { show -> ReplyGuard(backend, backends.judgeOf(backend)).reply(request, show) } to null
+      Answer(streaming(message) { show -> ReplyGuard(backend, backends.judgeOf(backend)).reply(request, show) }, agent)
     }
     catch (e: AssistantBackendException) {
       if (state !is BackendState.Live) throw e
       LOG.warn("${state.agent.title} has failed: ${e.message}")
       backends.forget()
       val problem = message("note.live.model.failed", state.agent.title, e.message.orEmpty())
-      streaming(message) { show -> ReplyGuard(backends.fallback, judge = null).reply(request, show) } to problem
+      val reply = streaming(message) { show -> ReplyGuard(backends.fallback, judge = null).reply(request, show) }
+      Answer(reply, AssistantMetrics.PREPARED, problem, failedAgent = agent)
     }
   }
 
@@ -321,7 +346,9 @@ internal class AssistantService(private val project: Project, private val scope:
     }
   }
 
-  private fun finish(session: AssistantSession, message: ChatMessage, request: ReplyRequest, checked: CheckedReply, problem: String?) {
+  private fun finish(session: AssistantSession, message: ChatMessage, request: ReplyRequest, answer: Answer, durationMs: Long) {
+    val checked = answer.reply
+    val problem = answer.problem
     val reply = ReplyParser.parse(checked.raw, isComplete = true)
     // A hint also when the learner has asked for it in their own words, and nothing when the reply was held back
     val step = checked.step
@@ -338,9 +365,19 @@ internal class AssistantService(private val project: Project, private val scope:
       LineHints.getInstance(project).show(session.task, message)
     }
     listeners.multicaster.conversationChanged()
+    report(session.task, request, answer, durationMs)
     if (isWindowVisible) {
       scope.launch(Dispatchers.IO) { AssistantBackends.getInstance().current.prepare() }
     }
+  }
+
+  private fun report(task: Task, request: ReplyRequest, answer: Answer, durationMs: Long) {
+    answer.failedAgent?.let { AssistantMetrics.failed(task, it, AssistantMetrics.PREPARED_INSTEAD) }
+    val reply = answer.reply
+    for (hold in reply.holds) {
+      AssistantMetrics.heldBack(task, hold.step, answer.agent, hold.reason)
+    }
+    AssistantMetrics.replyShown(task, reply.step, request.step, answer.agent, reply.isHeldBack, durationMs)
   }
 
   private fun fail(session: AssistantSession, message: ChatMessage) {
@@ -387,6 +424,19 @@ internal class AssistantService(private val project: Project, private val scope:
   private val isWindowVisible: Boolean
     get() = isUnitTestMode || ToolWindowManager.getInstance(project).getToolWindow(AssistantToolWindowFactory.ID)?.isVisible == true
 
+  /** The plugin shows the window by itself once, see [AssistantStartupActivity]. */
+  @RequiresEdt
+  fun showingByPlugin() {
+    isShownByPlugin = true
+  }
+
+  /** The window of the assistant has been shown, see [AssistantWindowListener]. */
+  @RequiresEdt
+  fun windowShown() {
+    AssistantMetrics.opened(session?.task, isFirstStart = isShownByPlugin)
+    isShownByPlugin = false
+  }
+
   /** Asks again what answers now: the person may have installed an agent or signed in to it in the meantime. */
   fun refreshBackend() {
     scope.launch(Dispatchers.IO) {
@@ -401,6 +451,7 @@ internal class AssistantService(private val project: Project, private val scope:
     replyJob?.cancel()
     replyJob = null
     checkedFiles = null
+    isShownByPlugin = false
     session = null
     sessions.clear()
   }

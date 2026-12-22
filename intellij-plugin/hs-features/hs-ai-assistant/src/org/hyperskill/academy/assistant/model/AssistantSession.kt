@@ -40,6 +40,13 @@ internal class AssistantSession(var task: Task) {
 
   val areHintsOver: Boolean get() = hintLevel >= HintLadder.LAST_LEVEL
 
+  /** Whether the last message is a question of the assistant that the learner can answer or skip. */
+  val isQuestionOpen: Boolean
+    get() {
+      val last = messages.lastOrNull { it.author != Author.PLUGIN } ?: return false
+      return last.author == Author.ASSISTANT && QuickReply.SKIP_QUESTION in last.replies
+    }
+
   fun add(message: ChatMessage): ChatMessage {
     _messages += message
     return message

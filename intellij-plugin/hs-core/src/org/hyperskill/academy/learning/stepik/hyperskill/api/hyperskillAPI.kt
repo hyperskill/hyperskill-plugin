@@ -31,6 +31,8 @@ import org.jetbrains.annotations.TestOnly
 import java.util.*
 
 const val ACTION = "action"
+const val AGENT = "agent"
+const val ASSISTANT_REPLY = "reply"
 const val ATTEMPTS = "attempts"
 const val CONTEXT = "context"
 const val CLIENT = "client"
@@ -46,6 +48,7 @@ const val FRAMEWORK = "framework"
 const val FRONTEND_EVENTS = "frontend-events"
 const val FULL_NAME = "fullname"
 const val HAS_NEXT = "has_next"
+const val HINT_LEVEL = "hint_level"
 const val ID = "id"
 const val IDE_EDITION = "ide_edition"
 const val IDE_FILES = "ide_files"
@@ -401,7 +404,13 @@ enum class HyperskillFrontendEventType {
   COURSE_DIALOG,
 
   /** The learner has chosen a course or a project in the course dialog. How saving the choice ended is the event's target */
-  CHOOSE_COURSE;
+  CHOOSE_COURSE,
+
+  /**
+   * The learner has done something in the AI assistant, or it has replied. What happened is the event's target, see
+   * `AssistantEvent` in the module `hs-ai-assistant`
+   */
+  ASSISTANT;
 
   /**
    ** need this as enums are (de)serialized using toString
@@ -471,15 +480,34 @@ class HyperskillFrontendEventContext {
   @JsonInclude(JsonInclude.Include.NON_NULL)
   var signUp: Boolean? = null
 
-  /** What asked the IDE to open a task when it wasn't the website, e.g. `course_dialog` */
+  /**
+   * What started the action when it wasn't the learner or the website: what asked the IDE to open a task, e.g.
+   * `course_dialog`, or the plugin that showed the AI assistant by itself, `first_start`
+   */
   @JsonProperty(SOURCE)
   @JsonInclude(JsonInclude.Include.NON_NULL)
   var source: String? = null
 
+  /** The agent that wrote a reply of the AI assistant, e.g. `claude`, or `prepared` for the replies written by hand */
+  @JsonProperty(AGENT)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var agent: String? = null
+
+  /** What the AI assistant has replied with, e.g. `hint` or `walkthrough` */
+  @JsonProperty(ASSISTANT_REPLY)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var reply: String? = null
+
+  /** The number of the hint that the AI assistant has given, from 1 to 4 */
+  @JsonProperty(HINT_LEVEL)
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  var hintLevel: Int? = null
+
   override fun toString(): String {
     return "HyperskillFrontendEventContext(client=$client, ideVersion=$ideVersion, ideEdition=$ideEdition, " +
            "eduToolsVersion=$eduToolsVersion, reason=$reason, durationMs=$durationMs, location=$location, " +
-           "sdk=$sdk, sdkVersion=$sdkVersion, attempts=$attempts, signUp=$signUp, source=$source)"
+           "sdk=$sdk, sdkVersion=$sdkVersion, attempts=$attempts, signUp=$signUp, source=$source, agent=$agent, " +
+           "reply=$reply, hintLevel=$hintLevel)"
   }
 }
 

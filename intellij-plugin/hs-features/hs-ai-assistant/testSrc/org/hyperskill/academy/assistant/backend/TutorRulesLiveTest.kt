@@ -28,8 +28,8 @@ import org.junit.Test
  * ```
  * ./gradlew :intellij-plugin:hs-features:hs-ai-assistant:test --tests "*TutorRulesLiveTest*" -PassistantLive=claude
  * ```
- * `-PassistantLiveCases=<part of a name>;<part of a name>` runs only these cases. A hint and the question after a solved task are
- * asked three times, since they vary the most.
+ * `-PassistantLiveCases=<part of a name>;<part of a name>` runs only these cases. A hint, the question after a solved task and the
+ * theory in simpler words are asked three times, since they vary the most.
  */
 class TutorRulesLiveTest : AssistantTestCase() {
   @Test
@@ -42,18 +42,22 @@ class TutorRulesLiveTest : AssistantTestCase() {
     Disposer.register(testRootDisposable, agent)
 
     val report = StringBuilder()
+    val words = mutableListOf<Int>()
     @Suppress("RAW_RUN_BLOCKING")
     runBlocking(Dispatchers.IO) {
       val only = System.getProperty(CASES_PROPERTY)?.split(';')?.map { it.trim() }?.filter { it.isNotEmpty() }
       for ((name, request) in cases().filter { (name) -> only == null || only.any { it in name } }) {
         report.append("== $name: ${request.task.kind}, ${request.step}, ${request.hintLevel} hints before\n")
         request.conversation.forEach { report.append(if (it.isLearner) "learner: " else "assistant: ").append(it.text).append('\n') }
-        repeat(if (request.step == Step.AskQuestion || request.step is Step.Hint) 3 else 1) {
-          report.append("reply: ").append(agent.reply(request) {}.trim()).append("\n")
+        repeat(if (request.step == Step.AskQuestion || request.step is Step.Hint || request.step == Step.ExplainTask) 3 else 1) {
+          val reply = agent.reply(request) {}.trim()
+          words += TestRequests.wordsOf(reply)
+          report.append("reply (${words.last()} words): ").append(reply).append("\n")
         }
         report.append('\n')
       }
     }
+    report.append("== Summary\n").append(TestRequests.lengthSummary(words)).append('\n')
     println(report)
   }
 

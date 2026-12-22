@@ -13,6 +13,18 @@ import org.hyperskill.academy.learning.courseFormat.CheckResult
  * Requests about a task that exists only in a test: no project and no course behind it.
  */
 internal object TestRequests {
+  /** The longest reply that the rules allow, see `assistant/rules.md`. */
+  const val WORD_LIMIT = 60
+
+  private val CODE_BLOCK = Regex("```.*?```", RegexOption.DOT_MATCHES_ALL)
+  private val WORD = Regex("""\S*[\p{L}\p{N}]\S*""")
+
+  /** The words of a reply as the rules count them: without its commands and its blocks of code. */
+  fun wordsOf(reply: String): Int = WORD.findAll(ReplyParser.parse(reply, isComplete = true).text.replace(CODE_BLOCK, " ")).count()
+
+  /** How many of the replies are longer than the rules allow. */
+  fun lengthSummary(words: List<Int>): String =
+    "replies: ${words.size}, longer than $WORD_LIMIT words: ${words.count { it > WORD_LIMIT }}, the longest: ${words.maxOrNull() ?: "-"}"
   val AVERAGE = """
     Write the function `average(numbers)`. For an empty list return `0`.
 

@@ -6,7 +6,9 @@ import com.intellij.openapi.fileEditor.FileEditorManagerEvent
 import com.intellij.openapi.fileEditor.FileEditorManagerListener
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
+import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowManager
+import com.intellij.openapi.wm.ex.ToolWindowManagerListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.hyperskill.academy.assistant.AssistantCondition.Companion.isAvailable
@@ -44,6 +46,14 @@ internal class AssistantEditorListener(private val project: Project) : FileEdito
   }
 }
 
+/** Counts the times the window of the assistant is shown, see [AssistantEvent.OPENED]. */
+internal class AssistantWindowListener(private val project: Project) : ToolWindowManagerListener {
+  override fun toolWindowShown(toolWindow: ToolWindow) {
+    if (toolWindow.id != AssistantToolWindowFactory.ID || !isAvailable(project)) return
+    AssistantService.getInstance(project).windowShown()
+  }
+}
+
 internal class AssistantStartupActivity : ProjectActivity {
   override suspend fun execute(project: Project) {
     if (!isAvailable(project)) return
@@ -56,6 +66,7 @@ internal class AssistantStartupActivity : ProjectActivity {
       if (properties.getBoolean(SHOWN_ONCE)) return@withContext
       val toolWindow = ToolWindowManager.getInstance(project).getToolWindow(AssistantToolWindowFactory.ID) ?: return@withContext
       properties.setValue(SHOWN_ONCE, true)
+      AssistantService.getInstance(project).showingByPlugin()
       toolWindow.show()
     }
   }

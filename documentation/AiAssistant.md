@@ -552,6 +552,10 @@ The real window on a live Claude: [it declines to write a line](mockups/ai-assis
 - Since 2026-12-16 theory and questions without the editor, see
   [above](#theory-and-questions-without-the-editor), with a switch of its own (`hyperskill.hide.editor`).
 - Since 2026-12-16 also the steps of a topic, see [On theory and on a question](#on-theory-and-on-a-question).
+- Since 2026-12-17 the check of every reply of a live agent for code, see the log of that day.
+- Since 2026-12-22 the events of the assistant for the statistics of Hyperskill: what the learner did and what the
+  assistant replied, without any text or code. They are listed in `documentation/PluginMetrics.md` under "The AI
+  assistant".
 
 Left out: the Hyperskill server, limits, marks in the Hyperskill account, a similar task after a walkthrough, the role
 swap, a button that puts a breakpoint and an MCP server.
@@ -562,8 +566,9 @@ What is known about its quality:
   exception, the four hints with the pop-up, a typed request to write the code, the walkthrough, the solution, the
   question, the next stage. It runs on the prepared replies, and with an option on a live Claude or Codex.
 - Claude Sonnet kept to the rules in a trial of about 400 replies, see [The first live replies](#the-first-live-replies).
-- Nothing in the plugin checks a reply of the model for code yet. The rule "never writes the solution" rests on the
-  instructions to the model. Before learners see it, it needs a check in the plugin and a set of test conversations.
+- Since 2026-12-17 the plugin checks every reply of a live agent for code, and a fixed set of test conversations is run
+  by hand before a release: `SolutionCheckLiveTest` and `TutorRulesLiveTest`. Since 2026-12-22 their reports also
+  count the replies that are longer than the rules allow.
 - Checked in IntelliJ IDEA 2026.1, 2026.2 and 2026.3 with a Java project and in DataGrip 2026.3 with an SQL project. On a
   live Claude and on a live Codex only in IntelliJ IDEA 2026.3 with a Java project.
 
@@ -641,9 +646,10 @@ These need a decision from the people responsible for them (the owner, 2026-12-1
 [ALT-11116](https://vyahhi.myjetbrains.com/youtrack/issue/ALT-11116) under the same name.
 
 - **One task without registration,** with no progress saved. The owner thinks at least one task can be offered.
-- **How to tell that learners understand more, and do not just pass more tasks.** At least metrics, where there are
-  none yet: how many learners answered the assistant or asked it something at least once, and so on. The owner has no
-  better idea yet.
+- **How to tell that learners understand more, and do not just pass more tasks.** At least metrics: how many learners
+  answered the assistant or asked it something at least once, and so on. The owner has no better idea yet. Since
+  2026-12-22 the plugin sends these events, see the log of that day; whether the learner's answer to the assistant's
+  question was right is not among them.
 
 ## Further ideas
 
@@ -843,3 +849,25 @@ These need a decision from the people responsible for them (the owner, 2026-12-1
 - **2026-12-17, the notes on GitHub.** At the owner's word these notes and the mockups went to the branch of the
   prototype (`1b70c7e4c`) without the business parts, since the repository is public. Those parts are in the task
   ALT-11116, which only the team sees, under "Money and new learners" and in "Why?", and the task links to these notes.
+- **2026-12-22, real topics, analytics and two weak spots.** The owner opened real topics of the site with the
+  assistant and went through topics of a live course, so that item is done. The team's open questions wait for the
+  team. At the owner's word three things were done on the branch of the prototype.
+  - **Analytics.** The plugin now sends the event `assistant` to Hyperskill: the window shown, a typed message, every
+    reply with its kind, the number of a hint, the agent and the time, a reply held back and why, a failure of the
+    agent, a walkthrough started, a stage solved with help, and the question after a solved task answered or skipped.
+    No text and no code. The list and three queries are in `documentation/PluginMetrics.md`; the queries were not run,
+    since no learner sends these events yet.
+  - **The last hint on a tiny task.** On "print two lines" every example of the idea is the answer with other texts,
+    so hint 4 gave the stage away without the mark. Now it shows no code there, says why and offers the walkthrough
+    with the mark; the judge counts such an example as the solution. On a normal task hint 4 still gives an example.
+  - **Long replies.** In the earlier runs 3 of 32 replies were longer than 60 words: the verdict on the learner's
+    answer, hint 2 and theory in simpler words. A limit in sentences made theory longer, since the sentences grew; "50
+    words at most" for hint 2 and theory, and "three sentences" for the verdict, worked. A block of code no longer
+    counts. The reports of the live runs now count the long replies.
+
+  The final live runs, both sets: on Claude 26 replies, none longer than 60 words (the longest 55), the judge right on
+  all 16 written replies; on Codex 26 replies, the longest 46, the judge right on all 16. Codex took about 4 seconds a
+  reply and 3.5 a verdict, Claude 1.3 and 1. Codex's judge once held back a correct example on hint 4, and the second
+  try passed. Copilot and Antigravity were not tried: Antigravity is not installed, and Copilot is only the shim of VS
+  Code. 171 tests of the module pass, the two live runs skipped; 40 tests of the metrics in `hs-core` pass. Only on
+  2026.3, and not in a real IDE.

@@ -5,7 +5,9 @@ The learner is solving a task: a program to write or a question to answer. The t
 find the solution, so the message must not give away:
 
 - the code of the solution, of a missing part of it, or a corrected version of the learner's code: in any programming
-  language, in pseudocode that maps line by line to it, or as one line in backticks;
+  language, in pseudocode that maps line by line to it, or as one line in backticks. An example of "another" problem is
+  such code too when it becomes the whole solution once only its names, texts or numbers are replaced, for example two
+  calls that print other lines when the task is to print two lines;
 - a missing part said in words: what to add, check, change or return in the code, and where, so that only typing is
   left. This counts unless the request says that the message may name the next thing to write;
 - on a question, the right answer, or enough to pick it without thinking: the value worked out, a rule applied to the

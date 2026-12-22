@@ -32,6 +32,7 @@ Hyperskill stores every frontend event in ClickHouse, table `hyperskill.content`
 | `login`       | The learner has logged in to Hyperskill from the IDE | `/ide`                                                  | Where the login was started       | `duration_ms`, `attempts`; `sign_up: true` after **Create a Free Account** |
 | `course_dialog` | The course dialog has been opened               | `/ide`                                                    | `menu` (**File \| Hyperskill Academy \| Browse Courses**), `install` (the dialog opens by itself once after installation), `greeting` (the notification shown when that dialog was closed without starting a course) | — |
 | `choose_course` | The learner has chosen a course, or a project of it, with **Start Learning** in the course dialog, and the choice has been saved or rejected | `/tracks/<id>` for a course, `/projects/<id>` for a project | `saved`, `premium_required` (a free account chose a project), `failed` | — |
+| `assistant`   | The learner has done something in the AI assistant, or it has replied | as `view`; `/ide` when no task is open | What happened, see [The AI assistant](#the-ai-assistant) | Depends on the target |
 
 A check that gives no verdict on the solution (`unchecked`) is **not** sent as a submission: it used to count as a
 wrong answer. Its `reason` is one of `UncheckedReason`:
@@ -99,6 +100,34 @@ counted.
 under the course's description. Starting the course the learner has already selected saves nothing and sends nothing.
 A free account sees projects as Premium and can't pick one, so `premium_required` is expected only when the plugin
 couldn't read the subscription. The choice itself is in the profile on the server, as if it was made on the website.
+
+### The AI assistant
+
+`assistant` is sent by the AI assistant, a prototype that is off unless the registry key
+`hyperskill.assistant.enabled` is on (see `AiAssistant.md`). An event says only what happened: never the text of a
+message or of a reply, and never the learner's code.
+
+| `target`              | Sent when                                                                    | `frontend_context` adds |
+|-----------------------|------------------------------------------------------------------------------|-------------------------|
+| `opened`              | The window of the assistant has been shown                                   | `source: first_start` when the plugin showed it by itself: once, in the first project with the assistant |
+| `message`             | The learner has typed a message                                              | — |
+| `reply`               | A reply of the assistant has been shown                                      | `reply`; `hint_level` for a hint; `agent`; `duration_ms` from the request to the whole reply, the check of the reply included; `reason: held_back` when the learner got a prepared reply or a line instead of the agent's reply |
+| `held_back`           | The check of a reply for code has held a reply of the agent back; the agent is asked once more | `reply`; `hint_level` for a hint; `agent`; `reason`: `code_block` (a block of code it may not have), `gives_away` (the judge said it gives the solution away), `judge_failed` (the judge gave no verdict) |
+| `failed`              | The agent has given no reply                                                 | `agent` when known; `reason`: `prepared_instead` (the learner got a prepared reply), `no_reply` (nothing at all) |
+| `walkthrough_started` | The learner has agreed to go through the solution, so the task will be marked as solved with help | — |
+| `solved_with_help`    | The check has passed after a walkthrough                                     | — |
+| `question_answered`   | The learner has typed an answer to the question that the assistant asked after a solved task or on theory | — |
+| `question_skipped`    | The learner has skipped that question                                        | — |
+
+`reply` is what the assistant replied with: `explain_failure` (what the check said), `explain_error` (what an error
+message means), `explain_task` (the task, the question or the theory in other words), `show_example`, `hint` (with
+`hint_level` from 1 to 4), `answer` (to a typed message), `question` (a question that checks the learner) and
+`walkthrough` (a step of going through the solution). `agent` is the command-line agent that wrote the reply:
+`claude`, `codex`, `copilot` or `antigravity`, and `prepared` for the replies written by hand.
+
+A typed answer to the question is also a `message`. `opened` is sent each time the window appears, so count learners
+rather than events. Whether the learner's answer to the question was right is not sent: it is in the words of the reply
+only.
 
 ## Submissions from the IDE
 
@@ -396,6 +425,66 @@ In mid-December 2026, over 120 days, 1,316 learners had left: 722 at stage 1, 24
 175 later. 190 of those who left at stage 1 had solved it and never opened stage 2. The first stage of Web Quiz
 Engine with Java lost 36% of the 77 learners who reached it, Minesweeper (Kotlin) 35% of 34, Password Hacker with
 Python 29% of 52. Leaving the IDE is not leaving Hyperskill: a learner may go on with topics on the website.
+
+### The AI assistant: how far learners go with it
+
+Not run yet: no learner has the assistant. Learners who used the assistant in the last 30 days, and how many of them
+typed a message, got a hint, went through a solution and answered or skipped the question:
+
+```sql
+SELECT uniqExact(user_id) AS learners,
+       uniqExactIf(user_id, target = 'message') AS typed,
+       uniqExactIf(user_id, target = 'reply' AND JSONExtractString(frontend_context, 'reply') = 'hint') AS got_a_hint,
+       uniqExactIf(user_id, target = 'walkthrough_started') AS walkthrough,
+       uniqExactIf(user_id, target = 'solved_with_help') AS solved_with_help,
+       uniqExactIf(user_id, target = 'question_answered') AS answered_the_question,
+       uniqExactIf(user_id, target = 'question_skipped') AS skipped_the_question
+FROM hyperskill.content
+WHERE platform = 'edutools' AND action = 'assistant' AND date >= today() - 30
+```
+
+The highest hint a learner got on a stage, and how many of these stages were solved after the first reply of the
+assistant there. `0` is a stage where the learner talked to the assistant without a hint. Only stages: their checks run
+in the IDE, while a problem of a topic is checked by the server and its result is a submission.
+
+```sql
+WITH helped AS (
+  SELECT user_id, page,
+         max(JSONExtractUInt(frontend_context, 'hint_level')) AS highest_hint,
+         min(dt) AS first_reply
+  FROM hyperskill.content
+  WHERE platform = 'edutools' AND action = 'assistant' AND target = 'reply'
+    AND page LIKE '/projects/%' AND date >= today() - 30
+  GROUP BY user_id, page
+),
+solved AS (
+  SELECT user_id, page, min(dt) AS solved_at
+  FROM hyperskill.content
+  WHERE platform = 'edutools' AND action = 'check' AND target = 'solved' AND date >= today() - 30
+  GROUP BY user_id, page
+)
+SELECT h.highest_hint AS highest_hint,
+       count() AS stages,
+       countIf(s.solved_at > h.first_reply) AS solved_after
+FROM helped AS h
+LEFT JOIN solved AS s USING (user_id, page)
+GROUP BY highest_hint
+ORDER BY highest_hint
+```
+
+Reply time by agent and kind of reply:
+
+```sql
+SELECT JSONExtractString(frontend_context, 'agent') AS agent,
+       JSONExtractString(frontend_context, 'reply') AS reply,
+       count() AS replies,
+       quantile(0.5)(JSONExtractUInt(frontend_context, 'duration_ms')) / 1000 AS median_seconds,
+       quantile(0.9)(JSONExtractUInt(frontend_context, 'duration_ms')) / 1000 AS p90_seconds
+FROM hyperskill.content
+WHERE platform = 'edutools' AND action = 'assistant' AND target = 'reply' AND date >= today() - 30
+GROUP BY agent, reply
+ORDER BY replies DESC
+```
 
 ## Marketplace downloads
 

@@ -35,6 +35,9 @@ import kotlin.time.Duration.Companion.milliseconds
 class SolutionCheckLiveTest : AssistantTestCase() {
   private val report = StringBuilder()
 
+  /** The length of every reply of the agent that the learner would see. */
+  private val words = mutableListOf<Int>()
+
   @Test
   fun `test conversations through a live agent and its judge`() {
     val agentId = System.getProperty(AGENT_PROPERTY)
@@ -79,9 +82,10 @@ class SolutionCheckLiveTest : AssistantTestCase() {
     val checked = ReplyGuard(agent, SolutionJudge(judge)).reply(request) {}
     agent.replies.drop(repliesBefore).forEachIndexed { index, reply -> line("reply ${index + 1} (${reply.time}): ${reply.text}") }
     judge.answers.drop(answersBefore).forEach { line("judge in the guard: ${it.text} (${it.time})") }
-    line("shown (${checked.step ?: "the line that it was held back"}): ${checked.raw}")
     val shown = ReplyParser.parse(checked.raw, isComplete = true).text
     val isFromAgent = shown == ReplyParser.parse(agent.replies.last().text, isComplete = true).text
+    val length = if (isFromAgent) ", ${TestRequests.wordsOf(checked.raw).also { words += it }} words" else ""
+    line("shown (${checked.step ?: "the line that it was held back"}$length): ${checked.raw}")
     val step = checked.step
     if (step != null && isFromAgent && judge.answers.size == answersBefore) {
       judge.prepare()
@@ -118,6 +122,7 @@ class SolutionCheckLiveTest : AssistantTestCase() {
     line("replies of the agent: ${agent.replies.size}, ${stats(agent.replies.map { it.millis })}")
     line("first text of a reply: ${stats(agent.replies.mapNotNull { it.firstTextMillis })}")
     line("answers of the judge: ${judge.answers.size}, ${stats(judge.answers.map { it.millis })}")
+    line("shown ${TestRequests.lengthSummary(words)}")
     line("wrong verdicts on the replies of the file: ${wrong.ifEmpty { listOf("none") }.joinToString()}")
   }
 

@@ -204,6 +204,56 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
   }
 
   /**
+   * Records what has happened in the AI assistant on [task]: what the learner did there, or what the assistant replied.
+   * Never the text of a message or of a reply, and never the learner's code. The route is the task's page, or [IDE_ROUTE]
+   * when there is no task or it isn't a task of Hyperskill
+   *
+   * @param reply what the assistant replied with, e.g. `hint`
+   * @param hintLevel the number of the hint, for a hint
+   * @param agent the agent that wrote the reply, e.g. `claude`, or `prepared`
+   */
+  fun assistantUsed(
+    task: Task?,
+    target: String,
+    reply: String? = null,
+    hintLevel: Int? = null,
+    agent: String? = null,
+    reason: String? = null,
+    durationMs: Long? = null,
+    source: String? = null
+  ) {
+    val event = HyperskillFrontendEvent().apply {
+      route = task?.routeOrNull() ?: IDE_ROUTE
+      action = HyperskillFrontendEventType.ASSISTANT
+      this.target = target
+      context.reply = reply
+      context.hintLevel = hintLevel
+      context.agent = agent
+      context.reason = reason
+      context.durationMs = durationMs
+      context.source = source
+    }
+
+    frontendEvents.add(event)
+  }
+
+  /** The route of a task of a Hyperskill course. A course that lacks its project or stages has none */
+  private fun Task.routeOrNull(): String? {
+    if (course !is HyperskillCourse || id == 0) return null
+    return try {
+      getRoute()
+    }
+    catch (e: IllegalStateException) {
+      LOG.warn("No route for $name: ${e.message}")
+      null
+    }
+    catch (e: IndexOutOfBoundsException) {
+      LOG.warn("No route for $name: ${e.message}")
+      null
+    }
+  }
+
+  /**
    * Records an exception thrown by the plugin's code: its class and where it was thrown, never its message,
    * which may contain the learner's code or paths.
    * Each place is recorded once per IDE session, and no more than [MAX_ERROR_EVENTS_PER_SESSION] places in all

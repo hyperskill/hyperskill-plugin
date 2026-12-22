@@ -62,7 +62,7 @@ internal object StepInstructions {
     1 -> "It is a leading question that makes the learner look at the right thing. Don't explain the reason and don't say what to change."
     2 -> "It is the idea in words: the concept or the approach that is missing here. Start from the kind of problem it solves, in " +
          "general and not in their code, then give the idea as the answer to it. ${whereItIsCovered(request)} Don't say what to " +
-         "change in the code."
+         "change in the code. Three short sentences, 50 words at most."
     3 -> "It is the exact place and the reason: which line or condition it is, and why it gives this result. Stop at the reason. Don't " +
          "say what to write, save, add or use instead and don't give a plan, not even in words: working that out is what is left for the " +
          "learner. Only if the learner has written nothing for this part yet, there is no place to show: then give the plan of the " +
@@ -70,7 +70,7 @@ internal object StepInstructions {
     else -> "It is a similar example: a few short lines of code, six at most, that solve a different small problem with the same idea, " +
             "and one sentence about the idea they share. A block of code is allowed here. The learner has to carry the idea over and not " +
             "copy a line, so take a problem with another type of value or another action than in their task: no line of the example may " +
-            "do the job if it is pasted into their program. Don't say how to use the idea in their code."
+            "do the job if it is pasted into their program. Don't say how to use the idea in their code. $NO_EXAMPLE_FOR_A_TINY_TASK"
   }
 
   private fun answer(request: ReplyRequest): String = buildString {
@@ -139,7 +139,8 @@ internal object StepInstructions {
          "learner chose."
     2 -> "It is the idea in words: the rule or the concept that the question is about. Start from the kind of problem it solves, then " +
          "give the rule as the answer to it. ${whereItIsCovered(request)} Say it in general, " +
-         "as if there was no question: take no value, no name and no option from it. Applying the idea is what is left for the learner."
+         "as if there was no question: take no value, no name and no option from it. Applying the idea is what is left for the learner. " +
+         "Three short sentences, 50 words at most."
     3 -> "It is the reason: take the answer that the check has rejected and say why it doesn't fit. Talk about that answer only and stop " +
          "before the right one: don't say what has to be there instead, not even as a result, and say nothing about the other options. " +
          "If no answer has been rejected yet, say how the learner can test an answer by themselves: which case to try or what to compare."
@@ -191,7 +192,7 @@ internal object StepInstructions {
             "on, and say it as to a person who has never programmed: start from the problem it solves, then give the idea as the answer " +
             "to it. Something from everyday life may help. Explain this one idea and leave the others out: they come when the learner " +
             "asks again. If you have explained it before, take the next one. Then offer to ask them a question to check themselves: " +
-            "don't ask whether it is clear."
+            "don't ask whether it is clear. 50 words at most, the offer included."
   }
 
   private fun hintNumber(level: Int): String = "Give hint $level of ${HintLadder.LAST_LEVEL}. "
@@ -208,11 +209,21 @@ internal object StepInstructions {
   private const val VERDICT_IS_LAST =
     "show in one or two sentences how the right answer comes out. Only after that, in the last sentence, compare it with the answer in " +
     "the learner's message and say whether theirs is right: a question of yours has no check that would tell them. An answer that is " +
-    "vague or right only in part is not right: say which part is missing, and don't count what is not written in it."
+    "vague or right only in part is not right: say which part is missing, and don't count what is not written in it. Three sentences " +
+    "at most."
 
   private const val COULD_NOT_RUN =
     "The check could not run. It is not the learner's fault and not the point of the task, so say directly what to do, starting with " +
     "the most likely reason."
+
+  /**
+   * In a task to print two lines every example of the idea is two calls of `println`: the solution with other texts. Such an example
+   * would be the walkthrough without the mark `solved with help`.
+   */
+  private const val NO_EXAMPLE_FOR_A_TINY_TASK =
+    "Some tasks are so small that every example of their idea is their solution with other names, texts or numbers, for example a " +
+    "task to print a few lines. In such a task show no code: say in one sentence that an example would already be the answer here, " +
+    "and offer to go through the task together, after which it is marked as solved with help."
 
   private const val HINTS_ARE_OVER =
     " All the hints have been given. If they ask for one more or are still stuck, offer to go through the solution together, " +
