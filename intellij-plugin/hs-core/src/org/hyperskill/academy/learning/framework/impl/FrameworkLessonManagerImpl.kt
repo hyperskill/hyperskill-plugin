@@ -2,17 +2,21 @@ package org.hyperskill.academy.learning.framework.impl
 
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ex.ApplicationUtil
 import com.intellij.openapi.application.invokeAndWaitIfNeeded
 import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileDocumentManagerListener
+import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.util.concurrency.AppExecutorUtil
+import com.intellij.util.concurrency.annotations.RequiresEdt
 import org.hyperskill.academy.learning.*
 import org.hyperskill.academy.learning.configuration.excludeFromArchive
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
@@ -32,8 +36,10 @@ import org.hyperskill.academy.learning.framework.storage.Change
 import org.hyperskill.academy.learning.framework.storage.FileEntry
 import org.hyperskill.academy.learning.framework.storage.UserChanges
 import org.hyperskill.academy.learning.framework.ui.PropagationConflictDialog
+import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.stepik.PyCharmStepOptions
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector
+import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillStepSource
 import org.hyperskill.academy.learning.ui.getUIName
 import org.hyperskill.academy.learning.yaml.YamlFormatSynchronizer
 import org.jetbrains.annotations.TestOnly
@@ -41,6 +47,8 @@ import org.jetbrains.annotations.VisibleForTesting
 import java.io.IOException
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Extension to get storage ref for a task.
@@ -65,6 +73,12 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
   // These are used to recreate files with correct content when navigating between stages
   // Non-propagatable files: isVisible=false OR isEditable=false (i.e., !shouldBePropagated())
   private val originalNonPropagatableFilesCache = java.util.concurrent.ConcurrentHashMap<Int, Map<String, TaskFile>>()
+
+  // Steps that the server returned without any files, e.g. code problems: there is nothing to load for them
+  private val stepsWithoutFiles: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+
+  // Running loads of non-propagatable files of several tasks (by step ID). Guarded by itself
+  private val runningLoads = HashMap<Int, CompletableFuture<Void>>()
 
   // Cache of original template files (visible non-test files) for each task (by step ID)
   // These are used to calculate user changes correctly, since TaskFile.contents may be modified
@@ -648,51 +662,7 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
         return null
       }
 
-      val stepSource = (stepSourceResult as Ok).value
-      val options = stepSource.block?.options as? PyCharmStepOptions
-      if (options == null) {
-        LOG.warn("Step $stepId has no PyCharmStepOptions")
-        return null
-      }
-
-      val allFiles = options.files
-      if (allFiles.isNullOrEmpty()) {
-        LOG.warn("Step $stepId has no files in options")
-        return null
-      }
-
-      // Filter non-propagatable files: author-created AND (invisible OR non-editable)
-      // This includes test files and hidden configuration files
-      val nonPropagatableFiles = allFiles.filter { taskFile ->
-        !taskFile.isLearnerCreated && (!taskFile.isVisible || !taskFile.isEditable)
-      }
-
-      if (nonPropagatableFiles.isEmpty()) {
-        LOG.info("Step $stepId has no non-propagatable files")
-        // Store empty map so we don't keep trying to load
-        originalNonPropagatableFilesCache[stepId] = emptyMap()
-        return emptyMap()
-      }
-
-      // Create copies of TaskFile objects and cache them
-      val copiedFiles = nonPropagatableFiles.associateBy(
-        { it.name },
-        { taskFile ->
-          TaskFile(taskFile.name, taskFile.contents).also {
-            it.isVisible = taskFile.isVisible
-            it.isEditable = taskFile.isEditable
-            it.isLearnerCreated = taskFile.isLearnerCreated
-          }
-        }
-      )
-
-      originalNonPropagatableFilesCache[stepId] = copiedFiles
-      val filesInfo = copiedFiles.entries.joinToString { (name, file) ->
-        "$name:size=${file.contents.textualRepresentation.length}"
-      }
-      LOG.info("Loaded and cached ${copiedFiles.size} non-propagatable files from API for task '${task.name}' (step $stepId): [$filesInfo]")
-
-      copiedFiles
+      cacheNonPropagatableFiles(task, (stepSourceResult as Ok).value)
     }
     catch (e: Exception) {
       LOG.warn("Exception while loading non-propagatable files from API for step $stepId", e)
@@ -701,13 +671,112 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
   }
 
   /**
-   * Recreates non-propagatable files (test files, hidden files) from storage snapshot, cache, or API.
+   * Caches the non-propagatable files that [stepSource] has for [task].
+   * Files that a course update cached while the request was running are newer and stay.
+   *
+   * @return the cached files, or null if the step has no files at all
+   */
+  private fun cacheNonPropagatableFiles(task: Task, stepSource: HyperskillStepSource): Map<String, TaskFile>? {
+    val stepId = task.id
+    val allFiles = (stepSource.block?.options as? PyCharmStepOptions)?.files
+    if (allFiles.isNullOrEmpty()) {
+      LOG.warn("Step $stepId has no files in options")
+      stepsWithoutFiles += stepId
+      return null
+    }
+
+    // Filter non-propagatable files: author-created AND (invisible OR non-editable)
+    // This includes test files and hidden configuration files.
+    // An empty map is cached too, so we don't keep trying to load.
+    val nonPropagatableFiles = allFiles
+      .filter { taskFile -> !taskFile.isLearnerCreated && (!taskFile.isVisible || !taskFile.isEditable) }
+      .associateBy({ it.name }, { taskFile ->
+        TaskFile(taskFile.name, taskFile.contents).also {
+          it.isVisible = taskFile.isVisible
+          it.isEditable = taskFile.isEditable
+          it.isLearnerCreated = taskFile.isLearnerCreated
+        }
+      })
+
+    originalNonPropagatableFilesCache.putIfAbsent(stepId, nonPropagatableFiles)?.let { return it }
+    val filesInfo = nonPropagatableFiles.entries.joinToString { (name, file) ->
+      "$name:size=${file.contents.textualRepresentation.length}"
+    }
+    LOG.info("Loaded and cached ${nonPropagatableFiles.size} non-propagatable files from API for task '${task.name}' (step $stepId): [$filesInfo]")
+    return nonPropagatableFiles
+  }
+
+  override fun preloadOriginalTestFiles(lesson: FrameworkLesson): CompletableFuture<Void> =
+    loadNonPropagatableFilesInBackground(lesson.taskList)
+
+  private fun canLoadNonPropagatableFiles(task: Task): Boolean =
+    task.id > 0 && !originalNonPropagatableFilesCache.containsKey(task.id) && task.id !in stepsWithoutFiles
+
+  /**
+   * Loads non-propagatable files of those [tasks] that don't have them cached, with one request.
+   * A task that is being loaded already is not requested again.
+   *
+   * @return the loading. It ends normally when the files can't be loaded, too: then they are just not in the cache
+   */
+  private fun loadNonPropagatableFilesInBackground(tasks: List<Task>): CompletableFuture<Void> = synchronized(runningLoads) {
+    runningLoads.values.removeIf { it.isDone }
+    val (runningTasks, newTasks) = tasks.filter(::canLoadNonPropagatableFiles).partition { it.id in runningLoads }
+    val loads = runningTasks.mapTo(LinkedHashSet()) { runningLoads.getValue(it.id) }
+    if (newTasks.isNotEmpty()) {
+      val load = CompletableFuture.runAsync({ loadNonPropagatableFilesFromApiSync(newTasks) }, AppExecutorUtil.getAppExecutorService())
+      newTasks.associateTo(runningLoads) { it.id to load }
+      loads += load
+    }
+    CompletableFuture.allOf(*loads.toTypedArray())
+  }
+
+  /**
+   * Synchronously loads non-propagatable files of [tasks] from API. Must NOT be called from EDT.
+   */
+  private fun loadNonPropagatableFilesFromApiSync(tasks: List<Task>) {
+    val stepIds = tasks.map { it.id }
+    LOG.info("Loading non-propagatable files from API for steps $stepIds")
+    try {
+      // Anonymous, for the same reason as the request for a single step
+      val stepSources = HyperskillConnector.getInstance().getStepSourcesAnonymous(stepIds).onError { error ->
+        LOG.warn("Failed to load step sources from API for steps $stepIds: $error")
+        return
+      }
+      val tasksById = tasks.associateBy { it.id }
+      for (stepSource in stepSources) {
+        val task = tasksById[stepSource.id] ?: continue
+        cacheNonPropagatableFiles(task, stepSource)
+      }
+    }
+    catch (e: Exception) {
+      LOG.warn("Exception while loading non-propagatable files from API for steps $stepIds", e)
+    }
+  }
+
+  @RequiresEdt
+  override fun waitForOriginalTestFiles(lesson: FrameworkLesson, tasks: List<Task>) {
+    if (tasks.none { canLoadNonPropagatableFiles(it) && !hasStorageData(it) }) return
+
+    val loading = loadNonPropagatableFilesInBackground(lesson.taskList)
+    try {
+      computeUnderProgress(project, EduCoreBundle.message("hyperskill.loading.stages")) { indicator ->
+        ApplicationUtil.runWithCheckCanceled(loading, indicator)
+      }
+    }
+    catch (_: ProcessCanceledException) {
+      LOG.info("Loading of non-propagatable files was cancelled, using local files")
+    }
+  }
+
+  /**
+   * Recreates non-propagatable files (test files, hidden files) from cache, API, or storage snapshot.
    * Non-propagatable files are provided by the course author and should not be modified by students.
    *
    * Priority for getting files:
    * 1. In-memory cache - most reliable for current session
-   * 2. API request - fresh data from server
-   * 3. task.taskFiles - last resort fallback
+   * 2. API request - fresh data from server, never on EDT
+   * 3. Storage snapshot - the files the stage had the last time
+   * 4. task.taskFiles - last resort fallback
    *
    * @param currentTask The task we're navigating FROM (used to identify old files to delete)
    * @param targetTask The task we're navigating TO (used to identify new files to create)
@@ -823,33 +892,53 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
       return cached
     }
 
-    // 2. Try loading from API
-    LOG.info("No cached non-propagatable files for task '${task.name}', loading from API...")
-    if (ApplicationManager.getApplication().isDispatchThread) {
-      try {
-        ApplicationManager.getApplication().executeOnPooledThread<Unit> {
-          loadNonPropagatableFilesFromApiSync(task)
-        }.get()
-        val loaded = originalNonPropagatableFilesCache[task.id]
-        if (loaded != null) {
-          return loaded
-        }
-      } catch (e: Exception) {
-        LOG.warn("Failed to load non-propagatable files from API for task '${task.name}'", e)
-      }
-    } else {
-      loadNonPropagatableFilesFromApi(task)
-      val loaded = originalNonPropagatableFilesCache[task.id]
-      if (loaded != null) {
-        return loaded
-      }
+    // 2. Try loading from API. EDT must not wait for the server: this is also called when files are saved
+    if (!ApplicationManager.getApplication().isDispatchThread) {
+      LOG.info("No cached non-propagatable files for task '${task.name}', loading from API...")
+      loadNonPropagatableFilesFromApi(task)?.let { return it }
     }
 
-    // 3. Fallback to task.taskFiles
+    // 3. Take the files saved with the previous snapshot of the stage
+    val savedFiles = getNonPropagatableFilesFromStorage(task)
+    if (savedFiles.isNotEmpty()) {
+      LOG.info("Got ${savedFiles.size} non-propagatable files from storage for task '${task.name}'")
+      return savedFiles
+    }
+
+    // 4. Fallback to task.taskFiles
     LOG.warn("All sources failed, falling back to task.taskFiles for task '${task.name}'")
     return task.taskFiles.filterValues { taskFile ->
       !taskFile.isLearnerCreated && !taskFile.shouldBePropagated()
     }
+  }
+
+  /**
+   * The author's files that the last snapshot of [task] has.
+   *
+   * A snapshot marks every file with a test-like name as non-propagatable, see [resolveFileEntryMetadata].
+   * Such a file can still be the learner's, or a file the learner is supposed to edit: the task itself tells.
+   */
+  private fun getNonPropagatableFilesFromStorage(task: Task): Map<String, TaskFile> {
+    if (!hasStorageData(task)) return emptyMap()
+    val snapshot = try {
+      storage.getSnapshot(task.storageRef())
+    }
+    catch (e: IOException) {
+      LOG.warn("Failed to get non-propagatable files of task '${task.name}' from storage", e)
+      return emptyMap()
+    }
+
+    return snapshot
+      .filter { (path, entry) ->
+        val taskFile = task.taskFiles[path]
+        !entry.isPropagatable && (taskFile == null || !taskFile.isLearnerCreated && !taskFile.shouldBePropagated())
+      }
+      .mapValues { (path, entry) ->
+        TaskFile(path, entry.content).also {
+          it.isVisible = entry.isVisible
+          it.isEditable = entry.isEditable
+        }
+      }
   }
 
   /**
@@ -1661,7 +1750,7 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
       result[path] = resolveFileEntryMetadata(path, content, task, testDirs)
     }
 
-    // Add non-propagatable files from cache, API, or task.taskFiles (in that priority order)
+    // Add non-propagatable files from cache, API, storage, or task.taskFiles (in that priority order)
     val nonPropagatableFiles = getNonPropagatableFilesWithMetadata(task)
     for ((path, taskFile) in nonPropagatableFiles) {
       val content = taskFile.contents.textualRepresentation
@@ -1863,7 +1952,16 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
   @TestOnly
   override fun cleanUpState() {
     storage.closeAndClean()
+    forgetLoadedFiles()
+  }
+
+  /**
+   * Forgets what was loaded since the IDE started and keeps the storage, as a restart of the IDE does.
+   */
+  @TestOnly
+  fun forgetLoadedFiles() {
     originalNonPropagatableFilesCache.clear()
+    stepsWithoutFiles.clear()
     originalTemplateFilesCache.clear()
     removedTemplateFilesCache.clear()
   }

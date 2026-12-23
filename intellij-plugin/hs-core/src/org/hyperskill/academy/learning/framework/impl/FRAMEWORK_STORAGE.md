@@ -237,9 +237,9 @@ Two categories:
    - Any file author marked as non-editable
 
 These files are:
-- NOT stored in snapshots (would corrupt stage-specific content)
+- Stored in the stage's own snapshot, marked as non-propagatable, and never carried to another stage
 - Cached separately in `originalNonPropagatableFilesCache`
-- Recreated from API/cache on each navigation
+- Recreated on each navigation from the cache, API or the stage's snapshot
 - Each stage gets fresh files from author, not from previous stage
 
 **Server-side equivalent**:
@@ -305,7 +305,7 @@ fun buildFullSnapshotState(task: Task): Map<String, String> {
 ### Why Non-Propagatable Files Are Cached Separately
 
 1. **Stage isolation**: Each stage has its own test files; propagating them would break subsequent stages
-2. **Offline support**: After IDE restart, API may not be available; cache preserves test files
+2. **Offline support**: After IDE restart the cache is empty and API may not be available; the stage's snapshot preserves test files
 3. **Author updates**: When author updates test files, we update cache and storage snapshot
 4. **Corruption prevention**: TaskFile.contents may get overwritten with wrong stage's content during navigation
 
@@ -313,8 +313,15 @@ fun buildFullSnapshotState(task: Task): Map<String, String> {
 
 When loading non-propagatable files:
 1. **Cache** (`originalNonPropagatableFilesCache`) - preferred, contains API data
-2. **API** (if cache miss) - fetch fresh from server
-3. **task.taskFiles** (last resort) - may be stale/corrupted
+2. **API** (if cache miss) - fetch fresh from server, never on EDT
+3. **Snapshot** of the stage - the files it had the last time. A snapshot marks every file with a test-like name as
+   non-propagatable, so files that the task lists as editable or learner-created are left out
+4. **task.taskFiles** (last resort) - may be stale/corrupted
+
+Saving files and navigation run on EDT and must not wait for the server, so the cache is filled ahead:
+- `preloadOriginalTestFiles()` loads the files of all stages with one request in the background when the project opens
+- `waitForOriginalTestFiles()` is called before navigation. If a stage on the way has neither cached files nor
+  a snapshot, it waits for the loading under a progress dialog that the learner can cancel
 
 ## Caches
 
@@ -330,7 +337,7 @@ When loading non-propagatable files:
 - Contains all non-propagatable files: test files AND hidden/read-only files
 - Filter: `!isVisible || !isEditable` (opposite of `shouldBePropagated()`)
 - Used to recreate non-propagatable files on navigation
-- Populated from API (anonymous request to get original files, not user submissions)
+- Populated from API when the project opens (anonymous request to get original files, not user submissions)
 - Preserves `isEditable` property per file (some hidden files may be editable, some not)
 
 ### `removedTemplateFilesCache`

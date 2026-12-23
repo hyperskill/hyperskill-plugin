@@ -15,6 +15,7 @@ import org.hyperskill.academy.learning.courseFormat.ext.configurator
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseGeneration.GeneratorUtils
 import org.hyperskill.academy.learning.courseGeneration.GeneratorUtils.IdeaDirectoryUnpackMode.ALL_FILES
+import org.hyperskill.academy.learning.framework.FrameworkLessonManager
 import org.hyperskill.academy.learning.guessCourseDir
 import org.hyperskill.academy.learning.isUnitTestMode
 import org.hyperskill.academy.learning.runInBackground
@@ -41,6 +42,8 @@ class HyperskillStartupActivity : ProjectActivity {
       restoreCourseStructure(project, course)
       return@trackActivity
     }
+
+    course.getProjectLesson()?.let { FrameworkLessonManager.getInstance(project).preloadOriginalTestFiles(it) }
 
     val submissionsManager = SubmissionsManager.getInstance(project)
     if (!submissionsManager.submissionsSupported()) return@trackActivity

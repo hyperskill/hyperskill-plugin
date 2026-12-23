@@ -249,6 +249,16 @@ abstract class HyperskillConnector : EduOAuthCodeFlowConnector<HyperskillAccount
     }
   }
 
+  /**
+   * Gets step sources using anonymous (unauthenticated) requests, see [getStepSourceAnonymous].
+   */
+  fun getStepSourcesAnonymous(stepIds: List<Int>): Result<List<HyperskillStepSource>, String> {
+    val anonymousEndpoints: HyperskillEndpoints = getEndpoints(account = null, accessToken = null)
+    return withPageIteration { page ->
+      anonymousEndpoints.steps(stepIds.joinToString(separator = ","), page).executeAndExtractFromBody()
+    }.flatMap { hyperskillStepsLists -> Ok(hyperskillStepsLists.flatMap { it.steps }) }
+  }
+
   fun getTaskToTopics(course: HyperskillCourse): MutableMap<Int, List<HyperskillTopic>> {
     val result = ConcurrentHashMap<Int, List<HyperskillTopic>>()
     for ((taskIndex, stage) in course.stages.withIndex()) {

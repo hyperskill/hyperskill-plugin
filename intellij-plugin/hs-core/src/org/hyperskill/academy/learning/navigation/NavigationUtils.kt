@@ -295,9 +295,12 @@ object NavigationUtils {
     showDialogIfConflict: Boolean
   ) {
     val dir = currentTask.getDir(project.courseDir) ?: return
-    setReadOnlyFlagToNonEditableFiles(project, currentTask, false)
-
     val frameworkLessonManager = FrameworkLessonManager.getInstance(project)
+    // Once for all the stages on the way, before anything changes
+    val stagesOnTheWay = minOf(currentTask.index, targetTask.index)..maxOf(currentTask.index, targetTask.index)
+    frameworkLessonManager.waitForOriginalTestFiles(frameworkLesson, frameworkLesson.taskList.filter { it.index in stagesOnTheWay })
+
+    setReadOnlyFlagToNonEditableFiles(project, currentTask, false)
 
     @Suppress("NAME_SHADOWING")
     var currentTask = currentTask
