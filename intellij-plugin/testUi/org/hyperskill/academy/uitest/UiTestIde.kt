@@ -56,6 +56,9 @@ object UiTestIde {
   private val coverageAgent: String? = System.getProperty("ui.test.coverage.agent")
   private val coverageDir: String? = System.getProperty("ui.test.coverage.dir")
 
+  /** The IDE sees the agents of this machine: without it, the plugin asks which of them may answer, and a test would use one of them */
+  private val preparedReplies = mapOf("hyperskill.assistant.backend" to "[auto|antigravity|claude|codex|copilot|prepared*]")
+
   init {
     di = DI {
       extend(di)
@@ -121,7 +124,7 @@ object UiTestIde {
     writeConfig(context.paths.configDir, hyperskillUrl, isLoggedIn)
 
     context.applyVMOptionsPatch {
-      for ((key, value) in registry) addSystemProperty(key, value)
+      for ((key, value) in preparedReplies + registry) addSystemProperty(key, value)
       if (coverageAgent != null && coverageDir != null) {
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
         val destFile = Path(coverageDir).createDirectories().resolve("$testName-$stamp.exec")

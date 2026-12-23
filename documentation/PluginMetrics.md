@@ -103,9 +103,8 @@ couldn't read the subscription. The choice itself is in the profile on the serve
 
 ### The AI assistant
 
-`assistant` is sent by the AI assistant, a prototype that is off unless the registry key
-`hyperskill.assistant.enabled` is on (see `AiAssistant.md`). An event says only what happened: never the text of a
-message or of a reply, and never the learner's code.
+`assistant` is sent by the AI assistant (see `AiAssistant.md`), which the registry key `hyperskill.assistant.enabled`
+can turn off. An event says only what happened: never the text of a message or of a reply, and never the learner's code.
 
 | `target`              | Sent when                                                                    | `frontend_context` adds |
 |-----------------------|------------------------------------------------------------------------------|-------------------------|

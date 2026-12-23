@@ -25,12 +25,20 @@ class AssistantBackendsTest : AssistantTestCase() {
   }
 
   @Test
-  fun `test the only agent answers without a question`() {
+  fun `test the only agent doesn't answer until the person lets it`() {
     useAgents().install(AgentType.CODEX)
+    val state = refreshBackend() as BackendState.NotChosen
+    assertEquals(listOf(AgentType.CODEX), state.agents.map { it.type })
+    assertSame(backends.fallback, backends.current)
+
+    settings.choice = AgentChoice.Chosen(AgentType.CODEX)
     assertEquals(BackendState.Live(AgentType.CODEX), refreshBackend())
     assertNotSame(backends.fallback, backends.current)
-    // Nothing is decided: when a second agent appears, the person is asked
-    assertEquals(AgentChoice.Undecided, settings.choice)
+
+    // The agent doesn't go on when the choice is taken back
+    settings.choice = AgentChoice.Undecided
+    assertTrue(refreshBackend() is BackendState.NotChosen)
+    assertSame(backends.fallback, backends.current)
   }
 
   @Test
@@ -41,7 +49,7 @@ class AssistantBackendsTest : AssistantTestCase() {
     assertSame(backends.fallback, backends.current)
 
     agents.install(AgentType.CODEX)
-    assertEquals(BackendState.Live(AgentType.CODEX), refreshBackend())
+    assertTrue(refreshBackend() is BackendState.NotChosen)
 
     agents.uninstall(AgentType.CODEX)
     agents.install(AgentType.COPILOT, "old")
@@ -56,7 +64,7 @@ class AssistantBackendsTest : AssistantTestCase() {
     agents.install(AgentType.CODEX, "signed-out")
     agents.install(AgentType.COPILOT)
 
-    val state = refreshBackend() as BackendState.SeveralAgents
+    val state = refreshBackend() as BackendState.NotChosen
     assertEquals(listOf(AgentType.CLAUDE, AgentType.CODEX, AgentType.COPILOT), state.agents.map { it.type })
     assertEquals(listOf(null, AgentProblem.NOT_SIGNED_IN, null), state.agents.map { it.problem })
     assertSame(backends.fallback, backends.current)
@@ -115,7 +123,7 @@ class AssistantBackendsTest : AssistantTestCase() {
 
   @Test
   fun `test the chosen model answers the next question`() {
-    useAgents().install(AgentType.CLAUDE)
+    useAgent(AgentType.CLAUDE)
     service.say("a question")
     assertTrue(waitForReply().text, lastMessage.text.contains("--model, sonnet, --effort, low]"))
 
@@ -126,13 +134,12 @@ class AssistantBackendsTest : AssistantTestCase() {
     settings.set(AgentType.CLAUDE, path = FakeAgents.WRONG_PATH, model = null)
     service.say("and one more")
     assertFalse(waitForReply().text, lastMessage.text.contains("--model"))
-    assertEquals(BackendState.NoAgent, backends.state)
+    assertEquals(BackendState.Broken(AgentType.CLAUDE, AgentProblem.NOT_FOUND), backends.state)
   }
 
   @Test
   fun `test a failure of the agent is named, and the next question goes to it again`() {
-    val agents = useAgents()
-    agents.install(AgentType.CODEX, "error")
+    val agents = useAgent(AgentType.CODEX, "error")
     service.say("a question")
     assertEquals("Codex didn't answer, so this is a prepared reply. The reason: You've hit your limit", waitForReply().text)
 
@@ -143,7 +150,7 @@ class AssistantBackendsTest : AssistantTestCase() {
 
   @Test
   fun `test listeners hear about a change of the settings`() {
-    useAgents().install(AgentType.CLAUDE)
+    useAgent(AgentType.CLAUDE)
     val states = mutableListOf<BackendState>()
     backends.addListener({ states += it }, testRootDisposable)
     backends.settingsChanged()
@@ -160,12 +167,14 @@ class AssistantBackendsTest : AssistantTestCase() {
     settings.choice = AgentChoice.Chosen(AgentType.CODEX)
     settings.set(AgentType.CODEX, "C:\\Programs\\codex.exe", "")
     settings.set(AgentType.CLAUDE, " ", "opus")
+    settings.putOff(listOf(AgentType.CLAUDE))
     assertTrue(settings.stateModificationCount > before)
 
     val stored = XmlSerializer.serialize(settings.state)
     settings.loadState(AgentSettings.AgentState())
     assertEquals(AgentChoice.Undecided, settings.choice)
     assertNull(settings.modelOf(AgentType.CLAUDE))
+    assertFalse(settings.isPutOff(listOf(AgentType.CLAUDE)))
 
     settings.loadState(XmlSerializer.deserialize(stored, AgentSettings.AgentState::class.java))
     assertEquals(AgentChoice.Chosen(AgentType.CODEX), settings.choice)
@@ -173,6 +182,8 @@ class AssistantBackendsTest : AssistantTestCase() {
     assertNull(settings.modelOf(AgentType.CODEX))
     assertNull(settings.pathOf(AgentType.CLAUDE))
     assertEquals("opus", settings.modelOf(AgentType.CLAUDE))
+    assertTrue(settings.isPutOff(listOf(AgentType.CLAUDE)))
+    assertFalse(settings.isPutOff(listOf(AgentType.CLAUDE, AgentType.CODEX)))
 
     settings.choice = AgentChoice.Prepared
     assertEquals(AgentChoice.Prepared, settings.choice)

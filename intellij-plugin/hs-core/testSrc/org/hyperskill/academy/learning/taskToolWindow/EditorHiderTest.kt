@@ -29,7 +29,6 @@ class EditorHiderTest : EduTestCase() {
     super.setUp()
     setProductionFileEditorManager()
     registerTaskDescriptionToolWindow()
-    Registry.get("hyperskill.hide.editor").setValue(true, testRootDisposable)
   }
 
   override fun tearDown() {
@@ -194,7 +193,7 @@ class EditorHiderTest : EduTestCase() {
 
   @Test
   fun `files are opened for all the steps when the setting is off`() {
-    Registry.get("hyperskill.hide.editor").setValue(false)
+    Registry.get("hyperskill.hide.editor").setValue(false, testRootDisposable)
 
     for (name in listOf("theory", "question", "problem")) {
       open(name)

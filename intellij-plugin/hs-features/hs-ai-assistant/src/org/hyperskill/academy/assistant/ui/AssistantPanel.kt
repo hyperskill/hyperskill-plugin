@@ -260,8 +260,11 @@ internal class AssistantPanel(
     notice.isVisible = reason != null
     if (reason != null) {
       val links = FlowPanel(horizontalGap = 12)
-      if (state is BackendState.SeveralAgents) {
-        links.add(ActionLink(EduAssistantBundle.message("notice.choose.agent")) { chooseAgent(state.agents) })
+      if (state is BackendState.NotChosen) {
+        val agent = state.agents.singleOrNull()
+        val text = if (agent == null) EduAssistantBundle.message("notice.choose.agent")
+        else EduAssistantBundle.message("notice.use.agent", agent.type.title)
+        links.add(ActionLink(text) { chooseAgent(state.agents) })
       }
       else {
         links.add(ActionLink(EduAssistantBundle.message("notice.check.again")) { service.refreshBackend() })
@@ -278,7 +281,11 @@ internal class AssistantPanel(
   private fun whyPrepared(state: BackendState): String? = when (state) {
     is BackendState.Live, BackendState.PreparedByChoice -> null
     BackendState.NoAgent -> EduAssistantBundle.message("notice.no.agent")
-    is BackendState.SeveralAgents -> EduAssistantBundle.message("notice.several.agents")
+    is BackendState.NotChosen -> {
+      val agent = state.agents.singleOrNull()
+      if (agent == null) EduAssistantBundle.message("notice.several.agents")
+      else EduAssistantBundle.message("notice.one.agent", agent.type.title)
+    }
     is BackendState.Broken -> when (state.problem) {
       AgentProblem.NOT_FOUND -> EduAssistantBundle.message("notice.not.found", state.agent.title)
       AgentProblem.TOO_OLD -> EduAssistantBundle.message("notice.too.old", state.agent.title, state.agent.minVersion.orEmpty())

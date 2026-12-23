@@ -1,9 +1,9 @@
 # AI assistant for learners
 
 **Status:** working notes of a discussion, started on 2026-12-14 and updated as it goes. Nothing is agreed with the
-team. A prototype of the behaviour on a task was built on 2026-12-15, on the branch `spike/ai-assistant`; it is not
-released. Each section is marked: **agreed** (the plugin owner said yes), **proposed** (written down, not discussed
-yet) or **open**.
+team. A prototype of the behaviour on a task was built on 2026-12-15, on the branch `spike/ai-assistant`. On 2026-12-23
+the owner decided that the next release has it on for everyone; it is not released yet. Each section is marked:
+**agreed** (the plugin owner said yes), **proposed** (written down, not discussed yet) or **open**.
 
 Related documents:
 
@@ -311,7 +311,7 @@ The prototype has the list (`StageNode` in `hs-core`). The current stage is in b
 is green, and a stage that is still closed is grey, by the same rule as in the stage map. A double click goes to a
 stage that is open.
 
-It does not depend on the assistant and has a switch of its own, so it can go to learners first (proposed).
+It does not depend on the assistant and has a switch of its own. Since 2026-12-23 it is on by default.
 
 ### Theory and questions without the editor
 
@@ -324,7 +324,8 @@ and stands in the middle.
   goes away again.
 - The project opens where it was closed, with or without the editor.
 
-This too does not depend on the assistant and has a switch of its own (`hyperskill.hide.editor`).
+This too does not depend on the assistant and has a switch of its own (`hyperskill.hide.editor`). Since 2026-12-23 it
+is on by default.
 
 ## Prototype for the team sync
 
@@ -417,13 +418,17 @@ four agents, under the person's own account:
 
 - **The plugin looks for them itself:** Claude Code, Codex, GitHub Copilot CLI and Antigravity CLI, which has replaced
   Gemini CLI. It needs the command-line program: an app that has only windows doesn't count.
-- **One is found:** it answers, nobody is asked. **Several:** a window asks which one. **None:** prepared replies, and the
-  window of the assistant says why.
+- **No agent gets anything until the person agrees.** **One is found:** a window asks whether it may answer.
+  **Several:** the window asks which one. **None:** prepared replies, and the window of the assistant says why. Until
+  2026-12-23 a single agent answered without a question. The owner changed it for the release: the agent gets the
+  learner's code and works within the learner's own limits.
+- **They are asked once.** After "Not Now" the prepared replies stay, with a link in the window of the assistant, and
+  only an agent that appears later is a reason to ask again.
 - **The question comes when the project opens,** in a window that isn't modal. The first version asked at the opening
   in a modal window, and the run in a real IDE showed that the IDE neither indexes nor imports a project while a modal
   window is open: the project stood still for six minutes until somebody answered. Then the question was moved to the
   first reply, but a learner may never open the assistant (the owner, 2026-12-16). Now it is asked at the opening again,
-  without stopping the IDE, and before the first reply only when it was put off.
+  without stopping the IDE, and before the first reply only when it was not asked at the opening.
 - **Settings | Tools | Hyperskill** has the agent, the path to its program and the model. The line under the input field
   shows who answers now and opens this page.
 
@@ -536,8 +541,8 @@ The real window on a live Claude: [it declines to write a line](mockups/ai-assis
 [the greeting](mockups/ai-assistant-prototype-opened.png), [a hint at a line](mockups/ai-assistant-prototype.png),
 [a solved stage](mockups/ai-assistant-prototype-solved.png).
 
-- The module `intellij-plugin/hs-features/hs-ai-assistant`, off unless `hyperskill.assistant.enabled` is on in the
-  registry of the IDE.
+- The module `intellij-plugin/hs-features/hs-ai-assistant`, on since 2026-12-23. The key `hyperskill.assistant.enabled`
+  in the registry of the IDE turns it off.
 - The window "Assistant" on the left under the stages: the conversation, the Hyperskill mascot, the buttons with ready
   answers and a text field.
 - The three moments: the learner asks, the check fails, the stage is solved. The four hints, the refusal to write the
@@ -871,3 +876,18 @@ These need a decision from the people responsible for them (the owner, 2026-12-1
   try passed. Copilot and Antigravity were not tried: Antigravity is not installed, and Copilot is only the shim of VS
   Code. 171 tests of the module pass, the two live runs skipped; 40 tests of the metrics in `hs-core` pass. Only on
   2026.3, and not in a real IDE.
+- **2026-12-23, preparing the release: on for everyone.** The owner decided that the next release has the assistant, the
+  list of stages, and theory and questions without the editor on by default. Each keeps its key in the registry of the
+  IDE as an off switch.
+  - **Consent.** A single agent used to answer without a question. Now the learner is asked once whether it may, in the
+    same window that asks which of several should answer. Until then no agent gets anything and the replies are the
+    prepared ones. "Not Now" is remembered, also when there are several agents: before that the question came back at
+    every start of the IDE. Only an agent that appears later is a reason to ask again. An agent that isn't signed in is
+    not asked about.
+  - **Checked** on 2025.2, 2025.3, 2026.1, 2026.2 and 2026.3: the builds, all the tests, and Plugin Verifier, which says
+    "Compatible" for each. On 2026.3 a few C++ tests fail at random inside CLion, and they fail the same way without
+    these changes. In a real IDEA 2026.3.2 with a new config: the question about the only agent, "Not Now", the prepared
+    replies after it, and the refusal in the settings; then all the other UI tests with nothing turned on by hand, on
+    prepared replies.
+  - **Known limits.** Copilot and Antigravity were still never started from the plugin. The tools for an agent of the
+    learner's own (`hs-mcp`) work only when the person turns on the MCP server of the IDE, which is off by default.

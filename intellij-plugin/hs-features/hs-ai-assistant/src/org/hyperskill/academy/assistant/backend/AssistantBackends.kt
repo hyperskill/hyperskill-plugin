@@ -46,8 +46,8 @@ internal sealed interface BackendState {
   /** There is no agent on this machine. */
   data object NoAgent : BackendState
 
-  /** The person has to choose one of [agents]. */
-  class SeveralAgents(val agents: List<InstalledAgent>) : BackendState
+  /** The person has to say whether an agent may answer and which of [agents] it is. */
+  class NotChosen(val agents: List<InstalledAgent>) : BackendState
 
   /** The agent that has to answer can't do it. */
   data class Broken(val agent: AgentType, val problem: AgentProblem) : BackendState
@@ -110,9 +110,14 @@ internal class AssistantBackends(private val scope: CoroutineScope) : Disposable
     return when (val choice = forced ?: settings.choice) {
       AgentChoice.Prepared -> BackendState.PreparedByChoice
       AgentChoice.Undecided -> {
-        (state as? BackendState.Live)?.takeIf { isUpToDate(it.agent) }?.let { return it }
         val agents = search.findAll(settings::pathOf)
-        if (agents.size > 1) BackendState.SeveralAgents(agents) else agents.firstOrNull()?.let(::connect) ?: BackendState.NoAgent
+        val problem = agents.singleOrNull()?.problem
+        when {
+          agents.isEmpty() -> BackendState.NoAgent
+          // There is nothing to ask about until the only agent can answer
+          problem != null -> BackendState.Broken(agents.single().type, problem)
+          else -> BackendState.NotChosen(agents)
+        }
       }
       is AgentChoice.Chosen -> {
         if (state == BackendState.Live(choice.agent) && isUpToDate(choice.agent)) return BackendState.Live(choice.agent)
@@ -161,10 +166,11 @@ internal class AssistantBackends(private val scope: CoroutineScope) : Disposable
   }
 
   /**
-   * Whether it is time to ask the person about the agent. They may put it off, and then they aren't asked until the next start
-   * of the IDE.
+   * Whether it is time to ask the person about [agents]. They are asked once: if they put it off, only an agent that appears
+   * later is a reason to ask again.
    */
-  fun mayAsk(): Boolean = isQuestionAsked.compareAndSet(false, true)
+  fun mayAsk(agents: List<InstalledAgent>): Boolean =
+    !AgentSettings.getInstance().isPutOff(agents.map { it.type }) && isQuestionAsked.compareAndSet(false, true)
 
   /**
    * Looks for all the agents. It starts after a moment: the person may be typing a path, and the next letter cancels this search.
@@ -189,6 +195,10 @@ internal class AssistantBackends(private val scope: CoroutineScope) : Disposable
       isQuestionAsked.set(false)
     }
   }
+
+  /** As after a restart of the IDE. */
+  @TestOnly
+  fun forgetTheQuestion() = isQuestionAsked.set(false)
 
   override fun dispose() {}
 

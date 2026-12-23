@@ -222,7 +222,7 @@
 
     <registryKey key="hyperskill.course.view.stages"
                  description="Show all stages of a Hyperskill project in the Course view, with the files under the current one"
-                 defaultValue="false"/>
+                 defaultValue="true"/>
 
     <applicationConfigurable groupId="tools" instance="org.hyperskill.academy.learning.settings.EduConfigurable"
                              id="Hyperskill"
@@ -230,7 +230,7 @@
 
     <registryKey key="hyperskill.hide.editor"
                  description="Open theory and questions without the editor: the Task tool window takes its place"
-                 defaultValue="false"/>
+                 defaultValue="true"/>
 
     <registryKey key="hyperskill.learning.objects.storage.type"
                  description="Controls the way the original author data is stored in the project. This setting does not affect existing course projects, it affects only newly created projects"

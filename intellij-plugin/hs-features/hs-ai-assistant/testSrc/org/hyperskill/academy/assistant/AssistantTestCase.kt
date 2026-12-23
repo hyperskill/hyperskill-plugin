@@ -1,10 +1,10 @@
 package org.hyperskill.academy.assistant
 
 import com.intellij.openapi.fileTypes.PlainTextLanguage
-import com.intellij.openapi.util.registry.Registry
 import com.intellij.testFramework.PlatformTestUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.hyperskill.academy.assistant.agent.AgentType
 import org.hyperskill.academy.assistant.agent.FakeAgents
 import org.hyperskill.academy.assistant.backend.AssistantBackends
 import org.hyperskill.academy.assistant.backend.BackendState
@@ -38,7 +38,6 @@ abstract class AssistantTestCase : EduTestCase() {
 
   override fun setUp() {
     super.setUp()
-    Registry.get("hyperskill.assistant.enabled").setValue(true, testRootDisposable)
     stage = createProject()
     NavigationUtils.navigateToTask(project, stage.lesson.taskList.first())
     NavigationUtils.navigateToTask(project, stage, stage.lesson.taskList.first())
@@ -89,6 +88,12 @@ abstract class AssistantTestCase : EduTestCase() {
 
   /** Without this the assistant gives prepared replies: a test may not start the real agents of this machine. */
   internal fun useAgents(): FakeAgents = FakeAgents().also { backends.withSearch(it, testRootDisposable) }
+
+  /** The person has let the only agent of the machine answer. */
+  internal fun useAgent(type: AgentType, mode: String = "reply"): FakeAgents {
+    AgentSettings.getInstance().choice = AgentChoice.Chosen(type)
+    return useAgents().also { it.install(type, mode) }
+  }
 
   internal fun refreshBackend(): BackendState {
     @Suppress("RAW_RUN_BLOCKING")

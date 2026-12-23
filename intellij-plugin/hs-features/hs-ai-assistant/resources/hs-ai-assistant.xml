@@ -8,8 +8,8 @@
 
   <extensions defaultExtensionNs="com.intellij">
     <registryKey key="hyperskill.assistant.enabled"
-                 description="Shows the prototype of the AI assistant in Hyperskill projects. \nRequires project reopening"
-                 defaultValue="false"/>
+                 description="Shows the AI assistant in Hyperskill projects. \nRequires project reopening"
+                 defaultValue="true"/>
     <registryKey key="hyperskill.assistant.backend"
                  description="Who answers in the AI assistant whatever is chosen in the settings, for tests and demos: one of the command-line agents of this machine, or prepared replies. `auto` leaves the choice to the settings"
                  defaultValue="[auto*|antigravity|claude|codex|copilot|prepared]"/>

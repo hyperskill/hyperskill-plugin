@@ -131,7 +131,7 @@ class HyperskillStageTest {
   }
 
   /**
-   * The prototype of the AI assistant: it says why the check has failed, gives hints one at a time, shows a hint at the line
+   * The AI assistant: it says why the check has failed, gives hints one at a time, shows a hint at the line
    * of the error, answers what is typed, goes through the solution and asks about it. The Course view lists the stages.
    * The replies are prepared ones; with `-PuiTestAssistant=claude` or `codex` they come from this agent, which has to be signed in
    */
@@ -173,6 +173,29 @@ class HyperskillStageTest {
 
     goToNextStage()
     picture("9-next-stage")
+  }
+
+  /**
+   * No agent of this machine gets anything until the learner lets it. After "Not Now" the replies are prepared ones.
+   * What the question looks like depends on the agents of this machine, so the test runs only with `-PuiTestAssistant=auto`
+   */
+  @Test
+  fun `question about the agent`() {
+    assumeTrue(ASSISTANT == "auto", "Pass -PuiTestAssistant=auto on a machine with an AI agent")
+    withOpenStage(AGENT_STAGE, ASSISTANT_REGISTRY) { mock ->
+      val notNow = ui.x("//div[@class='JButton' and @text='Not Now']")
+      waitFor("the question about the agent", timeout = 1.minutes) { notNow.present() }
+      resizeWindow(1600, 1000)
+      picture("1-question")
+      press(notNow)
+      waitFor("the question to close", timeout = 10.seconds) { notNow.notPresent() }
+
+      checkStage(mock, AGENT_STAGE.stepId, expectedStatus = "wrong")
+      waitForReply("Give me a hint")
+      say("Give me a hint", expectedReply = "Next hint")
+      check(notNow.notPresent()) { "The learner has already answered the question about the agent" }
+      picture("2-prepared-replies")
+    }
   }
 
   /**
@@ -240,7 +263,7 @@ class HyperskillStageTest {
   fun `topic without the editor`() {
     assumeTrue(UiTestIde.hasEmbeddedBrowser, NO_EMBEDDED_BROWSER)
     val mock = topicServer()
-    withIde(EDITOR_TEST, mock, mapOf("hyperskill.hide.editor" to "true") + PAGE_ANSWERS_THE_TEST) {
+    withIde(EDITOR_TEST, mock, PAGE_ANSWERS_THE_TEST) {
       openCourse(mock, EDITOR_TEST, "step_id=$THEORY_STEP&language=java", expectedInTree = "Two operators")
       resizeWindow(1600, 1000)
       checkEditor(isShown = false)
@@ -712,15 +735,18 @@ class HyperskillStageTest {
       solution = JAVA_STAGE.solution,
     )
 
-    /** Who replies in the tests with the assistant: the id of an agent or `prepared` */
+    private val AGENT_STAGE = StageScenario(
+      testName = "java-agent-question",
+      projectId = JAVA_STAGE.projectId,
+      solutionFile = JAVA_STAGE.solutionFile,
+      solution = JAVA_STAGE.solution,
+    )
+
+    /** Who replies in the tests with the assistant: the id of an agent, `prepared`, or `auto` for what a learner gets */
     private val ASSISTANT: String = System.getProperty("ui.test.assistant") ?: "prepared"
-    private val ON_LIVE_MODEL = ASSISTANT != "prepared"
 
     private val ASSISTANT_REGISTRY = mapOf(
-      "hyperskill.assistant.enabled" to "true",
       "hyperskill.assistant.backend" to "[auto|antigravity|claude|codex|copilot|prepared]".replace(ASSISTANT, "$ASSISTANT*"),
-      "hyperskill.course.view.stages" to "true",
-      "hyperskill.hide.editor" to "true",
     )
 
     private const val NO_EMBEDDED_BROWSER = "The question is a page in the embedded browser: pass an installed IDE with -PuiTestIdeHome"

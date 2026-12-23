@@ -279,7 +279,8 @@ class NodesTest : CourseViewTestBase() {
   }
 
   @Test
-  fun `test hyperskill course`() {
+  fun `test hyperskill course without the list of stages`() {
+    Registry.get("hyperskill.course.view.stages").setValue(false, testRootDisposable)
     courseWithFiles(courseProducer = ::HyperskillCourse) {
       frameworkLesson {
         eduTask {
@@ -314,7 +315,6 @@ class NodesTest : CourseViewTestBase() {
 
   @Test
   fun `test no files under theory and questions when the editor is hidden for them`() {
-    Registry.get("hyperskill.hide.editor").setValue(true, testRootDisposable)
     hyperskillCourseWithFiles {
       lesson("Topic") {
         theoryTask("Theory", stepId = 1) {
@@ -349,7 +349,6 @@ class NodesTest : CourseViewTestBase() {
 
   @Test
   fun `test stages of a hyperskill project`() {
-    Registry.get("hyperskill.course.view.stages").setValue(true, testRootDisposable)
     val course = hyperskillCourseWithFiles {
       frameworkLesson("Calculator", isTemplateBased = false) {
         eduTask("Sum", stepId = 1) {

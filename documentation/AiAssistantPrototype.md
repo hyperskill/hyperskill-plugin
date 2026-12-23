@@ -7,7 +7,7 @@ name the right answer to a question and cannot edit the learner's files.
 
 The code is in [`hs-features/hs-ai-assistant`](../intellij-plugin/hs-features/hs-ai-assistant). Two changes that go
 with it are in `hs-core`: the list of stages in the Course view (`StageNode`), and theory and questions without the
-editor (`EditorHider`). All three are off by default, each has a registry key of its own.
+editor (`EditorHider`). All three are on by default since 2026-12-23, and each has a registry key that turns it off.
 
 ## Run it
 
@@ -17,18 +17,12 @@ editor (`EditorHider`). All three are off by default, each has a registry key of
    `intellij-plugin/build/distributions/HyperskillAcademy-2026.23-2026.3.zip`.
 2. `Settings | Plugins | ⚙ | Install Plugin from Disk…`, choose the archive, restart the IDE. It replaces the released
    plugin. The IDE may say that the plugin isn't signed: this is a local build.
-3. `Help | Find Action | Registry…`, turn on `hyperskill.assistant.enabled`, `hyperskill.course.view.stages` and
-   `hyperskill.hide.editor`.
-4. Open a Hyperskill project. If one was open already, reopen it: the IDE decides which windows a project has when the
-   project opens.
+3. Open a Hyperskill project.
 
 After the demo uninstall it and install the released plugin from the Marketplace. The archive and the release have the
 same version number, 2026.23, so the IDE doesn't offer the release as an update.
 
-For a person who shouldn't look for the keys, turn all three on by default before the build: `defaultValue="true"` in
-`hs-ai-assistant.xml` and, for the other two, in `hs-core.xml`. Don't commit that.
-
-**From the sources:** `./gradlew runIdea`. In this branch all three keys are on there. On 2026.2 and 2026.3 the
+**From the sources:** `./gradlew runIdea`. On 2026.2 and 2026.3 the
 description of a task stays empty in such an IDE (`JCEF initial health check was failed`, `Startup JCEF test is
 failed`): since 2026.2 the files of the embedded browser are a part of the installed IDE, and the archive that Gradle
 downloads doesn't have them. The assistant works.
@@ -56,11 +50,12 @@ The plugin starts the command-line program of the agent, so an app that has only
 
 The plugin looks for them itself, in `PATH` and in the folders of their installers:
 
-- **One agent** answers at once, nobody is asked.
-- **Several:** a window asks which one as soon as the project opens. It isn't modal: the IDE neither indexes nor imports
-  a project while a modal window is open, and this one lets the project load behind it. When it was put off, or when
-  the agents were installed later, the same question comes right before the first reply. After "Not Now" the link
-  "Choose an agent" stays in the window of the assistant.
+- **One agent or several:** a window asks whether the only one may answer, or which of them should, as soon as the
+  project opens. Until then no agent gets anything. The window isn't modal: the IDE neither indexes nor imports a
+  project while a modal window is open, and this one lets the project load behind it. When the agents were installed
+  later, the same question comes right before the first reply.
+- **After "Not Now"** the person isn't asked again until another agent appears. The link "Use Claude Code" or "Choose an
+  agent" stays in the window of the assistant.
 - **None**, or the chosen one isn't signed in or has failed: **prepared replies**. They are made of the result of the
   check, so they fit any task, but they don't see the code and can't answer a question. The window says why.
 
@@ -69,9 +64,9 @@ agent can be changed at any time, its program can be pointed at by hand, and ano
 
 | Registry key                    | Default | What it does                                                           |
 |---------------------------------|---------|------------------------------------------------------------------------|
-| `hyperskill.assistant.enabled`  | off     | The window of the assistant, the hints at the lines and the settings   |
-| `hyperskill.course.view.stages` | off     | The list of stages in the Course view                                  |
-| `hyperskill.hide.editor`        | off     | Theory and questions open without the editor and their files           |
+| `hyperskill.assistant.enabled`  | on      | The window of the assistant, the hints at the lines and the settings   |
+| `hyperskill.course.view.stages` | on      | The list of stages in the Course view                                  |
+| `hyperskill.hide.editor`        | on      | Theory and questions open without the editor and their files           |
 | `hyperskill.assistant.backend`  | `auto`  | An agent or `prepared`, whatever the settings say. For tests and demos |
 | `hyperskill.assistant.effort`   | `low`   | `low` answers sooner, `medium` and `high` think longer                 |
 

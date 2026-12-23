@@ -15,6 +15,7 @@ of the Hyperskill API, so the tests need no account and see the same data on eve
 | `courses before the login`            | None, the courses are made up     | The dialog that opens by itself, its courses in free IDEA and in a paid one |
 | `java stage with the assistant`       | 113, Simple Chat Bot with Java    | The [AI assistant](AiAssistantPrototype.md): hints, walkthrough, Next       |
 | `topic with the assistant`            | None, a topic made up for it      | Theory, a question, a problem with code and the next topic, with its help   |
+| `question about the agent`            | 113, Simple Chat Bot with Java    | What a learner with an AI agent is asked. Needs `-PuiTestAssistant=auto`    |
 | `topic without the editor`            | The same topic                    | The editor is hidden on theory and questions, also after reopening          |
 
 Every stage test also checks that the Project tool window shows the course tree, and fails when the IDE reported an

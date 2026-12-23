@@ -95,14 +95,14 @@ internal class AssistantService(private val project: Project, private val scope:
   }
 
   /**
-   * When there are several agents and the person hasn't chosen, they are asked as soon as the project opens: the notice
+   * When there is an agent and the person hasn't chosen, they are asked as soon as the project opens: the notice
    * in the window of the assistant is easy to miss. The dialog isn't modal, so the project is imported and indexed
    * meanwhile, and it is closed together with the project.
    */
   fun offerAgentChoice(): Job = scope.launch {
     val backends = AssistantBackends.getInstance()
     val state = backends.refresh()
-    if (state !is BackendState.SeveralAgents || !backends.mayAsk()) return@launch
+    if (state !is BackendState.NotChosen || !backends.mayAsk(state.agents)) return@launch
     val dialog = withContext(Dispatchers.EDT) {
       ChooseAgentDialog.offer(project, state.agents) { backends.settingsChanged() }
     }
@@ -312,12 +312,12 @@ internal class AssistantService(private val project: Project, private val scope:
   }
 
   /**
-   * When there are several agents and the person has put off the choice, or it was not offered, they choose one before
-   * the first reply. See [offerAgentChoice].
+   * When there is an agent and the choice was not offered yet, the person chooses before the first reply.
+   * See [offerAgentChoice].
    */
   private suspend fun findAgent(backends: AssistantBackends): BackendState {
     val state = backends.refresh()
-    if (state !is BackendState.SeveralAgents || !backends.mayAsk()) return state
+    if (state !is BackendState.NotChosen || !backends.mayAsk(state.agents)) return state
     val isChosen = withContext(Dispatchers.EDT) { ChooseAgentDialog.ask(project, state.agents) }
     return if (isChosen) backends.refresh() else state
   }

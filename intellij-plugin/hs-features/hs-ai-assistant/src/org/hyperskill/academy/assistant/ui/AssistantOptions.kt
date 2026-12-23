@@ -111,13 +111,12 @@ internal class AssistantOptions : OptionsProvider {
     }
   }
 
-  /** While the person has not chosen, the page shows the agent that answers without that. */
+  /** While the person has not chosen, the page shows the agent only if the registry has made it answer. */
   private fun showChoiceInUse() {
     val choice = settings.choice
     shownChoice = if (choice != AgentChoice.Undecided) choice
     else {
-      val agent = (AssistantBackends.getInstance().state as? BackendState.Live)?.agent ?: found?.keys?.singleOrNull()
-      agent?.let(AgentChoice::Chosen)
+      (AssistantBackends.getInstance().state as? BackendState.Live)?.agent?.let(AgentChoice::Chosen)
     }
     fillIn { agentBox.selectedItem = shownChoice }
   }
@@ -143,7 +142,11 @@ internal class AssistantOptions : OptionsProvider {
     status?.text = when {
       agentBox.selectedItem == AgentChoice.Prepared -> message("settings.status.prepared")
       found == null -> message("settings.status.searching")
-      agent == null -> if (found.isEmpty()) message("settings.status.no.agents") else message("settings.status.not.chosen")
+      agent == null -> when (found.size) {
+        0 -> message("settings.status.no.agents")
+        1 -> message("settings.status.not.chosen.one", found.keys.single().title)
+        else -> message("settings.status.not.chosen")
+      }
       else -> found[agent]?.describe() ?: message("agent.not.found")
     }
   }

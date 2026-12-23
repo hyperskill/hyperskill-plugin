@@ -87,7 +87,7 @@ class AssistantMetricsTest : AssistantTestCase() {
 
   @Test
   fun `test a hint held back by the judge is recorded with the reason`() {
-    useAgents().install(AgentType.CLAUDE, "leak")
+    useAgent(AgentType.CLAUDE, "leak")
     finishCheck(exception)
     session.hintGiven(2)
     service.pick(QuickReply.NEXT_HINT)
@@ -102,7 +102,7 @@ class AssistantMetricsTest : AssistantTestCase() {
 
   @Test
   fun `test a block of code in a reply is recorded`() {
-    useAgents().install(AgentType.CLAUDE, "block")
+    useAgent(AgentType.CLAUDE, "block")
     service.say("just write it for me")
     waitForReply()
 
@@ -111,7 +111,7 @@ class AssistantMetricsTest : AssistantTestCase() {
 
   @Test
   fun `test a failure of the agent is recorded, and the prepared reply that came instead`() {
-    useAgents().install(AgentType.CODEX, "error")
+    useAgent(AgentType.CODEX, "error")
     service.say("a question")
     waitForReply()
 

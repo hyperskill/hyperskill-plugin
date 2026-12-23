@@ -52,21 +52,24 @@ class AssistantOptionsTest : AssistantTestCase() {
   }
 
   @Test
-  fun `test the only agent is shown as the one that answers`() {
+  fun `test the only agent has to be chosen too`() {
     useAgents().install(AgentType.CODEX)
     open()
-    assertEquals(AgentChoice.Chosen(AgentType.CODEX), agentBox.selectedItem)
+    assertNull(agentBox.selectedItem)
+    assertFalse(options.isModified)
+    assertTrue(texts, texts.contains("Codex is on this machine. Choose it here to let it answer."))
+
+    agentBox.selectedItem = AgentChoice.Chosen(AgentType.CODEX)
     assertTrue(texts, texts.contains("Version 0.178.0-alpha.5, signed in."))
     assertTrue(pathField.emptyText.text, pathField.emptyText.text.contains("java"))
     assertEquals("Default model of the agent", modelField.emptyText.text)
-    // The person has not decided anything yet
-    assertFalse(options.isModified)
+    assertTrue(options.isModified)
 
     modelField.text = "gpt-6"
-    assertTrue(options.isModified)
     apply()
     assertEquals("gpt-6", settings.modelOf(AgentType.CODEX))
-    assertEquals(AgentChoice.Undecided, settings.choice)
+    assertEquals(AgentChoice.Chosen(AgentType.CODEX), settings.choice)
+    assertEquals(BackendState.Live(AgentType.CODEX), backends.state)
   }
 
   @Test
@@ -110,7 +113,7 @@ class AssistantOptionsTest : AssistantTestCase() {
 
   @Test
   fun `test a typed path is checked at once`() {
-    useAgents().install(AgentType.CLAUDE)
+    useAgent(AgentType.CLAUDE)
     open()
     pathField.text = FakeAgents.WRONG_PATH
     assertTrue(texts, texts.contains("Looking for the agents"))

@@ -12,6 +12,8 @@ import org.hyperskill.academy.assistant.AssistantTestCase
 import org.hyperskill.academy.assistant.agent.AgentType
 import org.hyperskill.academy.assistant.backend.BackendState
 import org.junit.Test
+import javax.swing.JComponent
+import javax.swing.JEditorPane
 
 /**
  * The window of the assistant says who answers. When there is a choice, the person makes it before the first reply.
@@ -29,7 +31,7 @@ class ChooseAgentTest : AssistantTestCase() {
       assertEquals("Codex", buttons.single { it.isSelected }.text)
       dialog.performOKAction()
     }
-    val panel = openPanel { it is BackendState.SeveralAgents }
+    val panel = openPanel { it is BackendState.NotChosen }
     assertEquals("A modal dialog would hold the import of the project", 0, dialogs)
     assertEquals(listOf("Choose an agent", "Prepared replies"), links(panel))
     Pictures.paint(panel, "10-several-agents", width = 340, height = 620)
@@ -51,7 +53,7 @@ class ChooseAgentTest : AssistantTestCase() {
       assertFalse("A modal dialog would hold the import of the project", dialog.isModal)
       dialog.performOKAction()
     }
-    val panel = openPanel { it is BackendState.SeveralAgents }
+    val panel = openPanel { it is BackendState.NotChosen }
     service.offerAgentChoice()
     waitForState { it is BackendState.Live }
     assertEquals(1, dialogs)
@@ -67,7 +69,7 @@ class ChooseAgentTest : AssistantTestCase() {
   fun `test the choice put off when the project opens isn't asked for again`() {
     installTwo()
     onDialog { dialog, _ -> dialog.doCancelAction() }
-    val panel = openPanel { it is BackendState.SeveralAgents }
+    val panel = openPanel { it is BackendState.NotChosen }
     service.offerAgentChoice()
     PlatformTestUtil.waitWithEventsDispatching({ "No dialog" }, { dialogs == 1 }, 10)
     askQuestion()
@@ -83,7 +85,7 @@ class ChooseAgentTest : AssistantTestCase() {
       buttons.first { it.text == "Claude Code" }.isSelected = true
       dialog.performOKAction()
     }
-    val panel = openPanel { it is BackendState.SeveralAgents }
+    val panel = openPanel { it is BackendState.NotChosen }
     askQuestion()
     assertEquals(AgentChoice.Chosen(AgentType.CLAUDE), settings.choice)
     assertFalse(lastMessage.text, lastMessage.text.contains(FAKE_REPLY))
@@ -96,7 +98,7 @@ class ChooseAgentTest : AssistantTestCase() {
   fun `test the person isn't asked twice`() {
     installTwo()
     onDialog { dialog, _ -> dialog.doCancelAction() }
-    val panel = openPanel { it is BackendState.SeveralAgents }
+    val panel = openPanel { it is BackendState.NotChosen }
     askQuestion()
     askQuestion()
     assertEquals(1, dialogs)
@@ -109,7 +111,7 @@ class ChooseAgentTest : AssistantTestCase() {
   fun `test the question can be answered before it is asked`() {
     installTwo()
     onDialog { dialog, _ -> dialog.performOKAction() }
-    val panel = openPanel { it is BackendState.SeveralAgents }
+    val panel = openPanel { it is BackendState.NotChosen }
     UIUtil.findComponentsOfType(panel, ActionLink::class.java).first { it.text == "Choose an agent" }.doClick()
     waitForState { it is BackendState.Live }
     assertEquals(listOf("Codex"), links(panel))
@@ -124,7 +126,7 @@ class ChooseAgentTest : AssistantTestCase() {
   @Test
   fun `test the notice isn't cut off`() {
     installTwo()
-    val panel = openPanel { it is BackendState.SeveralAgents }
+    val panel = openPanel { it is BackendState.NotChosen }
     for (width in listOf(340, 260, 500)) {
       panel.setSize(width, 620)
       Pictures.layOutOnce(panel)
@@ -132,6 +134,62 @@ class ChooseAgentTest : AssistantTestCase() {
       assertTrue("$width: ${link.bounds}", link.height > 0)
       assertEquals("$width: the link isn't visible as a whole", link.height, link.visibleRect.height)
     }
+  }
+
+  @Test
+  fun `test the only agent gets nothing until the person lets it`() {
+    useAgents().install(AgentType.CLAUDE)
+    onDialog { dialog, buttons ->
+      assertEquals(emptyList<JBRadioButton>(), buttons)
+      assertTrue(texts(dialog.panel), texts(dialog.panel).contains("Claude Code is on this machine. May it answer in the assistant?"))
+      assertTrue(texts(dialog.panel), texts(dialog.panel).contains("The agent gets the task, your code in it and the result of the check"))
+      Pictures.paint(dialog.panel, "14-let-the-only-agent")
+      dialog.doCancelAction()
+    }
+    val panel = openPanel { it is BackendState.NotChosen }
+    assertEquals(listOf("Use Claude Code", "Prepared replies"), links(panel))
+    Pictures.paint(panel, "15-only-agent", width = 340, height = 620)
+    service.offerAgentChoice()
+    PlatformTestUtil.waitWithEventsDispatching({ "No dialog" }, { dialogs == 1 }, 10)
+
+    finishCheck(wrongAnswer)
+    assertFalse(lastMessage.text, lastMessage.text.contains(FAKE_REPLY))
+    askQuestion()
+    assertFalse(lastMessage.text, lastMessage.text.contains(FAKE_REPLY))
+    assertEquals(1, dialogs)
+  }
+
+  @Test
+  fun `test the only agent answers after the person lets it`() {
+    useAgents().install(AgentType.CLAUDE)
+    onDialog { dialog, _ -> dialog.performOKAction() }
+    val panel = openPanel { it is BackendState.NotChosen }
+    service.offerAgentChoice()
+    waitForState { it == BackendState.Live(AgentType.CLAUDE) }
+    assertEquals(AgentChoice.Chosen(AgentType.CLAUDE), settings.choice)
+    askQuestion()
+    assertTrue(lastMessage.text, lastMessage.text.contains(FAKE_REPLY))
+    assertEquals(listOf("Claude Code"), links(panel))
+    assertEquals(1, dialogs)
+  }
+
+  @Test
+  fun `test after a refusal only a new agent is a reason to ask again`() {
+    val agents = useAgents()
+    agents.install(AgentType.CLAUDE)
+    onDialog { dialog, _ -> dialog.doCancelAction() }
+    openPanel { it is BackendState.NotChosen }
+    askQuestion()
+    assertEquals(1, dialogs)
+
+    // The next start of the IDE
+    backends.forgetTheQuestion()
+    askQuestion()
+    assertEquals(1, dialogs)
+
+    agents.install(AgentType.CODEX)
+    askQuestion()
+    assertEquals(2, dialogs)
   }
 
   @Test
@@ -145,6 +203,7 @@ class ChooseAgentTest : AssistantTestCase() {
     Pictures.paint(panel, "13-no-agent", width = 340, height = 620)
 
     agents.install(AgentType.CLAUDE)
+    settings.choice = AgentChoice.Chosen(AgentType.CLAUDE)
     UIUtil.findComponentsOfType(panel, ActionLink::class.java).first { it.text == "Check again" }.doClick()
     waitForState { it is BackendState.Live }
     askQuestion()
@@ -190,6 +249,8 @@ class ChooseAgentTest : AssistantTestCase() {
     val interceptor = object : UiInterceptors.UiInterceptor<ChooseAgentDialog>(ChooseAgentDialog::class.java) {
       override fun doIntercept(component: ChooseAgentDialog) {
         dialogs++
+        // An interceptor works once, and a second dialog has to be counted too
+        onDialog(action)
         action(component, UIUtil.findComponentsOfType(component.panel, JBRadioButton::class.java))
       }
     }
@@ -223,8 +284,8 @@ class ChooseAgentTest : AssistantTestCase() {
   private fun links(panel: AssistantPanel): List<String> =
     UIUtil.findComponentsOfType(panel, ActionLink::class.java).filter { it.isVisible }.map { it.text }
 
-  private fun texts(panel: AssistantPanel): String = UIUtil.findComponentsOfType(panel, MessageText::class.java).joinToString("\n") {
-    it.document.getText(0, it.document.length)
+  private fun texts(panel: JComponent): String = UIUtil.findComponentsOfType(panel, JEditorPane::class.java).joinToString("\n") {
+    it.document.getText(0, it.document.length).trim()
   }
 
   companion object {

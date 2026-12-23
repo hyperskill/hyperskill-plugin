@@ -14,7 +14,7 @@ import org.hyperskill.academy.assistant.agent.AgentType
 import org.hyperskill.academy.learning.EduUtilsKt.isEduProject
 
 /**
- * The switches of the prototype, the registry keys from `hs-ai-assistant.xml`. What a learner may want to change is
+ * The switches of the assistant, the registry keys from `hs-ai-assistant.xml`. What a learner may want to change is
  * in [AgentSettings].
  */
 internal object AssistantSettings {
@@ -35,7 +35,7 @@ internal object AssistantSettings {
 
 /** Who answers in the assistant. */
 internal sealed interface AgentChoice {
-  /** The person has not chosen yet. A single agent answers without a question, and when there are several, the person is asked. */
+  /** The person has not chosen yet. No agent gets anything until they have, also when there is only one: it works under their account. */
   data object Undecided : AgentChoice
 
   /** No agent, only the prepared replies of the plugin. */
@@ -75,6 +75,13 @@ internal class AgentSettings : SimplePersistentStateComponent<AgentSettings.Agen
     state.models = state.models.with(agent.id, model)
   }
 
+  /** Whether the person has already been asked about each of [agents] and has not wanted to choose. They aren't asked again. */
+  fun isPutOff(agents: List<AgentType>): Boolean = agents.all { it.id in state.putOff }
+
+  fun putOff(agents: List<AgentType>) {
+    state.putOff = (state.putOff + agents.map { it.id }).toMutableSet()
+  }
+
   private fun Map<String, String>.with(key: String, value: String?): MutableMap<String, String> =
     (if (value.isNullOrBlank()) this - key else this + (key to value.trim())).toMutableMap()
 
@@ -82,6 +89,7 @@ internal class AgentSettings : SimplePersistentStateComponent<AgentSettings.Agen
     var agent: String? by string()
     var paths: MutableMap<String, String> by map()
     var models: MutableMap<String, String> by map()
+    var putOff: MutableSet<String> by stringSet()
   }
 
   companion object {

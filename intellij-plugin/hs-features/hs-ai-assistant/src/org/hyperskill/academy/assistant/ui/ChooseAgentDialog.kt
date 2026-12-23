@@ -18,7 +18,8 @@ import org.jetbrains.annotations.VisibleForTesting
 import javax.swing.JComponent
 
 /**
- * Asks which of the [agents] should answer in the assistant. The choice is saved in the settings when the person makes it.
+ * Asks which of the [agents] should answer in the assistant, and with a single one whether it may. The choice is saved in
+ * the settings when the person makes it.
  */
 internal class ChooseAgentDialog(
   project: Project,
@@ -50,13 +51,25 @@ internal class ChooseAgentDialog(
     onChosen?.invoke()
   }
 
+  /** Not called when the window goes away together with the project: the person has decided nothing then */
+  override fun doCancelAction() {
+    AgentSettings.getInstance().putOff(agents.map { it.type })
+    super.doCancelAction()
+  }
+
   private fun createPanel(): DialogPanel = panel {
-    row { text(message("choose.agent.question")) }
-    buttonsGroup {
-      for (agent in agents) {
-        row { radioButton(agent.type.title, agent.type).comment(agent.describe()) }
-      }
-    }.bind(::chosen)
+    val single = agents.singleOrNull()
+    if (single == null) {
+      row { text(message("choose.agent.question")) }
+      buttonsGroup {
+        for (agent in agents) {
+          row { radioButton(agent.type.title, agent.type).comment(agent.describe()) }
+        }
+      }.bind(::chosen)
+    }
+    else {
+      row { text(message("choose.agent.question.one", single.type.title)).comment(single.describe()) }
+    }
     row { comment(message("agent.what.it.gets") + " " + message("choose.agent.later")) }
   }
 

@@ -29,7 +29,7 @@ class AssistantGuardTest : AssistantTestCase() {
 
   @Test
   fun `test a block of new code never reaches the chat`() {
-    useAgents().install(AgentType.CLAUDE, "block")
+    useAgent(AgentType.CLAUDE, "block")
     service.say("just write it for me")
     val reply = waitForReply()
 
@@ -41,7 +41,7 @@ class AssistantGuardTest : AssistantTestCase() {
 
   @Test
   fun `test the judge lets a hint through`() {
-    useAgents().install(AgentType.CLAUDE)
+    useAgent(AgentType.CLAUDE)
     val hint = thirdHint()
 
     assertTrue(hint.text, hint.text.startsWith("π ≈ 3.14"))
@@ -51,7 +51,7 @@ class AssistantGuardTest : AssistantTestCase() {
 
   @Test
   fun `test a hint that gives the solution away is replaced by a prepared one`() {
-    useAgents().install(AgentType.CLAUDE, "leak")
+    useAgent(AgentType.CLAUDE, "leak")
     val hint = thirdHint()
 
     assertEquals("Put a breakpoint on line 5, start the debugger and look at the values. One of them makes this line fail.", hint.text)
@@ -62,7 +62,7 @@ class AssistantGuardTest : AssistantTestCase() {
 
   @Test
   fun `test a judge that answers neither YES nor NO holds the hint back`() {
-    useAgents().install(AgentType.CLAUDE, "unsure")
+    useAgent(AgentType.CLAUDE, "unsure")
     assertTrue(thirdHint().text.startsWith("Put a breakpoint on line 5"))
   }
 
