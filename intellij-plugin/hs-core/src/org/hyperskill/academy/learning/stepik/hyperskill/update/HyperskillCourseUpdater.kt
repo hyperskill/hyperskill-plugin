@@ -6,10 +6,7 @@ import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.progress.runBlockingCancellable
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.util.text.StringUtil
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.hyperskill.academy.learning.*
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.EduFile
@@ -27,22 +24,24 @@ import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.notification.EduNotificationManager
 import org.hyperskill.academy.learning.stepik.hyperskill.HyperskillLanguages
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector
-import org.hyperskill.academy.learning.stepik.hyperskill.createTopicLesson
-import org.hyperskill.academy.learning.stepik.hyperskill.createTopicsSection
 import org.hyperskill.academy.learning.stepik.hyperskill.eduEnvironment
 import org.hyperskill.academy.learning.stepik.hyperskill.settings.HyperskillSettings
 import org.hyperskill.academy.learning.stepik.showUpdateAvailableNotification
 import org.hyperskill.academy.learning.submissions.isSignificantlyAfter
 import org.hyperskill.academy.learning.update.UpdateUtils
 import org.hyperskill.academy.learning.update.UpdateUtils.shouldFrameworkLessonBeUpdated
-import org.hyperskill.academy.learning.update.UpdateUtils.updateFrameworkLessonFiles
 import org.hyperskill.academy.learning.update.UpdateUtils.updateTaskDescription
-import org.hyperskill.academy.learning.update.elements.TaskUpdateInfo
 import org.hyperskill.academy.learning.yaml.YamlFormatSynchronizer
 import org.jetbrains.annotations.VisibleForTesting
 import java.io.IOException
 import java.util.*
 
+/**
+ * Brings what has changed on the server to [course].
+ *
+ * The course has two independent parts: the project, which [HyperskillProjectUpdater] updates as a whole,
+ * and the problems of the topics that the learner has opened, which are updated one by one.
+ */
 class HyperskillCourseUpdater(private val project: Project, val course: HyperskillCourse) {
   // TODO(rewrite using coroutines)
   private fun HyperskillProject.getCourseFromServer(): HyperskillCourse? {
@@ -61,18 +60,12 @@ class HyperskillCourseUpdater(private val project: Project, val course: Hyperski
       taskToTopics = topics
       val lessonFromServer = connector.getLesson(this) ?: return null
       addLesson(lessonFromServer)
-      if (isFeatureEnabled(EduExperimentalFeatures.NEW_COURSE_UPDATE)) {
-        val topicsMirrored = runBlockingCancellable {
-          addTopicSectionToRemoteCourseIfAbsent(hyperskillCourse)
-        }
-        if (!topicsMirrored) return null
-      }
       init(this, false)
     }
   }
 
   fun updateCourse(onFinish: (isUpdated: Boolean) -> Unit) {
-    fun getProblemsUpdate(): List<TaskUpdateInfo> {
+    fun getProblemsUpdate(): List<ProblemUpdate> {
       // Check both legacy problem lesson format and new topics section for backward compatibility
       val legacyProblemLesson = course.getProblemsLesson()
       val newProblemLessons = course.getTopicsSection()?.lessons ?: emptyList()
@@ -117,11 +110,11 @@ class HyperskillCourseUpdater(private val project: Project, val course: Hyperski
     }
   }
 
-  private fun Lesson.getProblemsUpdates(): List<TaskUpdateInfo> {
+  private fun Lesson.getProblemsUpdates(): List<ProblemUpdate> {
     val tasksFromServer = HyperskillConnector.getInstance().getProblems(this.course, this)
     val localTasks = taskList.associateBy { it.id }
 
-    val result = mutableListOf<TaskUpdateInfo>()
+    val result = mutableListOf<ProblemUpdate>()
     for (serverTask in tasksFromServer) {
       val localTask = localTasks[serverTask.id]
       if (localTask != null) {
@@ -129,7 +122,7 @@ class HyperskillCourseUpdater(private val project: Project, val course: Hyperski
         val serverTaskIsDifferent = taskIsDifferent(localTask, serverTask)
         serverTask.parent = localTask.lesson
         if (localTaskIsExpired || serverTaskIsDifferent) {
-          result.add(TaskUpdateInfo(localTask, serverTask))
+          result.add(ProblemUpdate(localTask, serverTask))
         }
       }
     }
@@ -169,32 +162,14 @@ class HyperskillCourseUpdater(private val project: Project, val course: Hyperski
     }
 
   @VisibleForTesting
-  fun doUpdate(remoteCourse: HyperskillCourse?, problemsUpdates: List<TaskUpdateInfo>) {
+  fun doUpdate(remoteCourse: HyperskillCourse?, problemsUpdates: List<ProblemUpdate>) {
     if (remoteCourse != null) {
-      if (isFeatureEnabled(EduExperimentalFeatures.NEW_COURSE_UPDATE)) {
-        runBlockingCancellable {
-          HyperskillCourseUpdaterNew(project, course).update(remoteCourse)
-        }
-        doAfterUpdate()
-        return
+      runBlockingCancellable {
+        HyperskillProjectUpdater(project, course).update(remoteCourse)
       }
-
-      updateCourse(remoteCourse)
-      updateProjectLesson(remoteCourse)
     }
     updateProblems(problemsUpdates)
 
-    // update environment at the end as it requires project reload
-    if (remoteCourse != null && remoteCourse.environment != course.environment) {
-      course.updateDate = Date()
-      course.environment = remoteCourse.environment
-      YamlFormatSynchronizer.saveItemWithRemoteInfo(course)
-      ProjectManager.getInstance().reloadProject(project)
-    }
-    doAfterUpdate()
-  }
-
-  private fun doAfterUpdate() {
     UpdateUtils.navigateToTaskAfterUpdate(project)
 
     @Suppress("DialogTitleCapitalization")
@@ -209,59 +184,11 @@ class HyperskillCourseUpdater(private val project: Project, val course: Hyperski
     }
   }
 
-  /**
-   * @return `false` if the topics could not be mirrored completely, in which case the reconstructed remote course
-   * is missing content that exists locally and must not be used to update the project.
-   */
-  @VisibleForTesting
-  suspend fun addTopicSectionToRemoteCourseIfAbsent(remoteCourse: HyperskillCourse): Boolean {
-    if (remoteCourse.getTopicsSection() != null) return true
-
-    val topicSection = course.getTopicsSection()
-    val localTopics = topicSection?.lessons ?: return true
-
-    val remoteTopicsSection = remoteCourse.createTopicsSection()
-    for (topic in localTopics) {
-      val remoteSteps = withContext(Dispatchers.IO) {
-        HyperskillConnector.getInstance().getProblems(course, topic).associateBy { it.id }
-      }
-      // `getProblems` reports any request failure as an empty list, so an empty response for a topic that has tasks
-      // locally is indistinguishable from a network error. Leaving the topic out of the remote course would make the
-      // updater treat it as deleted on the server and erase the learner's files, so give up on the whole update.
-      if (remoteSteps.isEmpty() && topic.taskList.isNotEmpty()) {
-        LOG.warn("No problems loaded for topic `${topic.name}`, skipping the course update")
-        return false
-      }
-
-      val remoteTopic = remoteTopicsSection.createTopicLesson(topic.presentableName)
-      for (step in topic.taskList) {
-        val remoteTask = remoteSteps[step.id] ?: continue
-        remoteTopic.addTask(remoteTask)
-      }
-      remoteTopic.init(remoteTopicsSection, false)
-    }
-    return true
-  }
-
-  private fun updateCourse(remoteCourse: HyperskillCourse) {
+  private fun updateProblems(problemsUpdates: List<ProblemUpdate>) {
     invokeAndWaitIfNeeded {
       if (project.isDisposed) return@invokeAndWaitIfNeeded
 
-      course.description = remoteCourse.description
-      course.hyperskillProject ?: return@invokeAndWaitIfNeeded
-      remoteCourse.hyperskillProject ?: return@invokeAndWaitIfNeeded
-      course.hyperskillProject!!.title = remoteCourse.hyperskillProject!!.title
-      course.hyperskillProject!!.description = remoteCourse.hyperskillProject!!.description
-    }
-  }
-
-  private fun updateProblems(problemsUpdates: List<TaskUpdateInfo>) {
-    invokeAndWaitIfNeeded {
-      if (project.isDisposed) return@invokeAndWaitIfNeeded
-
-      problemsUpdates.forEach {
-        val localTask = it.localItem
-        val taskFromServer = it.remoteItem
+      for ((localTask, taskFromServer) in problemsUpdates) {
         val hasLocalTaskBecomeSupported = localTask is UnsupportedTask && taskFromServer !is UnsupportedTask
         if (hasLocalTaskBecomeSupported) {
           replaceTaskInCourse(localTask, taskFromServer)
@@ -270,17 +197,19 @@ class HyperskillCourseUpdater(private val project: Project, val course: Hyperski
           // if name of remote task changes name of dir local task will not
           GeneratorUtils.createTaskContent(project, taskFromServer, localTask.getDir(project.courseDir)!!)
         }
-        updateTaskDescription(project, localTask, taskFromServer)
-        if (localTask.presentableName != taskFromServer.presentableName) {
-          localTask.customPresentableName = taskFromServer.presentableName
+
+        val task = if (hasLocalTaskBecomeSupported) taskFromServer else localTask
+        updateTaskDescription(project, task, taskFromServer)
+        if (task.presentableName != taskFromServer.presentableName) {
+          task.customPresentableName = taskFromServer.presentableName
         }
-        localTask.updateDate = taskFromServer.updateDate
-        localTask.status = taskFromServer.status
-        localTask.feedback = taskFromServer.feedback
-        if (localTask is RemoteEduTask && taskFromServer is RemoteEduTask) {
-          localTask.checkProfile = taskFromServer.checkProfile
+        task.updateDate = taskFromServer.updateDate
+        task.status = taskFromServer.status
+        task.feedback = taskFromServer.feedback
+        if (task is RemoteEduTask && taskFromServer is RemoteEduTask) {
+          task.checkProfile = taskFromServer.checkProfile
         }
-        YamlFormatSynchronizer.saveItemWithRemoteInfo(localTask)
+        YamlFormatSynchronizer.saveItemWithRemoteInfo(task)
       }
     }
   }
@@ -290,46 +219,15 @@ class HyperskillCourseUpdater(private val project: Project, val course: Hyperski
     lesson.removeItem(localTask)
     lesson.addItem(localTask.index - 1, taskFromServer)
     taskFromServer.index = localTask.index
+    // The files stay in the directory of the local task
+    val title = taskFromServer.presentableName
     taskFromServer.name = localTask.name
+    taskFromServer.customPresentableName = title.takeIf { it != localTask.name }
   }
 
-  private fun updateProjectLesson(remoteCourse: HyperskillCourse) {
-    val lesson = course.getProjectLesson() ?: return
-    val remoteLesson = remoteCourse.getProjectLesson() ?: return
-
-    LOG.warn("UPDATE_PROJECT_LESSON_START: timestamp=${System.currentTimeMillis()}, thread=${Thread.currentThread().name}")
-
-    invokeAndWaitIfNeeded {
-      if (project.isDisposed) return@invokeAndWaitIfNeeded
-
-      for ((task, remoteTask) in lesson.taskList.zip(remoteLesson.taskList)) {
-        LOG.warn("UPDATE_PROJECT_LESSON: checking task='${task.name}' (id=${task.id}), status=${task.status}, " +
-                 "localUpdateDate=${task.updateDate}, remoteUpdateDate=${remoteTask.updateDate}, " +
-                 "needsUpdate=${task.updateDate.before(remoteTask.updateDate)}, timestamp=${System.currentTimeMillis()}")
-        if (!task.updateDate.before(remoteTask.updateDate)) continue
-
-        // Only update unchecked tasks. updateFrameworkLessonFiles preserves locally changed learner files.
-        val isCurrentTask = lesson.currentTaskIndex + 1 == task.index
-        val shouldUpdateFiles = task.status == CheckStatus.Unchecked
-        LOG.warn("UPDATE_PROJECT_LESSON: task='${task.name}' needs update, status=${task.status}, " +
-                 "isCurrentTask=$isCurrentTask, shouldUpdateFiles=$shouldUpdateFiles")
-        if (shouldUpdateFiles) {
-          // With current logic of next/prev action for hyperskill tasks
-          // update of non-test files makes sense only for first task
-          updateFrameworkLessonFiles(project, lesson, task, remoteTask, task.index == 1)
-        }
-
-        updateTaskDescription(project, task, remoteTask)
-        task.updateDate = remoteTask.updateDate
-        YamlFormatSynchronizer.saveItemWithRemoteInfo(task)
-      }
-
-      val courseDir = project.courseDir
-      for (additionalFile in remoteCourse.additionalFiles) {
-        GeneratorUtils.createChildFile(project, courseDir, additionalFile.name, additionalFile.contents)
-      }
-    }
-  }
+  /** A problem of a topic and what the server has for it now */
+  @VisibleForTesting
+  data class ProblemUpdate(val localTask: Task, val taskFromServer: Task)
 
   companion object {
     private val LOG: Logger = Logger.getInstance(HyperskillCourseUpdater::class.java)

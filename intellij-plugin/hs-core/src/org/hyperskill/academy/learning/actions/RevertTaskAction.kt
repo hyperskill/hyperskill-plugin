@@ -4,7 +4,6 @@ import com.intellij.ide.projectView.ProjectView
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.RightAlignedToolbarAction
-import com.intellij.openapi.extensions.ExtensionPointName
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.MessageDialogBuilder
@@ -55,18 +54,12 @@ class RevertTaskAction : DumbAwareAction(), RightAlignedToolbarAction {
     @NonNls
     const val ACTION_ID: String = "HyperskillEducational.RefreshTask"
 
-    val EP_NAME: ExtensionPointName<RevertTaskExtension> = ExtensionPointName.create("HyperskillEducational.revertTaskExtension")
-
     @VisibleForTesting
     fun revert(project: Project, task: Task) {
       task.apply {
         revertTaskFiles(project)
         revertTaskParameters()
         YamlFormatSynchronizer.saveItem(this)
-      }
-
-      EP_NAME.forEachExtensionSafe {
-        it.onTaskReversion(project, task)
       }
 
       EditorNotifications.getInstance(project).updateAllNotifications()
@@ -79,9 +72,5 @@ class RevertTaskAction : DumbAwareAction(), RightAlignedToolbarAction {
       TaskToolWindowView.getInstance(project).readyToCheck()
       updateCourseProgress(project)
     }
-  }
-
-  fun interface RevertTaskExtension {
-    fun onTaskReversion(project: Project, task: Task)
   }
 }

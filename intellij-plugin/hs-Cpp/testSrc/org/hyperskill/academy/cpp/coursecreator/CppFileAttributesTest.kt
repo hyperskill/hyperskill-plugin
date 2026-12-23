@@ -29,12 +29,8 @@ class CppFileAttributesTest(
       arrayOf("cmake-build-123/", expected(excludedFromArchive = true)),
       arrayOf("cmake-build-123/subfile", expected(excludedFromArchive = true)),
 
-      arrayOf("test-framework/", expected(excludedFromArchive = true)),
-      arrayOf("test-framework/subfile", expected(excludedFromArchive = true)),
-
       // in subfolders
-      arrayOf("subfolder/cmake-build-123/", expected(excludedFromArchive = false)),
-      arrayOf("subfolder/test-framework/", expected(excludedFromArchive = false))
+      arrayOf("subfolder/cmake-build-123/", expected(excludedFromArchive = false))
     )
   }
 

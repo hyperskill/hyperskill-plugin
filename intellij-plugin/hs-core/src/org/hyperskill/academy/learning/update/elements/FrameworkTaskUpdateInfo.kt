@@ -6,7 +6,6 @@ import com.intellij.openapi.application.writeAction
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.util.io.ReadOnlyAttributeUtil
 import org.hyperskill.academy.learning.courseDir
@@ -131,10 +130,13 @@ data class FrameworkTaskUpdateInfo(
 
   @Throws(IOException::class, IllegalStateException::class)
   private suspend fun updateTaskDirectory(project: Project, localLesson: FrameworkLesson) {
-    val newTaskDir = if (localItem.name != remoteItem.name) {
+    // `name` of the local task is the name of its directory, which can't have all the symbols of the title
+    val newTaskDir = if (localItem.presentableName != remoteItem.presentableName) {
       createTaskDirectoryWithNewName(project, localLesson)
     }
     else {
+      remoteItem.name = localItem.name
+      remoteItem.customPresentableName = localItem.customPresentableName
       localItem.getTaskDirectory(project) ?: error("Failed to find local task dir: ${localLesson.name}")
     }
 
@@ -151,11 +153,9 @@ data class FrameworkTaskUpdateInfo(
 
     val lessonDir = localLesson.getDir(project.courseDir) ?: error("Failed to find local lesson dir on update: ${localLesson.name}")
 
-    val newTaskDir = writeAction {
-      VfsUtil.createDirectoryIfMissing(lessonDir, remoteItem.name)
+    return withContext(Dispatchers.IO) {
+      GeneratorUtils.createUniqueDir(lessonDir, remoteItem)
     }
-
-    return newTaskDir
   }
 
   private suspend fun removeFile(taskDir: VirtualFile, fileName: String) = writeAction {

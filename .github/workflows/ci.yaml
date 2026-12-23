@@ -26,18 +26,18 @@ jobs:
       fail-fast: false
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 1
 
       - name: Setup Corretto JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version-file: '.java-version'
           distribution: 'corretto'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Resolve plugin version
         run: |
@@ -57,5 +57,30 @@ jobs:
       - name: Run tests
         run: ./gradlew :intellij-plugin:test :hs-edu-format:test :hs-framework-storage:test -PenvironmentName=${{ matrix.environmentName }} -PpluginVersion=${{ env.VERSION }}
 
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-reports-${{ matrix.environmentName }}
+          path: |
+            **/build/reports/tests
+            **/build/test-results/**/*.xml
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # The verifier is one more process, of about 1 GB, and jobs lost their runner at this step
+      - name: Stop the daemons of the tests
+        run: |
+          ./gradlew --stop
+          pkill -f org.jetbrains.kotlin.daemon.KotlinCompileDaemon || true
+
       - name: Verify plugin
         run: ./gradlew verifyPlugin -PenvironmentName=${{ matrix.environmentName }} -PpluginVersion=${{ env.VERSION }}
+
+      # Only the runs on `main` write the cache, and GitHub keeps 10 GB of it for the whole repository.
+      # The archives of the IDEs take more than 5 GB for one platform version, so they would push everything else out
+      - name: Keep the IDEs out of the cache
+        if: always()
+        run: |
+          IDES="${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1"
+          rm -rf "$IDES/com.jetbrains.intellij.idea" "$IDES/com.jetbrains.intellij.clion" "$IDES/com.jetbrains.intellij.pycharm"

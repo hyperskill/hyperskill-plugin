@@ -73,6 +73,10 @@ object EduActionUtils {
           UIUtil.dispatchAllInvocationEvents()
         }
         future[10, TimeUnit.MILLISECONDS]
+        // The task may have posted events after the previous dispatch, e.g. `CheckListener.afterCheck` of `CheckAction`
+        runWithoutWriteIntentLock {
+          UIUtil.dispatchAllInvocationEvents()
+        }
         return
       }
       catch (e: InterruptedException) {

@@ -12,6 +12,7 @@ of the Hyperskill API, so the tests need no account and see the same data on eve
 | `javascript stage in free mode`       | 220, Coffee Machine (JavaScript)  | Free IntelliJ IDEA has no Node.js: the website gets 404, the IDE says why   |
 | `sql stage checked remotely`          | 272, Library Management System    | `main.sql` sent to the server, which tests it: wrong, then correct; Next    |
 | `sql step stage`                      | 358, Databases for Sales          | A `sql` step: `query.sql` sent as the answer, correct; Next                 |
+| `next stage from a slow server`       | 272, Library Management System    | The dialog while the next stage's files are loading: cancelled, then waited for |
 | `courses before the login`            | None, the courses are made up     | The dialog that opens by itself, its courses in free IDEA and in a paid one |
 | `java stage with the assistant`       | 113, Simple Chat Bot with Java    | The [AI assistant](AiAssistantPrototype.md): hints, walkthrough, Next       |
 | `topic with the assistant`            | None, a topic made up for it      | Theory, a question, a problem with code and the next topic, with its help   |

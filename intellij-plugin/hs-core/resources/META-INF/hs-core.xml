@@ -93,13 +93,6 @@
                     interface="org.hyperskill.academy.learning.navigation.TaskNavigationExtension"
                     dynamic="true"/>
 
-    <extensionPoint qualifiedName="HyperskillEducational.revertTaskExtension"
-                    interface="org.hyperskill.academy.learning.actions.RevertTaskAction$RevertTaskExtension"
-                    dynamic="true"/>
-    <extensionPoint qualifiedName="HyperskillEducational.remoteEnvHelper"
-                    interface="org.hyperskill.academy.learning.RemoteEnvHelper"
-                    dynamic="true"/>
-
     <extensionPoint qualifiedName="HyperskillEducational.courseMetadataProcessor"
                     interface="org.hyperskill.academy.learning.newproject.CourseMetadataProcessor"
                     dynamic="true"/>
@@ -140,10 +133,6 @@
     <action id="HyperskillEducational.ToggleRestServices"
             class="org.hyperskill.academy.learning.actions.ToggleRestServicesAction"
             internal="true"/>
-
-    <action id="HyperskillEducational.LessonCard-left" class="com.intellij.openapi.actionSystem.EmptyAction" use-shortcut-of="EditorLeft"/>
-    <action id="HyperskillEducational.LessonCard-right" class="com.intellij.openapi.actionSystem.EmptyAction"
-            use-shortcut-of="EditorRight"/>
 
     <group id="HyperskillEducational.LearnAndTeachFileMenu"
            class="org.hyperskill.academy.learning.newproject.LearnAndTeachFileMenuGroup"
@@ -279,10 +268,6 @@
     <editorNotificationProvider implementation="org.hyperskill.academy.learning.yaml.GeneratedRemoteInfoNotificationProvider"/>
 
     <writingAccessProvider implementation="org.hyperskill.academy.learning.editor.EditableFileProvider"/>
-
-    <experimentalFeature id="hyperskill.course.update.new" percentOfUsers="100">
-      <description>Enable the new course update functionality to provide more efficient course updates</description>
-    </experimentalFeature>
 
     <iconMapper mappingFile="EduToolsIconMappings.json"/>
     <themeMetadataProvider path="HyperskillAcademyPlugin.themeMetadata.json"/>

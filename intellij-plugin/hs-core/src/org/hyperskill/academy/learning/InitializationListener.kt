@@ -75,7 +75,7 @@ class InitializationListener : AppLifecycleListener, DynamicPluginListener {
       propertiesComponent.setValue(STEPIK_AUTH_RESET, true)
     }
 
-    if (!RemoteEnvHelper.isRemoteDevServer() && isEducationalIde()) {
+    if (isEducationalIde()) {
       showSwitchFromEduNotification()
     }
   }
@@ -110,7 +110,7 @@ class InitializationListener : AppLifecycleListener, DynamicPluginListener {
    * Someone who has used the plugin before, logged in or opened a course, needs no greeting: they get none after an update either
    */
   private fun needsGreeting(): Boolean {
-    if (RemoteEnvHelper.isRemoteDevServer() || isEducationalIde()) return false
+    if (isEducationalIde()) return false
     if (HyperskillSettings.INSTANCE.account != null) return false
     return CoursesStorage.getInstance().state.courses.none { it.type == HYPERSKILL }
   }

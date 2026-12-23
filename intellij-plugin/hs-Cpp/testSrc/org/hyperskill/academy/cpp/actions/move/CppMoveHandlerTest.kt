@@ -6,7 +6,7 @@ import org.hyperskill.academy.learning.actions.move.MoveHandlerTestBase
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.junit.Test
 
-class CppMoveHandlerTest : MoveHandlerTestBase(cppLanguage, environment = "Catch") {
+class CppMoveHandlerTest : MoveHandlerTestBase(cppLanguage) {
 
   @Test
   fun `test do not forbid move refactoring for functions`() {

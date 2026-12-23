@@ -9,6 +9,7 @@ import org.hyperskill.academy.learning.StudyTaskManager
 import org.hyperskill.academy.learning.actions.NextTaskAction
 import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.courseFormat.Course
+import org.hyperskill.academy.learning.courseFormat.FrameworkLesson
 import org.hyperskill.academy.learning.courseFormat.ext.getVirtualFile
 import org.hyperskill.academy.learning.findTask
 import org.hyperskill.academy.learning.testAction
@@ -140,6 +141,26 @@ class LearnerYamlLoadingTest : EduTestCase() {
     UIUtil.dispatchAllInvocationEvents()
     assertTrue(isEditableAfterLoading("lesson1/task/a.txt"))
     assertFalse(isEditableAfterLoading("lesson1/task/b.txt"))
+  }
+
+  @Test
+  fun `test the framework lesson stage on disk is current after loading`() {
+    val course = courseWithFiles {
+      frameworkLesson(isTemplateBased = false) {
+        eduTask(stepId = 1) {
+          taskFile("a.txt", "stage 1")
+        }
+        eduTask(stepId = 2) {
+          taskFile("a.txt", "stage 2")
+        }
+      }
+    }
+    moveToNextStage(course)
+    createConfigFiles(project)
+
+    loadFromYaml()
+    val lesson = StudyTaskManager.getInstance(project).course!!.lessons.first() as FrameworkLesson
+    assertEquals("task2", lesson.currentTask()?.name)
   }
 
   @Test
