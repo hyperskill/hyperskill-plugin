@@ -3,7 +3,7 @@ package org.hyperskill.academy.cpp
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
-import com.jetbrains.cidr.cpp.cmake.projectWizard.CLionProjectWizardUtils
+import com.intellij.openapi.util.Version
 import com.jetbrains.cidr.cpp.toolchains.CMakeExecutableTool
 import com.jetbrains.cidr.cpp.toolchains.CPPToolchains
 import org.hyperskill.academy.cpp.messages.EduCppBundle
@@ -33,7 +33,7 @@ val CMAKE_MINIMUM_REQUIRED_LINE_VALUE: String by lazy {
       // and make tests work
       makeCmakeExecutable()
     }
-    CLionProjectWizardUtils.getCMakeMinimumRequiredLine(CMakeExecutableTool.readCMakeVersion(CPPToolchains.getInstance().defaultToolchain))
+    cMakeMinimumRequiredLine(CMakeExecutableTool.readCMakeVersion(CPPToolchains.getInstance().defaultToolchain))
   }
 
   val progressManager = ProgressManager.getInstance()
@@ -45,6 +45,16 @@ val CMAKE_MINIMUM_REQUIRED_LINE_VALUE: String by lazy {
       override fun compute(indicator: ProgressIndicator) = cMakeVersionExtractor()
     })
   }
+}
+
+/**
+ * The same line as in the projects that CLion creates. `CLionProjectWizardUtils` of CLion makes it too, but on 2025.3
+ * this class is in a module that other plugins can't depend on
+ */
+internal fun cMakeMinimumRequiredLine(cMakeVersion: String?): String {
+  val version = cMakeVersion?.let { Version.parseVersion(it) }
+                ?: return "# cmake_minimum_required(VERSION <specify CMake version here>)\n"
+  return "cmake_minimum_required(VERSION ${version.major}.${version.minor})\n"
 }
 
 const val CMAKE_PROJECT_NAME_KEY: String = "PROJECT_NAME"
