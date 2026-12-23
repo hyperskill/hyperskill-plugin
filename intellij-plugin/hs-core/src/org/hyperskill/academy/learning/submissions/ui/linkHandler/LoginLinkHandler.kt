@@ -2,7 +2,6 @@ package org.hyperskill.academy.learning.submissions.ui.linkHandler
 
 import com.intellij.openapi.project.Project
 import com.intellij.ui.ColorUtil
-import org.hyperskill.academy.learning.RemoteEnvHelper
 import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.submissions.SubmissionsManager
 import org.hyperskill.academy.learning.submissions.ui.SubmissionsTab.Companion.SUBMISSION_PROTOCOL
@@ -27,12 +26,8 @@ class LoginLinkHandler(
   companion object {
     private const val SUBMISSION_LOGIN_URL = "${SUBMISSION_PROTOCOL}login/"
 
-    fun getLoginText(): String = if (!RemoteEnvHelper.isRemoteDevServer()) {
+    fun getLoginText(): String =
       "<a $textStyleHeader;color:#${ColorUtil.toHex(EduColors.hyperlinkColor)} href=$SUBMISSION_LOGIN_URL>" +
       EduCoreBundle.message("submissions.tab.login") + "</a>"
-    }
-    else {
-      EduCoreBundle.message("submissions.wait.user.data.being.retrieved")
-    }
   }
 }
