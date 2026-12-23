@@ -45,6 +45,8 @@
               topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
     <listener class="org.hyperskill.academy.learning.taskToolWindow.EduFileEditorManagerListener"
               topic="com.intellij.openapi.fileEditor.FileEditorManagerListener$Before"/>
+    <listener class="org.hyperskill.academy.learning.taskToolWindow.EditorHider$ToolWindowListener"
+              topic="com.intellij.openapi.wm.ex.ToolWindowManagerListener"/>
     <listener class="org.hyperskill.academy.learning.storage.LearningObjectsPersister"
               topic="org.hyperskill.academy.learning.CourseSetListener"/>
   </projectListeners>
@@ -218,9 +220,17 @@
                  description="The delay in ms before loading page by Task Description view. \nRequires project reopening"
                  defaultValue="300"/>
 
+    <registryKey key="hyperskill.course.view.stages"
+                 description="Show all stages of a Hyperskill project in the Course view, with the files under the current one"
+                 defaultValue="true"/>
+
     <applicationConfigurable groupId="tools" instance="org.hyperskill.academy.learning.settings.EduConfigurable"
                              id="Hyperskill"
                              key="settings.title" bundle="messages.EduCoreBundle"/>
+
+    <registryKey key="hyperskill.hide.editor"
+                 description="Open theory and questions without the editor: the Task tool window takes its place"
+                 defaultValue="true"/>
 
     <registryKey key="hyperskill.learning.objects.storage.type"
                  description="Controls the way the original author data is stored in the project. This setting does not affect existing course projects, it affects only newly created projects"

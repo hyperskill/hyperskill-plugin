@@ -7,17 +7,26 @@ import com.intellij.ide.projectView.ProjectViewNodeDecorator
 import com.intellij.ide.projectView.ViewSettings
 import com.intellij.ide.projectView.impl.nodes.PsiDirectoryNode
 import com.intellij.openapi.extensions.ProjectExtensionPointName
+import com.intellij.openapi.util.registry.Registry
 import com.intellij.psi.PsiManager
 import com.intellij.ui.SimpleTextAttributes
+import org.hyperskill.academy.EducationalCoreIcons.CourseView.StageAhead
+import org.hyperskill.academy.EducationalCoreIcons.CourseView.StageCurrent
+import org.hyperskill.academy.EducationalCoreIcons.CourseView.StageSolved
 import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.configurators.FakeGradleBasedLanguage
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.CourseMode
+import org.hyperskill.academy.learning.courseFormat.FrameworkLesson
 import org.hyperskill.academy.learning.courseFormat.ext.getDir
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
+import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillStage
 import org.hyperskill.academy.learning.courseFormat.tasks.EduTask
 import org.hyperskill.academy.learning.projectView.CourseViewUtils
+import org.hyperskill.academy.learning.projectView.FrameworkLessonNode
+import org.hyperskill.academy.learning.projectView.StageNode
 import org.hyperskill.academy.learning.projectView.TaskNode
+import org.hyperskill.academy.learning.stepik.hyperskill.hyperskillCourseWithFiles
 import org.junit.Test
 
 class NodesTest : CourseViewTestBase() {
@@ -270,7 +279,8 @@ class NodesTest : CourseViewTestBase() {
   }
 
   @Test
-  fun `test hyperskill course`() {
+  fun `test hyperskill course without the list of stages`() {
+    Registry.get("hyperskill.course.view.stages").setValue(false, testRootDisposable)
     courseWithFiles(courseProducer = ::HyperskillCourse) {
       frameworkLesson {
         eduTask {
@@ -301,6 +311,117 @@ class NodesTest : CourseViewTestBase() {
       |    task1.txt
     """.trimMargin()
     )
+  }
+
+  @Test
+  fun `test no files under theory and questions when the editor is hidden for them`() {
+    hyperskillCourseWithFiles {
+      lesson("Topic") {
+        theoryTask("Theory", stepId = 1) {
+          taskFile("task.txt")
+        }
+        quizTask("Question", stepId = 2) {
+          taskFile("task.txt")
+        }
+        quizTask("Data", blockName = "dataset", stepId = 3) {
+          taskFile("task.txt")
+        }
+        eduTask("Problem", stepId = 4) {
+          taskFile("task.txt")
+        }
+      }
+    }
+
+    assertCourseView(
+      """
+      |-Project
+      | -CourseNode Test Hyperskill Project
+      |  -LessonNode Topic
+      |   TaskNode Theory
+      |   TaskNode Question
+      |   -TaskNode Data
+      |    task.txt
+      |   -TaskNode Problem
+      |    task.txt
+    """.trimMargin()
+    )
+  }
+
+  @Test
+  fun `test stages of a hyperskill project`() {
+    val course = hyperskillCourseWithFiles {
+      frameworkLesson("Calculator", isTemplateBased = false) {
+        eduTask("Sum", stepId = 1) {
+          taskFile("main.txt")
+        }
+        eduTask("Average", stepId = 2) {
+          taskFile("main.txt")
+          taskFile("tests/test.txt", visible = false)
+        }
+        eduTask("Median", stepId = 3) {
+          taskFile("main.txt")
+        }
+      }
+      lesson("Lists") {
+        eduTask("First problem") {
+          taskFile("task.txt")
+        }
+      }
+    }
+    val (sum, average, median) = course.getProjectLesson()!!.taskList
+    course.stages = listOf(sum, average, median).map { HyperskillStage(it.index, it.name, it.id) }
+
+    assertCourseView(
+      """
+      |-Project
+      | -CourseNode Test Hyperskill Project
+      |  -FrameworkLessonNode Calculator 0 of 3 stages completed
+      |   -StageNode Stage 1/3: Sum
+      |    main.txt
+      |   StageNode Stage 2/3: Average
+      |   StageNode Stage 3/3: Median
+      |  -LessonNode Lists
+      |   -TaskNode First problem
+      |    task.txt
+    """.trimMargin()
+    )
+
+    sum.status = CheckStatus.Solved
+    val (sumNode, averageNode, medianNode) = stageNodes()
+    assertEquals(listOf(StageSolved, StageAhead, StageAhead), listOf(sumNode, averageNode, medianNode).map { it.icon })
+    assertEquals(listOf(true, true, false), listOf(sumNode, averageNode, medianNode).map { it.canNavigate() })
+
+    medianNode.navigate(true)
+    assertEquals("A locked stage can't be opened", sum, course.getProjectLesson()!!.currentTask())
+
+    averageNode.navigate(true)
+    assertEquals(average, course.getProjectLesson()!!.currentTask())
+    assertEquals(listOf(StageSolved, StageCurrent, StageAhead), stageNodes().map { it.icon })
+    assertCourseView(
+      """
+      |-Project
+      | -CourseNode Test Hyperskill Project
+      |  -FrameworkLessonNode Calculator 1 of 3 stages completed
+      |   StageNode Stage 1/3: Sum
+      |   -StageNode Stage 2/3: Average
+      |    main.txt
+      |   StageNode Stage 3/3: Median
+      |  -LessonNode Lists
+      |   -TaskNode First problem
+      |    task.txt
+    """.trimMargin()
+    )
+
+    val openFile = findFile("Calculator/task/main.txt")
+    val stagesWithFile = stageNodes().map { it.contains(openFile) }
+    assertEquals("The open file is looked for in the current stage only", listOf(false, true, false), stagesWithFile)
+  }
+
+  private fun stageNodes(): List<StageNode> {
+    val lesson = getCourse().lessons.first() as FrameworkLesson
+    val lessonDir = PsiManager.getInstance(project).findDirectory(lesson.getDir(project.courseDir)!!)!!
+    val lessonNode = FrameworkLessonNode.createFrameworkLessonNode(project, lessonDir, ViewSettings.DEFAULT, lesson)!!
+    return lessonNode.children.filterIsInstance<StageNode>().onEach { it.update() }
   }
 
   @Test

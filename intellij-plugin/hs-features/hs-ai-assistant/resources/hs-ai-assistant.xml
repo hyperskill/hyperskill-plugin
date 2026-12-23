@@ -1,0 +1,33 @@
+<idea-plugin package="org.hyperskill.academy.assistant">
+  <projectListeners>
+    <listener class="org.hyperskill.academy.assistant.AssistantEditorListener"
+              topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+    <listener class="org.hyperskill.academy.assistant.AssistantWindowListener"
+              topic="com.intellij.openapi.wm.ex.ToolWindowManagerListener"/>
+  </projectListeners>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <registryKey key="hyperskill.assistant.enabled"
+                 description="Shows the AI assistant in Hyperskill projects. \nRequires project reopening"
+                 defaultValue="true"/>
+    <registryKey key="hyperskill.assistant.backend"
+                 description="Who answers in the AI assistant whatever is chosen in the settings, for tests and demos: one of the command-line agents of this machine, or prepared replies. `auto` leaves the choice to the settings"
+                 defaultValue="[auto*|antigravity|claude|codex|copilot|prepared]"/>
+    <registryKey key="hyperskill.assistant.effort"
+                 description="The effort level of the agent that answers in the AI assistant: low, medium or high. Empty: the default of the agent"
+                 defaultValue="low"/>
+
+    <toolWindow id="Assistant" anchor="left" secondary="true"
+                conditionClass="org.hyperskill.academy.assistant.AssistantCondition"
+                factoryClass="org.hyperskill.academy.assistant.ui.AssistantToolWindowFactory"
+                icon="org.hyperskill.academy.assistant.AssistantIcons.ToolWindow"/>
+    <!--suppress PluginXmlValidity -->
+    <postStartupActivity implementation="org.hyperskill.academy.assistant.AssistantStartupActivity"/>
+  </extensions>
+
+  <extensions defaultExtensionNs="HyperskillEducational">
+    <checkListener implementation="org.hyperskill.academy.assistant.AssistantCheckListener"/>
+    <taskNavigationExtension implementation="org.hyperskill.academy.assistant.AssistantNavigationListener"/>
+    <optionsProvider instance="org.hyperskill.academy.assistant.ui.AssistantOptions"/>
+  </extensions>
+</idea-plugin>

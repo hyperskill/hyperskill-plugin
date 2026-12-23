@@ -341,6 +341,43 @@ class HyperskillMetricsTest : EduTestCase() {
   }
 
   @Test
+  fun `test assistant events are recorded with the page of the task and what happened`() {
+    createHyperskillCourse()
+    val stage = findTask(0, 1)
+    val problem = findTask(1, 0)
+
+    metricsService.assistantUsed(stage, "reply", reply = "hint", hintLevel = 2, agent = "claude", durationMs = 1800)
+    metricsService.assistantUsed(problem, "held_back", reply = "walkthrough", agent = "codex", reason = "gives_away")
+    metricsService.assistantUsed(null, "opened", source = "first_start")
+    serializeAndDeserializeBack()
+
+    val events = metricsService.allFrontendEvents(emptyQueue = false)
+    assertEquals(listOf(HyperskillFrontendEventType.ASSISTANT), events.map { it.action }.distinct())
+    assertEquals(listOf(stage.getRoute(), "/learn/step/4", HyperskillMetricsService.IDE_ROUTE), events.map { it.route })
+    assertEquals(listOf("reply", "held_back", "opened"), events.map { it.target })
+    assertEquals(listOf("hint", "walkthrough", null), events.map { it.context.reply })
+    assertEquals(listOf(2, null, null), events.map { it.context.hintLevel })
+    assertEquals(listOf("claude", "codex", null), events.map { it.context.agent })
+    assertEquals(listOf(null, "gives_away", null), events.map { it.context.reason })
+    assertEquals(listOf(1800L, null, null), events.map { it.context.durationMs })
+    assertEquals(listOf(null, null, "first_start"), events.map { it.context.source })
+
+    val mapper = HyperskillConnector.getInstance().objectMapper
+    val hint = mapper.writeValueAsString(events[0])
+    for (field in listOf("\"action\":\"assistant\"", "\"target\":\"reply\"", "\"reply\":\"hint\"", "\"hint_level\":2")) {
+      assertTrue(hint, hint.contains(field))
+    }
+    for (field in listOf("\"agent\":\"claude\"", "\"duration_ms\":1800")) {
+      assertTrue(hint, hint.contains(field))
+    }
+    // The server rejects `null` in the fields it stores as text
+    val opened = mapper.writeValueAsString(events[2])
+    for (field in listOf("\"reply\"", "\"hint_level\"", "\"agent\"", "\"reason\"")) {
+      assertFalse(opened, opened.contains(field))
+    }
+  }
+
+  @Test
   fun `test account loaded without a login is not recorded`() {
     logOutFakeHyperskillUser()
 

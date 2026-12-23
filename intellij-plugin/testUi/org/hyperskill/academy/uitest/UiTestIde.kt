@@ -35,6 +35,7 @@ import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteRecursively
+import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.time.Duration.Companion.minutes
@@ -54,6 +55,9 @@ object UiTestIde {
   /** Set by `scripts/coverage.init.gradle.kts`: the agent jar and where its data goes */
   private val coverageAgent: String? = System.getProperty("ui.test.coverage.agent")
   private val coverageDir: String? = System.getProperty("ui.test.coverage.dir")
+
+  /** The IDE sees the agents of this machine: without it, the plugin asks which of them may answer, and a test would use one of them */
+  private val preparedReplies = mapOf("hyperskill.assistant.backend" to "[auto|antigravity|claude|codex|copilot|prepared*]")
 
   init {
     di = DI {
@@ -85,11 +89,29 @@ object UiTestIde {
 
   val isDataGrip: Boolean get() = ideInfo.productCode == IdeInfo.DataGrip.productCode
 
+  /**
+   * The archives of 2026.2 and 2026.3 that the build extracts come without the files of the embedded browser. An installed IDE has
+   * them, and in the older versions they are a part of the runtime
+   */
+  val hasEmbeddedBrowser: Boolean
+    get() {
+      val browserPlugin = ideHome.resolve("plugins/jcef-plugin")
+      return !browserPlugin.exists() || browserPlugin.resolve("jcef").exists()
+    }
+
   fun projectsDir(testName: String): Path = workDir.resolve("projects").resolve(testName).createDirectories()
 
-  /** @param isLoggedIn whether the IDE has an account. Without one, the plugin opens the course dialog when the IDE has started */
+  /**
+   * @param registry values of registry keys, as they are written in the descriptor of the plugin
+   * @param isLoggedIn whether the IDE has an account. Without one, the plugin opens the course dialog when the IDE has started
+   */
   @OptIn(ExperimentalPathApi::class)
-  fun start(testName: String, hyperskillUrl: String, isLoggedIn: Boolean = true): BackgroundRun {
+  fun start(
+    testName: String,
+    hyperskillUrl: String,
+    registry: Map<String, String> = emptyMap(),
+    isLoggedIn: Boolean = true
+  ): BackgroundRun {
     val context = Starter.newContext(testName, TestCase(ideInfo, NoProject))
     // Starter cleans only the system directory between runs: settings and plugins of the last run would stay
     for (dir in listOf(context.paths.configDir, context.paths.pluginsDir)) {
@@ -102,6 +124,7 @@ object UiTestIde {
     writeConfig(context.paths.configDir, hyperskillUrl, isLoggedIn)
 
     context.applyVMOptionsPatch {
+      for ((key, value) in preparedReplies + registry) addSystemProperty(key, value)
       if (coverageAgent != null && coverageDir != null) {
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))
         val destFile = Path(coverageDir).createDirectories().resolve("$testName-$stamp.exec")
@@ -119,6 +142,7 @@ object UiTestIde {
    * The account has no tokens: requests go to the mock without authorization, and the token never expires,
    * so the plugin doesn't try to refresh it. The tests check both through Driver once the IDE has started.
    * The application `PropertiesComponent` keeps its values in the `PropertyService` component of `other.xml`.
+   * The last value there turns off the notification about Microsoft Defender, which covers the Check button.
    */
   private fun writeConfig(configDir: Path, hyperskillUrl: String, isLoggedIn: Boolean) {
     val options = configDir.resolve("options").createDirectories()
@@ -127,7 +151,8 @@ object UiTestIde {
       <application>
         <component name="PropertyService"><![CDATA[{
         "keyToString": {
-          "$HYPERSKILL_URL_PROPERTY": "$hyperskillUrl"
+          "$HYPERSKILL_URL_PROPERTY": "$hyperskillUrl",
+          "ignore.virus.scanning.warn.message": "true"
         }
       }]]></component>
       </application>

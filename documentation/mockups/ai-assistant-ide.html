@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI assistant in the Hyperskill Academy plugin: mockup</title>
+<style>
+  :root {
+    --bg-page: #131416;
+    --bg-editor: #1e1f22;
+    --bg-panel: #2b2d30;
+    --line: #1e1f22;
+    --line-soft: #55585e;
+    --text: #dfe1e5;
+    --text-dim: #b4b7bf;
+    --text-faint: #9499a1;
+    --accent: #3574f0;
+    --accent-fill: #2f66d6;
+    --link: #8fb3ff;
+    --green: #5fad65;
+    --red: #f07f7f;
+    --amber: #f2c55c;
+    --callout: #d6246e;
+    --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    --ui: "Inter", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg-page); color: var(--text); font: 13px/1.45 var(--ui); }
+  .page { width: 1660px; margin: 0 auto; padding: 28px 30px 36px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--text-dim); margin: 0 0 18px; font-size: 14px; }
+
+  /* IDE frame */
+  .ide { height: 980px; background: var(--bg-panel); border: 1px solid #3a3c40; border-radius: 10px; overflow: hidden;
+         display: grid; grid-template-rows: 40px 1fr 24px; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+  .toolbar { display: flex; align-items: center; gap: 14px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+  .burger { width: 16px; height: 12px; border-top: 2px solid var(--text-dim); border-bottom: 2px solid var(--text-dim); position: relative; }
+  .burger::after { content: ""; position: absolute; left: 0; right: 0; top: 3px; border-top: 2px solid var(--text-dim); }
+  .proj { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .proj .badge { width: 22px; height: 22px; border-radius: 5px; background: #2f6349; display: grid; place-items: center; font-size: 11px; }
+  .caret { color: var(--text-faint); font-size: 10px; }
+  .spacer { flex: 1; }
+  .run { display: flex; align-items: center; gap: 12px; color: var(--text-dim); }
+  .tri { width: 0; height: 0; border-left: 10px solid var(--green); border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); }
+
+  .main { display: grid; grid-template-columns: 40px 344px 1fr 440px 40px; min-height: 0; }
+  .stripe { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 12px; }
+  .stripe.s-left { border-right: 1px solid var(--line); }
+  .stripe.s-right { border-left: 1px solid var(--line); }
+  .sicon { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: var(--text-dim); font-size: 11px; font-weight: 600; }
+  .sicon.on { background: var(--accent-fill); color: #fff; }
+  .sicon.box { border: 1.5px solid var(--text-faint); border-radius: 5px; width: 18px; height: 18px; }
+  .sdiv { width: 20px; border-top: 1px solid var(--line-soft); }
+
+  /* Left side: the stages and, under them, the assistant */
+  .left { display: grid; grid-template-rows: 250px 1fr; border-right: 1px solid var(--line); min-height: 0; min-width: 0; }
+  .course { padding: 10px 0; position: relative; }
+  .pane-title { padding: 0 14px 10px; font-weight: 600; }
+  .tree div { padding: 3px 14px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+  .tree .l1 { padding-left: 28px; }
+  .tree .l2 { padding-left: 50px; color: var(--text-dim); }
+  .tree .cur { background: #2e436e; }
+  .tw { color: var(--text-faint); font-size: 9px; width: 8px; }
+  .st { width: 13px; height: 13px; border-radius: 50%; flex: none; }
+  .st.ok { background: var(--green); position: relative; }
+  .st.ok::after { content: ""; position: absolute; left: 4px; top: 2px; width: 3px; height: 6px; border: solid #10301a; border-width: 0 2px 2px 0; transform: rotate(40deg); }
+  .st.now { border: 2px solid #6f9cff; }
+  .st.todo { border: 2px solid var(--text-faint); }
+  .fi { width: 11px; height: 13px; border-radius: 2px; background: #56a8f5; opacity: .8; flex: none; }
+  .fi.t { background: #6aab73; }
+
+  .assistant { border-top: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .ahead { height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--line); flex: none; position: relative; }
+  .ahead .name { font-weight: 600; font-size: 14px; }
+  .ahead .ctx { color: var(--text-dim); font-size: 12px; }
+  .chat { flex: 1; padding: 14px 14px 6px; display: flex; flex-direction: column; gap: 11px; min-height: 0; overflow: hidden; }
+  .m { display: grid; grid-template-columns: 26px 1fr; gap: 9px; }
+  .bub { background: #36383d; border-radius: 4px 12px 12px 12px; padding: 9px 12px; position: relative; }
+  .me { align-self: flex-end; background: #2e436e; border-radius: 12px 12px 4px 12px; padding: 7px 13px; max-width: 78%; }
+  .acts { display: flex; gap: 8px; margin-top: 9px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line-soft); border-radius: 14px; padding: 3px 11px; font-size: 12px; background: var(--bg-panel); white-space: nowrap; }
+  .chip.pri { border-color: #6f9cff; color: #a9c4ff; }
+  .meta { margin-top: 8px; display: flex; gap: 12px; align-items: center; color: var(--text-dim); font-size: 12px; }
+  .pin { color: var(--amber); }
+  .quick { padding: 6px 14px 0; display: flex; gap: 8px; flex: none; }
+  .input { margin: 10px 14px 8px; border: 1px solid var(--line-soft); border-radius: 8px; padding: 9px 12px; color: var(--text-faint); display: flex; flex: none; }
+  .send { margin-left: auto; width: 0; height: 0; border-left: 11px solid #6f9cff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; align-self: center; }
+  .foot { padding: 0 14px 12px; color: var(--text-faint); font-size: 12px; flex: none; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .lock { width: 9px; height: 8px; border-radius: 2px; background: var(--text-faint); position: relative; display: inline-block; margin-right: 2px; }
+  .lock::before { content: ""; position: absolute; left: 1.5px; top: -5px; width: 4px; height: 5px; border: 1.5px solid var(--text-faint); border-bottom: 0; border-radius: 3px 3px 0 0; }
+
+  /* Editor */
+  .editor { background: var(--bg-editor); min-width: 0; display: grid; grid-template-rows: 36px 1fr; }
+  .tabs { display: flex; align-items: stretch; border-bottom: 1px solid #2b2d30; }
+  .tab { padding: 0 16px; display: flex; align-items: center; gap: 8px; color: var(--text-dim); }
+  .tab.on { color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
+  .code { font: 13.5px/23px var(--mono); padding-top: 8px; }
+  .row { display: flex; height: 23px; white-space: pre; position: relative; }
+  .ln { width: 44px; text-align: right; color: #868b94; flex: none; }
+  .gut { width: 26px; flex: none; display: grid; place-items: center; }
+  .row.hot { background: #333028; box-shadow: inset 3px 0 0 var(--amber); }
+  .row.hot .ln { color: var(--amber); }
+  .k { color: #cf8e6d; } .f { color: #56a8f5; } .s { color: #6aab73; } .n { color: #2aacb8; } .b { color: #9a9ad6; }
+  .mark { outline: 1.5px solid var(--amber); outline-offset: 1px; border-radius: 3px; background: #3c362a; }
+
+  /* Hint on the line */
+  .anchor { position: absolute; left: calc(70px + 17ch); top: 100%; margin-top: 11px; z-index: 3; white-space: normal; }
+  .balloon { position: relative; width: 380px; font: 13px/1.45 var(--ui); background: #33302a; border: 1px solid #8a7740;
+             border-radius: 9px; padding: 11px 12px 10px; display: grid; grid-template-columns: 30px 1fr 14px; gap: 10px;
+             box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+  .balloon::after { content: ""; position: absolute; left: 42px; top: -8px; width: 14px; height: 14px; background: #33302a;
+                    border-left: 1px solid #8a7740; border-top: 1px solid #8a7740; transform: rotate(45deg); }
+  .balloon .who { color: var(--amber); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+  .balloon .links { margin-top: 7px; display: flex; gap: 16px; color: var(--link); font-size: 12px; }
+  .x { color: var(--text-dim); font-size: 13px; line-height: 1; }
+  code { font: 12.5px var(--mono); background: rgba(255,255,255,.08); padding: 1px 5px; border-radius: 4px; }
+
+  /* Right side: the Task window, laid out as in the plugin today */
+  .task { display: flex; flex-direction: column; border-left: 1px solid var(--line); min-height: 0; min-width: 0; }
+  .twhead { height: 38px; display: flex; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--line); flex: none; font-weight: 600; }
+  .tag { margin-left: auto; font-weight: 500; font-size: 12px; color: #a5d6aa; border: 1px solid #4c7a52; border-radius: 10px; padding: 1px 10px; }
+  .lesson { display: flex; justify-content: space-between; padding: 12px 16px 8px; color: var(--text-dim); flex: none; }
+  .lesson span:last-child { color: var(--link); }
+  .map { display: flex; gap: 8px; padding: 2px 16px 14px; flex: none; }
+  .map span { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--line-soft); display: grid; place-items: center; color: var(--text-dim); }
+  .map .done { border-color: #57965c; background: #253627; color: var(--text); }
+  .map .sel { border: 2px solid var(--accent); color: var(--text); }
+  .tname { font-size: 20px; font-weight: 600; padding: 0 16px 4px; margin: 0; flex: none; }
+  .ttabs { display: flex; gap: 20px; padding: 0 16px; border-bottom: 1px solid var(--line-soft); flex: none; }
+  .ttab { color: var(--text-dim); height: 36px; display: flex; align-items: center; }
+  .ttab.on { color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
+  .desc { flex: 1; min-height: 0; overflow: hidden; padding: 14px 26px 0 16px; position: relative; font-size: 13.5px; line-height: 1.5; }
+  .desc p { margin: 0 0 11px; }
+  .desc h3 { font-size: 15px; font-weight: 600; margin: 4px 0 6px; }
+  .desc ul { margin: 0 0 12px; padding-left: 18px; }
+  .desc li { margin-bottom: 4px; }
+  .fig { background: var(--bg-editor); border-radius: 8px; margin: 0 0 12px; padding: 12px 12px 9px; color: var(--text-dim); font-size: 12px; }
+  .ex { font: 12.5px/20px var(--mono); background: var(--bg-editor); border-radius: 6px; padding: 7px 12px; color: var(--text-dim); white-space: pre; margin-bottom: 11px; }
+  .thumb { position: absolute; right: 6px; top: 8px; width: 7px; height: 46%; border-radius: 4px; background: #5a5d63; }
+  .check { border-top: 1px solid var(--line-soft); padding: 11px 16px 14px; flex: none; }
+  .fail { color: var(--red); font-weight: 600; display: flex; align-items: center; gap: 7px; }
+  .fail i { width: 13px; height: 13px; border-radius: 50%; background: var(--red); display: inline-block; }
+  .msg { color: var(--text-dim); font: 12px var(--mono); margin: 5px 0 11px; }
+  .btn { display: inline-block; background: var(--accent-fill); color: #fff; border-radius: 5px; padding: 5px 18px; font-weight: 600; }
+
+  .status { display: flex; align-items: center; gap: 18px; padding: 0 14px; color: var(--text-dim); font-size: 12px; border-top: 1px solid var(--line); }
+
+  /* Callouts and the legend */
+  .co { position: absolute; width: 24px; height: 24px; border-radius: 50%; background: var(--callout); color: #fff; font: 700 13px/1 var(--ui);
+        display: grid; place-items: center; box-shadow: 0 0 0 3px rgba(214,36,110,.3); z-index: 5; }
+  .co.have { background: #35693d; }
+  .legend { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 20px; }
+  .legend div { background: #1c1d20; border: 1px solid #2c2e33; border-radius: 10px; padding: 12px 14px 13px 46px; position: relative; color: var(--text-dim); font-size: 13.5px; }
+  .legend b { color: var(--text); display: block; margin-bottom: 2px; }
+  .legend .co { left: 12px; top: 12px; box-shadow: none; }
+  .note { color: var(--text-faint); margin-top: 14px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="mascot" viewBox="0 0 32 32">
+    <path d="M16 2.5c1.2 0 2.1.9 2.1 2.1 0 .8-.4 1.4-1 1.8V8h2.4c4.7 0 8.5 3.8 8.5 8.5v4c0 4.7-3.8 8.5-8.5 8.5h-7C7.8 29 4 25.2 4 20.5v-4C4 11.8 7.8 8 12.5 8h2.4V6.4c-.6-.4-1-1-1-1.8 0-1.2.9-2.1 2.1-2.1z" fill="#8b6cf6"/>
+    <ellipse cx="11.6" cy="17.6" rx="3.1" ry="3.6" fill="#fff"/>
+    <ellipse cx="20.4" cy="17.6" rx="3.1" ry="3.6" fill="#fff"/>
+    <circle cx="12.4" cy="18.2" r="1.5" fill="#23203a"/>
+    <circle cx="21.2" cy="18.2" r="1.5" fill="#23203a"/>
+    <path d="M12.6 23.6c1.9 1.5 4.9 1.5 6.8 0" stroke="#23203a" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<div class="page">
+  <h1>AI assistant in the Hyperskill Academy plugin</h1>
+  <p class="sub">Mockup, second version, 2026-12-15. A learner is on stage 2 of a project, and the check has just failed.</p>
+
+  <div class="ide">
+    <div class="toolbar">
+      <span class="burger"></span>
+      <span class="proj"><span class="badge">SC</span> statistics-calculator <span class="caret">&#9660;</span></span>
+      <span class="spacer"></span>
+      <span class="run">average <span class="caret">&#9660;</span> <span class="tri"></span> <span class="dot"></span> <span class="dot"></span></span>
+    </div>
+
+    <div class="main">
+      <div class="stripe s-left">
+        <span class="sicon on">C</span><span class="sicon box"></span><span class="sicon box"></span>
+        <span class="sdiv"></span>
+        <span class="sicon on" style="background:#e6e0fb"><svg width="20" height="20"><use href="#mascot"/></svg></span>
+      </div>
+
+      <div class="left">
+        <div class="course">
+          <div class="pane-title">Course</div>
+          <span class="co" style="right: 14px; top: 8px;">3</span>
+          <div class="tree">
+            <div><span class="tw">&#9660;</span> Statistics Calculator</div>
+            <div class="l1"><span class="st ok"></span> Stage 1/5: Sum</div>
+            <div class="l1 cur"><span class="st now"></span> Stage 2/5: Average</div>
+            <div class="l2"><span class="fi"></span> average.py</div>
+            <div class="l2"><span class="fi t"></span> tests.py</div>
+            <div class="l1"><span class="st todo"></span> Stage 3/5: Median</div>
+            <div class="l1"><span class="st todo"></span> Stage 4/5: Mode</div>
+            <div class="l1"><span class="st todo"></span> Stage 5/5: Report</div>
+          </div>
+        </div>
+
+        <div class="assistant">
+          <div class="ahead">
+            <svg width="32" height="32"><use href="#mascot"/></svg>
+            <div>
+              <div class="name">Assistant</div>
+              <div class="ctx">Stage 2 of 5 &nbsp;&middot;&nbsp; topic: lists</div>
+            </div>
+            <span class="co" style="right: 14px; top: 15px;">1</span>
+          </div>
+          <div class="chat">
+            <div class="m">
+              <svg width="26" height="26"><use href="#mascot"/></svg>
+              <div class="bub">
+                The test called <code>average([])</code>, and your code stopped with <code>ZeroDivisionError</code>: a division by zero. Do you want a hint?
+                <div class="acts"><span class="chip pri">Hint</span><span class="chip">I don't understand the task</span></div>
+              </div>
+            </div>
+            <div class="me">Hint</div>
+            <div class="m">
+              <svg width="26" height="26"><use href="#mascot"/></svg>
+              <div class="bub">
+                Look at line 5. What is <code>len(numbers)</code> when the list is empty?
+                <div class="meta"><span class="pin">&#9679; Shown on line 5</span><span>Hint 1 of 4</span></div>
+              </div>
+            </div>
+            <div class="me">Just write the fix for me</div>
+            <div class="m">
+              <svg width="26" height="26"><use href="#mascot"/></svg>
+              <div class="bub">
+                I don't write the solution: writing it is the point of the task. Ask for the next hint, and I'll be more specific.
+              </div>
+            </div>
+          </div>
+          <div class="quick"><span class="chip pri">Next hint</span><span class="chip">Explain the error</span></div>
+          <div class="input">Ask about this task&hellip;<span class="send"></span></div>
+          <div class="foot"><span class="lock"></span> The assistant cannot edit your files.</div>
+        </div>
+      </div>
+
+      <div class="editor">
+        <div class="tabs">
+          <span class="tab on"><span class="fi"></span> average.py</span>
+          <span class="tab"><span class="fi t"></span> tests.py</span>
+        </div>
+        <div class="code">
+          <div class="row"><span class="ln">1</span><span class="gut"></span><span><span class="k">def</span> <span class="f">average</span>(numbers):</span></div>
+          <div class="row"><span class="ln">2</span><span class="gut"></span><span>    total = <span class="n">0</span></span></div>
+          <div class="row"><span class="ln">3</span><span class="gut"></span><span>    <span class="k">for</span> n <span class="k">in</span> numbers:</span></div>
+          <div class="row"><span class="ln">4</span><span class="gut"></span><span>        total += n</span></div>
+          <div class="row hot"><span class="ln">5</span><span class="gut"><svg width="15" height="15"><use href="#mascot"/></svg></span><span>    <span class="k">return</span> total / <span class="mark"><span class="b">len</span>(numbers)</span></span>
+            <span class="anchor">
+              <span class="balloon">
+                <svg width="30" height="30"><use href="#mascot"/></svg>
+                <span>
+                  <span class="who">Hint 1 of 4</span><br>
+                  What is <code>len(numbers)</code> when the list is empty?
+                  <span class="links"><span>Open in chat</span><span>Next hint</span></span>
+                </span>
+                <span class="x">&#10005;</span>
+                <span class="co" style="right: -38px; top: 50%; margin-top: -12px;">2</span>
+              </span>
+            </span>
+          </div>
+          <div class="row"><span class="ln">6</span><span class="gut"></span><span></span></div>
+          <div class="row"><span class="ln">7</span><span class="gut"></span><span></span></div>
+        </div>
+      </div>
+
+      <div class="task">
+        <div class="twhead">Task <span class="tag">in the plugin today</span></div>
+        <div class="lesson"><span>Statistics Calculator</span><span>Back to learning</span></div>
+        <div class="map"><span class="done">1</span><span class="sel">2</span><span>3</span><span>4</span><span>5</span></div>
+        <h2 class="tname">Stage 2/5: Average</h2>
+        <div class="ttabs"><span class="ttab on">Description</span><span class="ttab">Topics</span><span class="ttab">Submissions</span><span class="ttab">History</span></div>
+        <div class="desc">
+          <h3>Description</h3>
+          <p>The program can already add the numbers up. A sum alone says little about a list: many small numbers can give the same sum as a few large ones. The average shows where the middle of the list is.</p>
+          <div class="fig">
+            <svg width="372" height="128" viewBox="0 0 372 128" role="img" aria-label="Three bars, 2, 4 and 6, and a dashed line at their average, 4">
+              <line x1="20" y1="114" x2="352" y2="114" stroke="#6b6f77"/>
+              <rect x="52" y="82" width="58" height="32" rx="3" fill="#3f6fc9"/>
+              <rect x="157" y="50" width="58" height="64" rx="3" fill="#3f6fc9"/>
+              <rect x="262" y="18" width="58" height="96" rx="3" fill="#3f6fc9"/>
+              <line x1="20" y1="50" x2="352" y2="50" stroke="#f2c55c" stroke-width="2" stroke-dasharray="6 5"/>
+              <g fill="#fff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="600" text-anchor="middle">
+                <text x="81" y="103">2</text><text x="186" y="103">4</text><text x="291" y="103">6</text>
+              </g>
+              <text x="22" y="42" fill="#f2c55c" font-family="Segoe UI, sans-serif" font-size="12.5">average = 4</text>
+            </svg>
+            <div>The average evens the bars out: 2, 4 and 6 become 4, 4 and 4.</div>
+          </div>
+          <h3>Objectives</h3>
+          <ul>
+            <li>Write a function <code>average(numbers)</code> that returns the mean of a list of numbers.</li>
+            <li>For an empty list, return <code>0</code>.</li>
+            <li>Read the numbers from one line of the input and print their average.</li>
+          </ul>
+          <h3>Examples</h3>
+          <p>The greater-than symbol followed by a space (<code>&gt; </code>) represents the user input.</p>
+          <div class="ex">&gt; 2 4 6
+4.0</div>
+          <div class="ex">&gt; 10
+10.0</div>
+          <div class="ex">&gt;
+0</div>
+          <span class="thumb"></span>
+        </div>
+        <div class="check">
+          <div class="fail"><i></i> Incorrect</div>
+          <div class="msg">test_empty_list: ZeroDivisionError: division by zero</div>
+          <span class="btn">Check</span>
+        </div>
+      </div>
+
+      <div class="stripe s-right">
+        <span class="sicon on">T</span><span class="sicon box"></span><span class="sicon box"></span>
+      </div>
+    </div>
+
+    <div class="status">
+      <span>Statistics Calculator &rsaquo; Stage 2 &rsaquo; average.py</span>
+      <span class="spacer"></span>
+      <span>5:21</span><span>LF</span><span>UTF-8</span><span>4 spaces</span><span>Python 3.12</span>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div><span class="co">1</span><b>New: the assistant, on the left under the stages</b>A window of its own. The description keeps the whole right side, however long it is and whatever is in it.</div>
+    <div><span class="co">2</span><b>New: a hint on the line it is about</b>A leading question and no code. The mascot here is a placeholder drawing.</div>
+    <div><span class="co">3</span><b>New: the list of stages with round icons</b>Solved, current, not started. Today this panel shows one node of the project and the files of the current stage, without the other stages.</div>
+    <div><span class="co have">&#10003;</span><b>In the plugin today: the Task window</b>The stage map, the tabs, the description and the check, placed as they are now.</div>
+  </div>
+  <p class="note">Pink numbers mark what has to be built. The texts in the chat are an example of the behaviour described in documentation/AiAssistant.md.</p>
+</div>
+</body>
+</html>

@@ -15,12 +15,34 @@ import org.hyperskill.academy.learning.getTaskFile
 import org.hyperskill.academy.learning.taskToolWindow.ui.TaskToolWindowFactory
 import org.hyperskill.academy.learning.taskToolWindow.ui.TaskToolWindowView
 
+/**
+ * Shows the task of the selected file in the Task tool window.
+ *
+ * The task stays there when its last file is closed: the learner is still on this step, and neither reading nor checking
+ * nor going to the next one needs the editor.
+ */
 class EduFileEditorManagerListener(private val project: Project) : FileEditorManagerListener, FileEditorManagerListener.Before {
 
   override fun beforeFileOpened(source: FileEditorManager, file: VirtualFile) {
     if (!project.isEduProject()) return
-    val taskFile = file.getTaskFile(project) ?: return
-    showTaskDescriptionToolWindow(project, taskFile, true)
+    val taskFile = file.getTaskFile(project)
+    if (taskFile != null) {
+      // The platform may already count the file as an open one here
+      val isFirstFile = source.openFiles.all { it == file }
+      showTaskDescriptionToolWindow(project, taskFile, isFirstFile, retry = true)
+    }
+    // The editor can't get the focus while it is hidden
+    EditorHider.getInstance(project).showEditor()
+  }
+
+  override fun fileOpened(source: FileEditorManager, file: VirtualFile) {
+    if (!project.isEduProject()) return
+    EditorHider.getInstance(project).update()
+  }
+
+  override fun fileClosed(source: FileEditorManager, file: VirtualFile) {
+    if (!project.isEduProject()) return
+    EditorHider.getInstance(project).update()
   }
 
   override fun selectionChanged(event: FileEditorManagerEvent) {
@@ -30,25 +52,19 @@ class EduFileEditorManagerListener(private val project: Project) : FileEditorMan
     TaskToolWindowView.getInstance(project).currentTask = task
   }
 
-  override fun fileClosed(source: FileEditorManager, file: VirtualFile) {
-    if (project.isEduProject() && FileEditorManager.getInstance(project).openFiles.isEmpty()) {
-      TaskToolWindowView.getInstance(project).currentTask = null
-    }
-  }
-
-  private fun showTaskDescriptionToolWindow(project: Project, taskFile: TaskFile, retry: Boolean) {
+  private fun showTaskDescriptionToolWindow(project: Project, taskFile: TaskFile, isFirstFile: Boolean, retry: Boolean) {
     val toolWindowManager = ToolWindowManager.getInstance(project)
     val studyToolWindow = toolWindowManager.getToolWindow(TaskToolWindowFactory.STUDY_TOOL_WINDOW)
     if (studyToolWindow == null) {
       if (retry) {
-        toolWindowManager.invokeLater { showTaskDescriptionToolWindow(project, taskFile, false) }
+        toolWindowManager.invokeLater { showTaskDescriptionToolWindow(project, taskFile, isFirstFile, retry = false) }
       }
       else {
         LOG.warn(String.format("Failed to get toolwindow with `%s` id", TaskToolWindowFactory.STUDY_TOOL_WINDOW))
       }
       return
     }
-    if (taskFile.task != TaskToolWindowView.getInstance(project).currentTask) {
+    if (isFirstFile || taskFile.task != TaskToolWindowView.getInstance(project).currentTask) {
       EduUtilsKt.updateToolWindows(project)
       studyToolWindow.show(null)
     }

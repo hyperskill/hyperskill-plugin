@@ -9,6 +9,7 @@ import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.Project
 import com.intellij.ui.HyperlinkAdapter
+import com.intellij.util.concurrency.annotations.RequiresBackgroundThread
 import org.hyperskill.academy.learning.*
 import org.hyperskill.academy.learning.authUtils.AuthorizationPlace
 import org.hyperskill.academy.learning.configuration.EduConfiguratorManager
@@ -296,6 +297,13 @@ private fun getTopic(taskId: Int): Int? {
   return stepSource?.topic
 }
 
+/**
+ * What [openNextActivity] would open after [task], without opening it and without completing a theory step.
+ * Asks Hyperskill, so call it on a background thread
+ */
+@RequiresBackgroundThread
+fun findNextActivity(task: Task): NextActivityInfo = getNextStep(task.id)
+
 private fun getNextStep(taskId: Int): NextActivityInfo {
   val topicId = getTopic(taskId)
   if (topicId == null) {
@@ -395,7 +403,7 @@ fun <T : WithPaginationMetaData> withPageIteration(fetchData: (Int) -> Result<T,
   return Ok(acc.toList())
 }
 
-private sealed class NextActivityInfo {
+sealed class NextActivityInfo {
   class TopicCompleted(val topicId: Int) : NextActivityInfo()
 
   data object NoActivity : NextActivityInfo()

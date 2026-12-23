@@ -22,6 +22,8 @@ import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.TASK
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
+import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillTaskType
+import org.hyperskill.academy.learning.courseFormat.tasks.QuizTask
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.courseFormat.tasks.TheoryTask
 import org.hyperskill.academy.learning.courseGeneration.GeneratorUtils
@@ -130,6 +132,17 @@ fun Task.canShowSolution(): Boolean {
 }
 
 fun Task.hasSolutions(): Boolean = this !is TheoryTask
+
+/**
+ * Theory is read and most questions are answered in the Task tool window, so the files of these steps are only a place to try code in.
+ * A `dataset` question is answered there too, but the answer is what the learner's program makes of the data
+ */
+val Task.needsEditor: Boolean
+  get() = when (this) {
+    is TheoryTask -> false
+    is QuizTask -> blockName == HyperskillTaskType.DATASET.type || blockName in QuizTask.ANSWER_FILES
+    else -> true
+  }
 
 fun Task.getCodeTaskFile(project: Project): TaskFile? {
 

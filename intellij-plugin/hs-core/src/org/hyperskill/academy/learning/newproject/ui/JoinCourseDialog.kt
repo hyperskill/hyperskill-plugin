@@ -29,7 +29,7 @@ open class JoinCourseDialog(
   override fun createCenterPanel(): JComponent {
     val panel = createCoursePanel()
     panel.bindCourse(CourseBindData(course, settings))
-    panel.preferredSize = JBUI.size(500, 530)
+    panel.preferredSize = JBUI.size(575, 530)
     return panel
   }
 

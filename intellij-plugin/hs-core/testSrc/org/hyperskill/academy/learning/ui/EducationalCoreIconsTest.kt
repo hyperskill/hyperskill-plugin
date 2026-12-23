@@ -86,6 +86,9 @@ class EducationalCoreIconsTest(
      * because they have already been created for the new UI
      */
     private val excludedFromMappings = listOf(
+      EducationalCoreIcons.CourseView.StageAhead,
+      EducationalCoreIcons.CourseView.StageCurrent,
+      EducationalCoreIcons.CourseView.StageSolved,
       EducationalCoreIcons.Language.CSharp,
       EducationalCoreIcons.Submission.TaskFailed,
       EducationalCoreIcons.Submission.TaskFailedHighContrast,

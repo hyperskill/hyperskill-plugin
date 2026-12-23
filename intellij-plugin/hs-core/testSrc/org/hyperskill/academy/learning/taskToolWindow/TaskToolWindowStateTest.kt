@@ -6,8 +6,10 @@ import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.testFramework.executeSomeCoroutineTasksAndDispatchAllInvocationEvents
 import org.hyperskill.academy.learning.EduTestCase
+import org.hyperskill.academy.learning.actions.EduActionUtils.getCurrentTask
 import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.findTask
+import org.hyperskill.academy.learning.navigation.NavigationUtils
 import org.hyperskill.academy.learning.taskToolWindow.ui.TaskToolWindowFactory.Companion.STUDY_TOOL_WINDOW
 import org.hyperskill.academy.learning.taskToolWindow.ui.TaskToolWindowView
 import org.junit.Test
@@ -148,9 +150,9 @@ class TaskToolWindowStateTest : EduTestCase() {
   }
 
   @Test
-  fun `closing last task file doesn't close tool window and reset current task`() {
+  fun `closing last task file doesn't close tool window and keeps current task`() {
     // given
-    createTestCourse()
+    val course = createTestCourse()
     val toolWindow = getTaskToolWindow()
 
     // when
@@ -158,8 +160,40 @@ class TaskToolWindowStateTest : EduTestCase() {
     closeFile(findFile("lesson1/task1/taskFile1.txt"))
 
     // then
-    assertEquals(TaskToolWindowView.getInstance(project).currentTask, null)
+    val task = course.findTask("lesson1", "task1")
+    assertEquals(task, TaskToolWindowView.getInstance(project).currentTask)
+    assertEquals("The buttons of the tool window should work with the task it shows", task, project.getCurrentTask())
     assertTrue("Task tool window should be shown", toolWindow.isVisible)
+  }
+
+  @Test
+  fun `reopen task tool window on opening the first file`() {
+    // given
+    val course = createTestCourse()
+    val toolWindow = getTaskToolWindow()
+
+    // when
+    openFileInEditor(findFile("lesson1/task1/taskFile1.txt"))
+    closeFile(findFile("lesson1/task1/taskFile1.txt"))
+    toolWindow.hide()
+    openFileInEditor(findFile("lesson1/task1/taskFile1.txt"))
+
+    // then
+    assertEquals(course.findTask("lesson1", "task1"), TaskToolWindowView.getInstance(project).currentTask)
+    assertTrue("Task tool window should be shown", toolWindow.isVisible)
+  }
+
+  @Test
+  fun `the task in the tool window stays current while a non-task file is selected`() {
+    // given
+    val course = createTestCourse()
+
+    // when
+    openFileInEditor(findFile("lesson1/task1/taskFile1.txt"))
+    openFileInEditor(findFile("additionalFile.txt"))
+
+    // then
+    assertEquals(course.findTask("lesson1", "task1"), project.getCurrentTask())
   }
 
   @Test
@@ -178,6 +212,23 @@ class TaskToolWindowStateTest : EduTestCase() {
     assertTrue("Task tool window should be shown", toolWindow.isVisible)
   }
 
+  @Test
+  fun `open task without visible files`() {
+    // given
+    val course = createTestCourse()
+    val toolWindow = getTaskToolWindow()
+    openFileInEditor(findFile("lesson1/task1/taskFile1.txt"))
+    toolWindow.hide()
+
+    // when
+    NavigationUtils.navigateToTask(project, course.findTask("lesson1", "task3"))
+    executeSomeCoroutineTasksAndDispatchAllInvocationEvents(project)
+
+    // then
+    assertEquals(course.findTask("lesson1", "task3"), TaskToolWindowView.getInstance(project).currentTask)
+    assertTrue("Task tool window should be shown", toolWindow.isVisible)
+  }
+
   private fun createTestCourse(): Course = courseWithFiles {
     lesson("lesson1") {
       eduTask("task1") {
@@ -187,6 +238,9 @@ class TaskToolWindowStateTest : EduTestCase() {
       eduTask("task2") {
         taskFile("taskFile3.txt")
         taskFile("taskFile4.txt")
+      }
+      eduTask("task3") {
+        taskFile("taskFile5.txt", visible = false)
       }
     }
     additionalFile("additionalFile.txt")

@@ -1,6 +1,7 @@
 package org.hyperskill.academy.jvm.gradle.generation
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.externalSystem.model.ExternalSystemDataKeys
 import com.intellij.openapi.externalSystem.service.execution.ExternalSystemJdkUtil
 import com.intellij.openapi.externalSystem.service.execution.ExternalSystemJdkUtil.USE_INTERNAL_JAVA
 import com.intellij.openapi.externalSystem.service.execution.ExternalSystemJdkUtil.USE_PROJECT_JDK
@@ -18,6 +19,7 @@ import org.hyperskill.academy.jvm.hasExistingHome
 import org.hyperskill.academy.jvm.releaseFeatureVersion
 import org.hyperskill.academy.jvm.messages.EduJVMBundle
 import org.hyperskill.academy.learning.CourseInfoHolder
+import org.hyperskill.academy.learning.EduUtilsKt.isNewlyCreated
 import org.hyperskill.academy.learning.StudyTaskManager
 import org.hyperskill.academy.learning.computeUnderProgress
 import org.hyperskill.academy.learning.courseFormat.Course
@@ -82,6 +84,13 @@ object EduGradleUtils {
 
     val projects = systemSettings.linkedProjectsSettings.toHashSet()
     projects.add(gradleProjectSettings)
+    if (project.isNewlyCreated()) {
+      // Without the first mark, the Gradle tool window opens by itself and hides the Task one.
+      // Without the second one, the platform imports such a project on its own and creates source directories in it.
+      // The import removes both
+      project.putUserData(ExternalSystemDataKeys.NEWLY_CREATED_PROJECT, true)
+      project.putUserData(ExternalSystemDataKeys.NEWLY_IMPORTED_PROJECT, true)
+    }
     systemSettings.linkedProjectsSettings = projects
   }
 

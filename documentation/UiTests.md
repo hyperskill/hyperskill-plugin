@@ -13,6 +13,10 @@ of the Hyperskill API, so the tests need no account and see the same data on eve
 | `sql stage checked remotely`          | 272, Library Management System    | `main.sql` sent to the server, which tests it: wrong, then correct; Next    |
 | `sql step stage`                      | 358, Databases for Sales          | A `sql` step: `query.sql` sent as the answer, correct; Next                 |
 | `courses before the login`            | None, the courses are made up     | The dialog that opens by itself, its courses in free IDEA and in a paid one |
+| `java stage with the assistant`       | 113, Simple Chat Bot with Java    | The [AI assistant](AiAssistantPrototype.md): hints, walkthrough, Next       |
+| `topic with the assistant`            | None, a topic made up for it      | Theory, a question, a problem with code and the next topic, with its help   |
+| `question about the agent`            | 113, Simple Chat Bot with Java    | What a learner with an AI agent is asked. Needs `-PuiTestAssistant=auto`    |
+| `topic without the editor`            | The same topic                    | The editor is hidden on theory and questions, also after reopening          |
 
 Every stage test also checks that the Project tool window shows the course tree, and fails when the IDE reported an
 error and blamed the plugin for it (`Plugin to blame` in `idea.log`): a learner would see it in the IDE.
@@ -46,6 +50,14 @@ The tests take two to three minutes once Gradle, the JDK and the course's depend
   with `-PuiTestScreenshots=true`. Run them where the screen shows nothing private: a virtual machine, a separate user
   session, CI.
 - **One test IDE at a time.** Starter gives every IDE the same ports (11111 for the built-in server, 7777 for JMX).
+
+`java stage with the assistant` and `topic with the assistant` run on prepared replies. With `-PuiTestAssistant=claude`
+or `codex` the replies come from this agent, which has to be installed and signed in on the machine: about ten requests
+a test on that subscription. The tests then check that every reply arrives, and what they say is in the pictures.
+
+The two tests of a topic choose an answer in the form under the question, and the form is a page in the embedded
+browser. The IDE that the build extracts for 2026.2 and 2026.3 has no files of that browser, so there these tests are
+skipped. Run them in an installed IntelliJ IDEA: `-PuiTestIdeHome=<its home>`.
 
 Everything a run leaves is in `intellij-plugin/build/ui-tests/`, or in the directory `-PuiTestWorkDir` names. A
 short one keeps the test IDE's paths under `MAX_PATH` on Windows when the checkout is deep, such as a worktree in
@@ -134,8 +146,13 @@ Each of these broke a run of the pilot; the code has a comment where it handles 
   the IDE logs `Click was unsuccessful`. The tests press buttons with `doClick` on the EDT.
 - **Background tasks come in waves**: the JDK, then the Gradle import that waits for it, then indexing. A single
   `waitForIndicators` returns in the gap between them. The test waits until nothing has run for 20 seconds.
-- **The Gradle tool window opens with the first import** and hides the task's window, which holds Check. The test
-  opens the task's window again.
+- **The Gradle tool window opens with the first import** of a project that isn't marked as new, and hides the task's
+  window, which holds Check. `EduGradleUtils.setGradleSettings` marks a course project, and `openCourse` fails if the
+  task's window isn't there after the import.
+- **Closing the project from the test** through `ProjectUtil` fails on the EDT. `reopenProject` of the performance
+  plugin, called through Starter's `execute`, closes and opens it as a person does.
+- **The embedded browser is drawn a moment later** than Swing. A picture taken right after a step may still show the
+  page of the previous one, so wait for the text of the page first (`askPage`).
 - **The non-modal welcome screen is a project of its own**, and a test IDE asks whether to trust it. While that
   dialog is open, the plugin refuses requests from the website. The test IDE starts with the classic welcome screen.
 - **Application `PropertiesComponent` values are in `other.xml`**, component `PropertyService`, as JSON in `CDATA`.

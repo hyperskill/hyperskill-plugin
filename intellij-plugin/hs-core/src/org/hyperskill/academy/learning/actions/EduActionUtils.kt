@@ -4,6 +4,7 @@ import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.PlatformDataKeys
+import com.intellij.openapi.components.serviceIfCreated
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.progress.ProgressIndicator
@@ -14,7 +15,7 @@ import org.hyperskill.academy.learning.checkIsBackgroundThread
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.getContainingTask
 import org.hyperskill.academy.learning.isUnitTestMode
-import org.hyperskill.academy.learning.selectedTaskFile
+import org.hyperskill.academy.learning.taskToolWindow.ui.TaskToolWindowView
 import org.hyperskill.academy.platform.runWithoutWriteIntentLock
 import org.jetbrains.annotations.NonNls
 import java.util.concurrent.ExecutionException
@@ -45,16 +46,20 @@ object EduActionUtils {
     }
   }
 
+  /**
+   * The task of the file selected in the editor or, if it isn't a file of a task or no file is open at all, the one the
+   * Task tool window shows: its buttons have to work with what the learner sees there
+   */
   fun Project.getCurrentTask(): Task? {
-    return FileEditorManager.getInstance(this).selectedFiles
-      .map { it.getContainingTask(this) }
-      .firstOrNull { it != null }
+    val taskOfSelectedFile = FileEditorManager.getInstance(this).selectedFiles.firstNotNullOfOrNull { it.getContainingTask(this) }
+    // This may be a background thread, so it must not be the first one to ask for the view with its components
+    return taskOfSelectedFile ?: serviceIfCreated<TaskToolWindowView>()?.currentTask
   }
 
   fun updateAction(e: AnActionEvent) {
     e.presentation.isEnabled = false
     val project = e.project ?: return
-    project.selectedTaskFile ?: return
+    project.getCurrentTask() ?: return
     e.presentation.isEnabledAndVisible = true
   }
 

@@ -120,6 +120,8 @@ dependencies {
     pluginModule(implementation(project("hs-CSharp")))
     pluginModule(implementation(project("hs-sql")))
     pluginModule(implementation(project("hs-features:hs-github")))
+    pluginModule(implementation(project("hs-features:hs-ai-assistant")))
+    pluginModule(implementation(project("hs-features:hs-mcp")))
     // hs-remote-env is excluded - doesn't compile with 2025.2+
     pluginModule(implementation(project("hs-localization")))
 
@@ -217,6 +219,7 @@ tasks {
     systemProperty("allure.results.directory", workDir.resolve("allure-results").absolutePath)
     // Screenshots show the whole screen, not only the IDE: `-PuiTestScreenshots=true` where the screen has nothing else
     systemProperty("ui.test.screenshots", providers.gradleProperty("uiTestScreenshots").getOrElse("false"))
+    systemProperty("ui.test.assistant", providers.gradleProperty("uiTestAssistant").getOrElse("prepared"))
     // Starter's JUnit extensions register themselves through the service loader
     systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
     testLogging {
