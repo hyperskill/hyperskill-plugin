@@ -79,7 +79,6 @@ class HyperskillTrackCourse(
       "shell" to "Shell Script",
       "cpp" to "C/C++",
       "c++" to "C/C++",
-      "unity" to "C#",
       "sql" to "SQL"
     )
   }

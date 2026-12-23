@@ -14,7 +14,6 @@ enum class JetBrainsIde(val displayName: String, private val productCodes: Set<S
   WEBSTORM("WebStorm", setOf("WS"), "https://www.jetbrains.com/webstorm/download/"),
   GOLAND("GoLand", setOf("GO"), "https://www.jetbrains.com/go/download/"),
   CLION("CLion", setOf("CL"), "https://www.jetbrains.com/clion/download/"),
-  RIDER("Rider", setOf("RD"), "https://www.jetbrains.com/rider/download/"),
   DATAGRIP("DataGrip", setOf("DB"), "https://www.jetbrains.com/datagrip/download/");
 
   companion object {
@@ -25,7 +24,6 @@ enum class JetBrainsIde(val displayName: String, private val productCodes: Set<S
       "javascript" -> WEBSTORM
       "go" -> GOLAND
       "cpp", "c++" -> CLION
-      "unity" -> RIDER
       "sql" -> DATAGRIP
       else -> null
     }

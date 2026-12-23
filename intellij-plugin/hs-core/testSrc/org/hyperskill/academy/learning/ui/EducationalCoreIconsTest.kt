@@ -89,7 +89,6 @@ class EducationalCoreIconsTest(
       EducationalCoreIcons.CourseView.StageAhead,
       EducationalCoreIcons.CourseView.StageCurrent,
       EducationalCoreIcons.CourseView.StageSolved,
-      EducationalCoreIcons.Language.CSharp,
       EducationalCoreIcons.Submission.TaskFailed,
       EducationalCoreIcons.Submission.TaskFailedHighContrast,
       EducationalCoreIcons.Submission.TaskSolved,

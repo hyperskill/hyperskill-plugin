@@ -17,7 +17,6 @@ import com.intellij.util.io.ReadOnlyAttributeUtil
 import org.hyperskill.academy.learning.*
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.ext.dirName
-import org.hyperskill.academy.learning.courseFormat.ext.getPathToChildren
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.courseGeneration.GeneratorUtils.IdeaDirectoryUnpackMode.ALL_EXCEPT_IDEA_DIRECTORY
 import org.hyperskill.academy.learning.courseGeneration.macro.EduMacroUtils
@@ -77,11 +76,8 @@ object GeneratorUtils {
     baseDir: VirtualFile,
     reuseExistingDir: Boolean = false
   ): VirtualFile {
-    val parentDir = runInWriteActionAndWait {
-      VfsUtil.createDirectoryIfMissing(baseDir, item.parent.getPathToChildren())
-    }
-    val existingDir = if (reuseExistingDir) parentDir.findChild(item.name)?.takeIf { it.isDirectory } else null
-    val sectionDir = existingDir ?: createUniqueDir(parentDir, item)
+    val existingDir = if (reuseExistingDir) baseDir.findChild(item.name)?.takeIf { it.isDirectory } else null
+    val sectionDir = existingDir ?: createUniqueDir(baseDir, item)
 
     for (lesson in item.lessons) {
       createLesson(holder, lesson, sectionDir)
@@ -98,11 +94,7 @@ object GeneratorUtils {
   @RequiresBlockingContext
   @Throws(IOException::class)
   private fun createLesson(holder: CourseInfoHolder<out Course?>, lesson: Lesson, baseDir: VirtualFile): VirtualFile {
-    val parentDir = runInWriteActionAndWait {
-      VfsUtil.createDirectoryIfMissing(baseDir, lesson.parent.getPathToChildren())
-    }
-
-    val lessonDir = createUniqueDir(parentDir, lesson)
+    val lessonDir = createUniqueDir(baseDir, lesson)
     val taskList = lesson.taskList
     for (task in taskList) {
       createTask(holder, task, lessonDir)

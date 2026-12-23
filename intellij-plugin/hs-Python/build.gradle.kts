@@ -23,14 +23,13 @@ else {
 dependencies {
   intellijPlatform {
     // needed to load `org.toml.lang plugin` for Python plugin in tests
-    val ideVersion = if (isRiderIDE) ideaVersion else baseVersion
-    intellijIde(ideVersion)
-    bundledModulesSince(ideVersion, 262, "intellij.platform.smRunner", "intellij.platform.testRunner")
+    intellijIde(baseVersion)
+    bundledModulesSince(baseVersion, 262, "intellij.platform.smRunner", "intellij.platform.testRunner")
     // `PyTestEventsConverter` overrides the SM runner API that exposes the TeamCity service messages library.
     // Since 2026.3 it is not part of the core classpath. Its module is internal, so it can't be declared
     // in the module descriptor and is reached at runtime through `intellij.platform.smRunner`
-    bundledModulesSince(ideVersion, 263, "intellij.libraries.teamcity.service.messages")
-    val ideBranch = platformBranch(ideVersion)
+    bundledModulesSince(baseVersion, 263, "intellij.libraries.teamcity.service.messages")
+    val ideBranch = platformBranch(baseVersion)
     if (ideBranch >= 262) {
       // In 2026.2 these libraries moved under separate bundled plugins. PythonCore
       // reaches them through JSON/spellchecker and its JCEF integration, so their

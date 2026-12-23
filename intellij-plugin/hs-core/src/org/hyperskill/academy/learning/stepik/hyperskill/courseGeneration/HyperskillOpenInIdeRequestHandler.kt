@@ -291,7 +291,7 @@ object HyperskillOpenInIdeRequestHandler : OpenInIdeRequestHandler<HyperskillOpe
     if (eduEnvironment == EduNames.ANDROID && !EduUtilsKt.isAndroidStudio()) {
       return Err(ValidationErrorMessageWithHyperlinks(EduCoreBundle.message("rest.service.android.not.supported")))
     }
-    val hyperskillCourse = HyperskillCourseCreator.createHyperskillCourse(hyperskillProject, languageId, languageVersion, eduEnvironment)
+    val hyperskillCourse = HyperskillCourse(hyperskillProject, languageId, languageVersion, eduEnvironment)
     return Ok(hyperskillCourse)
   }
 

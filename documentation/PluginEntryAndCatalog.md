@@ -183,7 +183,7 @@ A course lists 14 projects the IDE can open on average, 49 at most.
      always empty: a course whose language the IDE had no support for counted as one it can't open, whatever plugin
      could add the support;
    - **Other JetBrains IDEs**: the courses this IDE can't open even with plugins, grouped by the IDE that opens them:
-     Python in PyCharm, JavaScript in WebStorm, Go in GoLand, C++ in CLion, Unity in Rider, SQL in DataGrip, and Java,
+     Python in PyCharm, JavaScript in WebStorm, Go in GoLand, C++ in CLion, SQL in DataGrip, and Java,
      Kotlin, Scala and Shell in IntelliJ IDEA. The card says "Opens in CLion"; the course panel says "This course opens
      in CLion." and has **Get CLion**, which opens the IDE's download page, in place of **Start Learning**. The IDE
      for a language is in `JetBrainsIde`. A course whose language has no IDE there isn't listed.
@@ -191,7 +191,8 @@ A course lists 14 projects the IDE can open on average, 49 at most.
      opens neither JavaScript nor Go: Node.js is turned off there and the Go plugin is a paid one, so these courses are
      offered in WebStorm and GoLand, while Python and Scala need a plugin. A course whose language the IDE doesn't know
      still has its language name for the filter and the card, e.g. "C/C++"; until 2026-12-16 the language filter hid
-     the courses for C++, Unity and SQL in IntelliJ IDEA.
+     the courses for C++ and SQL in IntelliJ IDEA. Unity in Rider was listed until 2026-12-23, though the plugin
+     never opened Unity projects there: C# support was off outside the internal mode, and it's removed now.
 
    The tab selected stays when the list is loaded again; a course started from the website or after the login
    selects its own tab.

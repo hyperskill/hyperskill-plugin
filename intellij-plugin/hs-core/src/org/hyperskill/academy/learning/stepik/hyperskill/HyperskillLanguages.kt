@@ -23,7 +23,6 @@ enum class HyperskillLanguages(private val id: String, private val languageName:
     // Projects come with `cpp`, while requests to open a step come with `c++`
     override val requestLanguageAliases: List<String> = listOf("c++")
   },
-  CSHARP(EduFormatNames.CSHARP, "unity"),
   SQL(EduFormatNames.SQL, "sql"),
 
   // last three needed for tests

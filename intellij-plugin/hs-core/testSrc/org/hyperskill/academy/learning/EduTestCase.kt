@@ -27,7 +27,6 @@ import org.hyperskill.academy.learning.configurators.FakeGradleConfigurator
 import org.hyperskill.academy.learning.configurators.FakeGradleHyperskillConfigurator
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL
-import org.hyperskill.academy.learning.courseFormat.ext.customContentPath
 import org.hyperskill.academy.learning.courseFormat.ext.getDir
 import org.hyperskill.academy.learning.courseFormat.ext.getVirtualFile
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
@@ -121,11 +120,7 @@ abstract class EduTestCase : BasePlatformTestCase() {
    * because [com.intellij.testFramework.fixtures.CodeInsightTestFixture.configureFromExistingVirtualFile] loads selection and caret from markup in text
    */
   protected fun configureByTaskFile(lessonIndex: Int, taskIndex: Int, taskFileName: String) {
-    var contentPath = myFixture.project.course.customContentPath
-    if (contentPath.isNotEmpty()) {
-      contentPath = contentPath.trimEnd { it == '/' } + '/'
-    }
-    val fileName = "${contentPath}lesson$lessonIndex/task$taskIndex/$taskFileName"
+    val fileName = "lesson$lessonIndex/task$taskIndex/$taskFileName"
     val file = myFixture.findFileInTempDir(fileName)
     myFixture.configureFromExistingVirtualFile(file)
     FileEditorManager.getInstance(myFixture.project).openFile(file, true)
@@ -145,12 +140,9 @@ abstract class EduTestCase : BasePlatformTestCase() {
     language: Language = PlainTextLanguage.INSTANCE,
     courseProducer: () -> Course = ::HyperskillCourse,
     createYamlConfigs: Boolean = false,
-    customPath: String = "",
     buildCourse: CourseBuilder.() -> Unit
   ): Course {
     val course = course(name, language, description, environment, courseMode, courseProducer, buildCourse).apply {
-      customContentPath = customPath
-
       initializeCourse(project, course)
       createCourseFiles(project)
     }

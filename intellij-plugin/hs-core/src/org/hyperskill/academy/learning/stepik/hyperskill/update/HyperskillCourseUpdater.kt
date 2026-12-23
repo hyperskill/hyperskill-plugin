@@ -27,7 +27,6 @@ import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.notification.EduNotificationManager
 import org.hyperskill.academy.learning.stepik.hyperskill.HyperskillLanguages
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector
-import org.hyperskill.academy.learning.stepik.hyperskill.courseGeneration.HyperskillCourseCreator
 import org.hyperskill.academy.learning.stepik.hyperskill.createTopicLesson
 import org.hyperskill.academy.learning.stepik.hyperskill.createTopicsSection
 import org.hyperskill.academy.learning.stepik.hyperskill.eduEnvironment
@@ -56,7 +55,7 @@ class HyperskillCourseUpdater(private val project: Project, val course: Hyperski
     val eduEnvironment = hyperskillProject.eduEnvironment ?: return null
     val stagesFromServer = connector.getStages(id) ?: return null
     val topics = connector.getTaskToTopics(course)
-    val hyperskillCourse = HyperskillCourseCreator.createHyperskillCourse(hyperskillProject, languageId, languageVersion, eduEnvironment)
+    val hyperskillCourse = HyperskillCourse(hyperskillProject, languageId, languageVersion, eduEnvironment)
     return hyperskillCourse.apply {
       stages = stagesFromServer
       taskToTopics = topics

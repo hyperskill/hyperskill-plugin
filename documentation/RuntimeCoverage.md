@@ -24,7 +24,6 @@ is passed to Gradle with `-I`; regular builds don't change.
   | `runIdea`           | IntelliJ IDEA Ultimate + plugins       | Java, Kotlin, Python, JavaScript, Go, Scala, Shell, SQL            |
   | `runCLion`          | CLion, classic engine                  | C++ (`hs-Cpp`, `CLion-Classic`)                           |
   | `runCLion-Nova`     | CLion Nova                             | C++ (`CLion-Nova`)                                        |
-  | `runRider`          | Rider                                  | C# / Unity (`hs-CSharp`)                                  |
   | `runPyCharm`        | PyCharm                                | Python in PyCharm (only if PyCharm-specific paths matter) |
 
 - Use one `environmentName` for the whole collection, and don't rebuild with another one in between: the report
@@ -63,7 +62,7 @@ the report can't tell "not used" from "not tried".
 ### Every language track
 
 For each language Hyperskill has a track in: Java, Kotlin, Python, JavaScript, Go, Scala, Shell, C++ (CLion classic
-and Nova), C# (Rider). SQL has a plugin module but no entry in `HyperskillLanguages`: if no track uses
+and Nova). SQL has a plugin module but no entry in `HyperskillLanguages`: if no track uses
 it, write that down.
 
 - [ ] Create the project; let it set up the SDK (JDK download, Python interpreter / virtual env, Node.js, Go SDK, toolchain)

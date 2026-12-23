@@ -49,10 +49,8 @@ intellijPlatform {
     //  - INTERNAL_API_USAGES / EXPERIMENTAL / DEPRECATED / SCHEDULED_FOR_REMOVAL:
     //    informational; JetBrains Marketplace treats them the same way.
     //  - MISSING_DEPENDENCIES: this is a multi-IDE plugin. IDE-specific content
-    //    modules (hs-Cpp:CLion-Classic -> com.intellij.cidr.lang,
-    //    hs-CSharp -> com.intellij.modules.rider / intellij.rider /
-    //    com.intellij.resharper.unity) intentionally declare deps that don't exist
-    //    in IDEA Ultimate. Such modules are simply not loaded there; the plugin
+    //    modules (hs-Cpp:CLion-Classic -> com.intellij.cidr.lang)
+    //    intentionally declare deps that don't exist in IDEA Ultimate. Such modules are simply not loaded there; the plugin
     //    still loads and is reported Compatible.
     failureLevel = listOf(
       VerifyPluginTask.FailureLevel.COMPATIBILITY_PROBLEMS,
@@ -117,7 +115,6 @@ dependencies {
     pluginModule(implementation(project("hs-Cpp:CLion-Nova")))
     pluginModule(implementation(project("hs-Go")))
     pluginModule(implementation(project("hs-Shell")))
-    pluginModule(implementation(project("hs-CSharp")))
     pluginModule(implementation(project("hs-sql")))
     pluginModule(implementation(project("hs-features:hs-github")))
     pluginModule(implementation(project("hs-features:hs-ai-assistant")))
@@ -330,7 +327,6 @@ tasks {
     customRunIdeTask(DataSpell)
     // DataGrip has no Maven artifact, only an installer, so it runs from a local installation (`dataGripPath`)
     customRunIdeTask(DataGrip)
-    customRunIdeTask(Rider, riderVersion)
   }
 }
 

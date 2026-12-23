@@ -24,7 +24,6 @@
     <module name="hs-Go"/>
     <module name="hs-Shell"/>
     <module name="hs-Python"/>
-    <module name="hs-CSharp"/>
     <module name="hs-sql-core"/>
 
     <!-- feature modules -->

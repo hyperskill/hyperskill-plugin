@@ -180,17 +180,17 @@ class HyperskillPlatformProviderTest : EduTestCase() {
 
   @Test
   fun `test course this IDE can't open is offered in the IDE it opens in`() {
-    mockCatalog(HyperskillUserInfo(), subscriptionType = null, withUnityCourse = true)
+    mockCatalog(HyperskillUserInfo(), subscriptionType = null, withCppCourse = true)
 
     val groups = loadCourses()
 
     val group = groups.single { it.name == EduCoreBundle.message("course.dialog.hyperskill.group.other.ides") }
     val course = group.courses.single() as HyperskillTrackCourse
-    assertEquals(UNITY_TRACK_ID, course.id)
-    assertEquals(JetBrainsIde.RIDER, course.otherIde)
+    assertEquals(CPP_TRACK_ID, course.id)
+    assertEquals(JetBrainsIde.CLION, course.otherIde)
     assertTrue(ErrorState.forCourse(course) is ErrorState.OpensInOtherIde)
-    // The IDE of the tests doesn't know C#: without a name of the language the language filter would hide the course
-    assertEquals(listOf("C#"), course.supportedTechnologies)
+    // The IDE of the tests doesn't know C++: without a name of the language the language filter would hide the course
+    assertEquals(listOf("C/C++"), course.supportedTechnologies)
   }
 
   @Test
@@ -250,9 +250,9 @@ class HyperskillPlatformProviderTest : EduTestCase() {
    * The profile and the catalog: the course [TRACK_ID] with the projects 1 to 4, [OTHER_TRACK_ID] with the project 5
    * and a course whose only project is in a language the plugin doesn't know.
    * @param subscriptionType the type of the learner's subscription, `null` for none
-   * @param withUnityCourse whether there is also [UNITY_TRACK_ID], a course the IDE of the tests can't open
+   * @param withCppCourse whether there is also [CPP_TRACK_ID], a course the IDE of the tests can't open
    */
-  private fun mockCatalog(profile: HyperskillUserInfo, subscriptionType: String?, withUnityCourse: Boolean = false) {
+  private fun mockCatalog(profile: HyperskillUserInfo, subscriptionType: String?, withCppCourse: Boolean = false) {
     fun project(id: Int, language: String, useIde: Boolean = true) = HyperskillProject().apply {
       this.id = id
       title = "Project $id"
@@ -267,7 +267,7 @@ class HyperskillPlatformProviderTest : EduTestCase() {
       project(4, "haskell"),
       project(5, "TEXT"),
       project(6, "haskell"),
-      project(7, "unity")
+      project(7, "cpp")
     ).associateBy { it.id }
 
     fun track(id: Int, projectIds: List<Int>) = HyperskillTrack().apply {
@@ -277,7 +277,7 @@ class HyperskillPlatformProviderTest : EduTestCase() {
     }
 
     val tracks = listOf(track(TRACK_ID, listOf(1, 2, 3, 4)), track(OTHER_TRACK_ID, listOf(5)), track(HASKELL_TRACK_ID, listOf(6))) +
-                 listOfNotNull(if (withUnityCourse) track(UNITY_TRACK_ID, listOf(7)) else null)
+                 listOfNotNull(if (withCppCourse) track(CPP_TRACK_ID, listOf(7)) else null)
 
     mockConnector.withResponseHandler(testRootDisposable) { request, _ ->
       val mapper = mockConnector.objectMapper
@@ -316,7 +316,7 @@ class HyperskillPlatformProviderTest : EduTestCase() {
     private const val TRACK_ID = 5
     private const val OTHER_TRACK_ID = 6
     private const val HASKELL_TRACK_ID = 7
-    private const val UNITY_TRACK_ID = 8
+    private const val CPP_TRACK_ID = 8
     private const val FAKE_LANGUAGE = "FakeGradleBasedLanguage"
   }
 }

@@ -5,7 +5,6 @@ import org.hyperskill.academy.learning.StudyItemType
 import org.hyperskill.academy.learning.StudyItemType.*
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
-import org.hyperskill.academy.learning.findFileByRelativePathOrSelf
 
 val StudyItem.studyItemType: StudyItemType
   get() {
@@ -22,13 +21,13 @@ fun StudyItem.getDir(courseDir: VirtualFile): VirtualFile? {
   return when (this) {
     is Course -> courseDir
     is Section -> {
-      val sectionParent = (parentOrNull as? StudyItem) ?: return null
-      courseDir.findFileByRelativePathOrSelf(sectionParent.getPathToChildren())?.findChild(name)
+      if (parentOrNull == null) return null
+      courseDir.findChild(name)
     }
 
     is Lesson -> {
       val lessonParent = (parentOrNull as? StudyItem) ?: return null
-      lessonParent.getDir(courseDir)?.findFileByRelativePathOrSelf(lessonParent.getPathToChildren())?.findChild(name)
+      lessonParent.getDir(courseDir)?.findChild(name)
     }
 
     is Task -> (parentOrNull as? Lesson)
@@ -54,5 +53,3 @@ val StudyItem.courseOrNull: Course?
     return null
   }
 
-fun StudyItem.getPathToChildren(customContentPath: String = ""): String =
-  if (this is Course) customContentPath.ifBlank { course.customContentPath } else ""

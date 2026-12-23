@@ -18,7 +18,7 @@ All IDEs of the same branch (IDEA, PyCharm, CLion, Rider, and so on) use the sam
 
 - **JDK 21** to run Gradle (pinned in `.java-version`). Use the Gradle wrapper, so no separate Gradle installation is needed.
 - **JDK 25** for environments `262` and later. You don't have to install it: Gradle downloads it on first use.
-- **Network access** to the JetBrains repositories and Marketplace. The first build of an environment downloads IDEA, CLion and Rider of that
+- **Network access** to the JetBrains repositories and Marketplace. The first build of an environment downloads IDEA and CLion of that
   branch, because language modules compile against them.
 - **Disk space** for those IDEs: plan for about 40 GB per environment, downloads included. The extracted IDEs are in `.intellijPlatform/ides`.
 - **No credentials.** Only publishing needs a token, see [CI](#ci).
@@ -82,7 +82,7 @@ Pass these as `-P<name>=<value>`, or set them in `gradle.properties`.
 |--------------------------------|--------------------------------|--------------------------------------------------------------------------------------------------------|
 | `environmentName`              | the current target             | Platform branch to build for.                                                                          |
 | `pluginVersion`                | the current version            | First part of the plugin version and the zip name.                                                    |
-| `baseIDE`                      | `idea`                         | IDE that shared modules compile against: `idea`, `clion`, `pycharm` or `rider`.                        |
+| `baseIDE`                      | `idea`                         | IDE that shared modules compile against: `idea`, `clion` or `pycharm`.                                 |
 | `enableBuildSearchableOptions` | `false`                        | Builds the index that lets the plugin's settings be found by name. Makes the build slower.             |
 
 `baseIDE` checks that shared code doesn't depend on the API of one particular IDE. It doesn't make a zip for that IDE, and it writes to the
@@ -104,7 +104,7 @@ Run the same checks as CI for the environment you built:
 ./gradlew :intellij-plugin:test :hs-edu-format:test :hs-framework-storage:test -PenvironmentName=262
 ```
 
-`verifyPlugin` checks the plugin only against the IDEA version of that environment, so it can't catch problems specific to CLion or Rider.
+`verifyPlugin` checks the plugin only against the IDEA version of that environment, so it can't catch problems specific to CLion.
 To try those, start the IDE with the plugin. Each environment gets its own sandbox:
 
 ```bash

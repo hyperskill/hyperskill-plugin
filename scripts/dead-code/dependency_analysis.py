@@ -44,8 +44,8 @@ DAGP_VERSION = "3.21.0"
 DAGP_ID = "com.autonomousapps.dependency-analysis"
 WORKTREE_NAME = "dep-analysis"
 STEPS = ("analyze", "report")
-# IDE versions of gradle-<env>.properties the build resolves: baseIDE (idea), hs-Cpp (clion), hs-CSharp (rider)
-IDE_PROPERTIES = ("ideaVersion", "clionVersion", "riderVersion")
+# IDE versions of gradle-<env>.properties the build resolves: baseIDE (idea), hs-Cpp (clion)
+IDE_PROPERTIES = ("ideaVersion", "clionVersion")
 
 
 def parse_args():

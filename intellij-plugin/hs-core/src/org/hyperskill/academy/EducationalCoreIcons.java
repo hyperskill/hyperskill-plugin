@@ -68,7 +68,6 @@ public final class EducationalCoreIcons {
   public static final class Language {
     public static final Icon Android = load("/icons/org/hyperskill/academy/learning/AndroidLogo.svg");
     public static final Icon Cpp = load("/icons/org/hyperskill/academy/learning/CAndC++Logo.svg");
-    public static final Icon CSharp = load("/icons/org/hyperskill/academy/learning/CSharpLogo.svg");
     public static final Icon Go = load("/icons/org/hyperskill/academy/learning/GoLogo.svg");
     public static final Icon Java = load("/icons/org/hyperskill/academy/learning/JavaLogo.svg");
     public static final Icon JavaScript = load("/icons/org/hyperskill/academy/learning/JavaScriptLogo.svg");
