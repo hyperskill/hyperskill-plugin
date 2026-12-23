@@ -9,6 +9,7 @@ import org.hyperskill.academy.learning.configurators.FakeGradleBasedLanguage
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.ext.allTasks
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
+import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillProject
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillStage
 import org.hyperskill.academy.learning.courseFormat.tasks.EduTask
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
@@ -19,7 +20,7 @@ import org.junit.Test
 import java.util.*
 import java.util.concurrent.TimeUnit.MINUTES
 
-abstract class FrameworkLessonsUpdateTest<T : Course> : UpdateTestBase<T>() {
+class FrameworkLessonsUpdateTest : UpdateTestBase() {
 
   @Before
   fun prepare() {
@@ -310,9 +311,7 @@ abstract class FrameworkLessonsUpdateTest<T : Course> : UpdateTestBase<T>() {
       })
       lessons[0].addTask(newTask)
 
-      if (this is HyperskillCourse) {
-        stages += HyperskillStage(4, "", 4)
-      }
+      stages += HyperskillStage(4, "", 4)
     }
 
     assertEquals(4, localCourse.taskList.size)
@@ -625,6 +624,61 @@ abstract class FrameworkLessonsUpdateTest<T : Course> : UpdateTestBase<T>() {
   }
 
   @Test
+  fun `update lesson name`() {
+    localCourse.task1.status = CheckStatus.Solved
+    localCourse.task2.status = CheckStatus.Failed
+
+    updateCourse(toRemoteCourse {
+      lessons[0].name = "lesson1 renamed"
+    })
+
+    assertEquals("lesson1 renamed", localCourse.lessons[0].name)
+    assertNull(findFileOrNull("lesson1"))
+    assertNotNull(findFileOrNull("lesson1 renamed/task/Task.kt"))
+    assertNotNull(findFileOrNull("lesson1 renamed/task2/task.html"))
+    assertEquals(CheckStatus.Solved, localCourse.task1.status)
+    assertEquals(CheckStatus.Failed, localCourse.task2.status)
+  }
+
+  @Test
+  fun `updated task stays solved but not failed`() {
+    localCourse.task1.status = CheckStatus.Solved
+    localCourse.task2.status = CheckStatus.Failed
+
+    updateCourse {
+      task1.descriptionText = "New Description"
+      task2.descriptionText = "New Description"
+    }
+
+    assertEquals(CheckStatus.Solved, localCourse.task1.status)
+    assertEquals(CheckStatus.Unchecked, localCourse.task2.status)
+  }
+
+  @Test
+  fun `nothing to update`() {
+    updateCourse(toRemoteCourse { }, isShouldBeUpdated = false)
+  }
+
+  @Test
+  fun `tasks are not updated when the server has other tasks in their place`() {
+    updateCourse(isShouldBeUpdated = false) {
+      for (task in listOf(task1, task2)) {
+        task.id += 100
+        task.descriptionText = "New Description"
+        task.mainFile.textContents = "fun taskMod() {}"
+      }
+    }
+
+    assertEquals(listOf(1, 2, 3), localCourse.taskList.map { it.id })
+    assertEquals("Old Description", localCourse.task1.descriptionText)
+    assertTaskFolder {
+      file("Task.kt", "fun task() {}")
+      file("NonEdit.kt", "val p = 41")
+      file("Tests1.kt", "fun test1() {}")
+    }
+  }
+
+  @Test
   fun `current task is removed from the end`() {
     next()
     next() // move to the third task and remove it in update
@@ -673,15 +727,10 @@ abstract class FrameworkLessonsUpdateTest<T : Course> : UpdateTestBase<T>() {
     }.assertEquals(LightPlatformTestCase.getSourceRoot(), myFixture)
   }
 
-  protected abstract fun produceCourse(): T
-
-  protected abstract fun setupLocalCourse(course: T)
-
   override fun initiateLocalCourse() {
-    @Suppress("UNCHECKED_CAST")
-    val eduCourse = courseWithFiles(
+    localCourse = courseWithFiles(
       language = FakeGradleBasedLanguage,
-      courseProducer = { produceCourse() },
+      courseProducer = ::HyperskillCourse,
       createYamlConfigs = true,
       id = 1234 // to ensure that course-remote-info.yaml is created
     ) {
@@ -702,16 +751,21 @@ abstract class FrameworkLessonsUpdateTest<T : Course> : UpdateTestBase<T>() {
           taskFile("Tests3.kt", "fun test3() {}", visible = false, editable = false)
         }
       }
-    } as T
-    setupLocalCourse(eduCourse)
-    localCourse = eduCourse
+    } as HyperskillCourse
+    localCourse.hyperskillProject = HyperskillProject().apply {
+      title = localCourse.name
+      description = localCourse.description
+    }
+    localCourse.stages = listOf(HyperskillStage(1, "", 1, true), HyperskillStage(2, "", 2), HyperskillStage(3, "", 3))
 
     // Cache test files for all tasks in framework lessons to enable proper test file recreation during navigation
     // This is normally done when loading task data from API, but tests don't make API calls
-    cacheFrameworkLessonTestFiles(eduCourse)
+    cacheFrameworkLessonTestFiles(localCourse)
   }
 
-  protected fun assertTaskFolder(treeBuilder: FileTreeBuilder.() -> Unit) = runInEdtAndWait {
+  private fun findFileOrNull(path: String) = LightPlatformTestCase.getSourceRoot().findFileByRelativePath(path)
+
+  private fun assertTaskFolder(treeBuilder: FileTreeBuilder.() -> Unit) = runInEdtAndWait {
     fileTree {
       dir("lesson1") {
         dir("task") {
@@ -742,24 +796,24 @@ abstract class FrameworkLessonsUpdateTest<T : Course> : UpdateTestBase<T>() {
     }.assertEquals(LightPlatformTestCase.getSourceRoot(), myFixture)
   }
 
-  protected fun assertTaskFolderWithoutCourseFolder(treeBuilder: FileTreeBuilder.() -> Unit) = runInEdtAndWait {
+  private fun assertTaskFolderWithoutCourseFolder(treeBuilder: FileTreeBuilder.() -> Unit) = runInEdtAndWait {
     fileTree(treeBuilder).assertEquals(LightPlatformTestCase.getSourceRoot().findFileByRelativePath("lesson1/task")!!, myFixture)
   }
 
-  protected fun openTaskInEditor() = runInEdtAndWait {
+  private fun openTaskInEditor() = runInEdtAndWait {
     withVirtualFileListener(localCourse) {
       currentTask.openTaskFileInEditor("Task.kt")
     }
   }
 
-  protected fun typeText(path: String = "Task.kt", newText: String = "/*comment*/") = runInEdtAndWait {
+  private fun typeText(path: String = "Task.kt", newText: String = "/*comment*/") = runInEdtAndWait {
     withVirtualFileListener(localCourse) {
       currentTask.openTaskFileInEditor(path)
       myFixture.type(newText)
     }
   }
 
-  protected fun next() = runInEdtAndWait {
+  private fun next() = runInEdtAndWait {
     currentTask.status = CheckStatus.Solved // for Hyperskill to allow moving forward
     openTaskInEditor()
     withVirtualFileListener(localCourse) {
@@ -767,13 +821,13 @@ abstract class FrameworkLessonsUpdateTest<T : Course> : UpdateTestBase<T>() {
     }
   }
 
-  protected fun previous() = runInEdtAndWait {
+  private fun previous() = runInEdtAndWait {
     withVirtualFileListener(localCourse) {
       testAction(PreviousTaskAction.ACTION_ID)
     }
   }
 
-  fun updateCourse(isShouldBeUpdated: Boolean = true, courseChanger: T.() -> Unit) = withVirtualFileListener(localCourse) {
+  fun updateCourse(isShouldBeUpdated: Boolean = true, courseChanger: HyperskillCourse.() -> Unit) = withVirtualFileListener(localCourse) {
     updateCourse(toRemoteCourse {
       courseChanger()
       val updateDate = Date(MINUTES.toMillis(2))
@@ -781,17 +835,17 @@ abstract class FrameworkLessonsUpdateTest<T : Course> : UpdateTestBase<T>() {
     }, isShouldBeUpdated = isShouldBeUpdated)
   }
 
-  protected val T.taskList: List<Task> get() = lessons[0].taskList
-  protected val frameworkLesson: FrameworkLesson get() = localCourse.lessons[0] as FrameworkLesson
-  protected val currentTask: Task get() = frameworkLesson.currentTask()!!
+  private val HyperskillCourse.taskList: List<Task> get() = lessons[0].taskList
+  private val frameworkLesson: FrameworkLesson get() = localCourse.lessons[0] as FrameworkLesson
+  private val currentTask: Task get() = frameworkLesson.currentTask()!!
 
-  protected val T.task1: Task get() = lessons[0].taskList[0]
-  protected val T.task2: Task get() = lessons[0].taskList[1]
-  protected val T.task3: Task get() = lessons[0].taskList[2]
-  protected val Task.mainFile: TaskFile get() = taskFiles["Task.kt"]!!
-  protected val Task.nonEditFile: TaskFile get() = taskFiles["NonEdit.kt"]!!
-  protected val Task.testsFile: TaskFile get() = taskFiles["Tests1.kt"] ?: taskFiles["Tests2.kt"] ?: taskFiles["Tests3.kt"]!!
-  protected var TaskFile.textContents: String
+  private val HyperskillCourse.task1: Task get() = lessons[0].taskList[0]
+  private val HyperskillCourse.task2: Task get() = lessons[0].taskList[1]
+  private val HyperskillCourse.task3: Task get() = lessons[0].taskList[2]
+  private val Task.mainFile: TaskFile get() = taskFiles["Task.kt"]!!
+  private val Task.nonEditFile: TaskFile get() = taskFiles["NonEdit.kt"]!!
+  private val Task.testsFile: TaskFile get() = taskFiles["Tests1.kt"] ?: taskFiles["Tests2.kt"] ?: taskFiles["Tests3.kt"]!!
+  private var TaskFile.textContents: String
     get() = (contents as TextualContents).text
     set(value) {
       contents = InMemoryTextualContents(value)

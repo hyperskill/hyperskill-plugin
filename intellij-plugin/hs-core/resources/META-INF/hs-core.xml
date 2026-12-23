@@ -286,10 +286,6 @@
 
     <writingAccessProvider implementation="org.hyperskill.academy.learning.editor.EditableFileProvider"/>
 
-    <experimentalFeature id="hyperskill.course.update.new" percentOfUsers="100">
-      <description>Enable the new course update functionality to provide more efficient course updates</description>
-    </experimentalFeature>
-
     <iconMapper mappingFile="EduToolsIconMappings.json"/>
     <themeMetadataProvider path="HyperskillAcademyPlugin.themeMetadata.json"/>
 

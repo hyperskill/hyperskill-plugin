@@ -6,12 +6,17 @@ import com.intellij.testFramework.PlatformTestUtil
 import org.hyperskill.academy.coursecreator.yaml.createConfigFiles
 import org.hyperskill.academy.learning.StudyTaskManager
 import org.hyperskill.academy.learning.course
+import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL_TOPICS
+import org.hyperskill.academy.learning.courseFormat.InMemoryTextualContents
 import org.hyperskill.academy.learning.courseFormat.copy
+import org.hyperskill.academy.learning.courseFormat.ext.getDir
 import org.hyperskill.academy.learning.courseFormat.ext.getVirtualFile
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
+import org.hyperskill.academy.learning.courseFormat.tasks.EduTask
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
+import org.hyperskill.academy.learning.courseFormat.tasks.UnsupportedTask
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector
 import org.hyperskill.academy.learning.stepik.hyperskill.api.MockHyperskillConnector
 import org.hyperskill.academy.learning.stepik.hyperskill.hyperskillCourseWithFiles
@@ -41,7 +46,11 @@ class ReopenedProblemsUpdateTest : YamlTestCase() {
         }
       }
     }
-    serverProblem = problem.copy().apply { name = "Is it right?" }
+    serverProblem = problem.copy().apply {
+      name = "Is it right?"
+      // A copy has no texts of the files
+      taskFiles.getValue(SOLUTION_FILE).contents = InMemoryTextualContents("template")
+    }
     val connector = HyperskillConnector.getInstance() as MockHyperskillConnector
     connector.withResponseHandler(testRootDisposable) { _, path ->
       if (path.startsWith("/api/steps?")) connector.mockResponseFromTask(serverProblem) {} else null
@@ -76,6 +85,26 @@ class ReopenedProblemsUpdateTest : YamlTestCase() {
     reopenProject()
     assertFalse("The update has already been here", checkForUpdates())
     assertEquals("Is it wrong?", problem.presentableName)
+  }
+
+  @Test
+  fun `test problem that has become supported stays supported in the reopened project`() {
+    // The plugin didn't support the problem when the learner opened it. Such problems aren't loaded with a reopened project
+    val lesson = problem.lesson
+    val unsupportedProblem = UnsupportedTask("task1").apply { id = 1; index = 1; parent = lesson }
+    runWriteAction { problem.getDir(project.courseDir)!!.rename(this, "task1") }
+    lesson.removeItem(problem)
+    lesson.addItem(unsupportedProblem)
+
+    assertTrue(checkForUpdates())
+    assertInstanceOf(problem, EduTask::class.java)
+
+    reopenProject()
+    assertInstanceOf(problem, EduTask::class.java)
+    assertEquals("task1", problem.name)
+    assertEquals("Is it right?", problem.presentableName)
+    assertEquals("template", solution)
+    assertFalse("The update has already been here", checkForUpdates())
   }
 
   private fun reopenProject() {

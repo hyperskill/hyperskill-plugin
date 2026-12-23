@@ -16,15 +16,6 @@ interface FrameworkLessonManager : EduTestAware {
   fun saveExternalChanges(task: Task, externalState: Map<String, String>, submissionId: Long? = null)
   fun updateUserChanges(task: Task, newInitialState: Map<String, String>, newTaskFiles: Map<String, TaskFile> = emptyMap())
 
-  /**
-   * Adds new files to an existing snapshot without overwriting existing files.
-   * Used when server adds new template files to a task that user has already visited.
-   *
-   * @param task the task whose snapshot should be updated
-   * @param newFiles map of new file paths to their contents
-   */
-  fun addNewFilesToSnapshot(task: Task, newFiles: Map<String, String>)
-
   fun getChangesTimestamp(task: Task): Long
 
   /**
