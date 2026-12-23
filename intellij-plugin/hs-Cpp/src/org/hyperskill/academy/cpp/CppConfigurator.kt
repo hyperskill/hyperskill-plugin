@@ -2,10 +2,7 @@ package org.hyperskill.academy.cpp
 
 import com.jetbrains.cmake.CMakeListsFileType
 import org.hyperskill.academy.EducationalCoreIcons
-import org.hyperskill.academy.cpp.CMakeConstants.CMAKE_CATCH
 import org.hyperskill.academy.cpp.CMakeConstants.CMAKE_DIRECTORY
-import org.hyperskill.academy.cpp.CMakeConstants.CMAKE_GOOGLE_TEST
-import org.hyperskill.academy.cpp.CMakeConstants.CMAKE_GOOGLE_TEST_DOWNLOAD
 import org.hyperskill.academy.cpp.CMakeConstants.CMAKE_UTILS
 import org.hyperskill.academy.cpp.checker.CppTaskCheckerProvider
 import org.hyperskill.academy.learning.EduCourseBuilder
@@ -18,7 +15,7 @@ import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseGeneration.GeneratorUtils.getInternalTemplateText
 import javax.swing.Icon
 
-open class CppConfigurator : EduConfigurator<CppProjectSettings> {
+class CppConfigurator : EduConfigurator<CppProjectSettings> {
   override val courseBuilder: EduCourseBuilder<CppProjectSettings>
     get() = CppCourseBuilder()
 
@@ -45,7 +42,7 @@ open class CppConfigurator : EduConfigurator<CppProjectSettings> {
   override val courseFileAttributesEvaluator: AttributesEvaluator = AttributesEvaluator(super.courseFileAttributesEvaluator) {
     // we could use it how indicator because CLion generate build dirs with names `cmake-build-*`
     // @see com.jetbrains.cidr.cpp.cmake.workspace.CMakeWorkspace.getProfileGenerationDirNames
-    dirAndChildren("^cmake-build-".toRegex(), TEST_FRAMEWORKS_BASE_DIR_VALUE, direct = true) {
+    dirAndChildren("^cmake-build-".toRegex(), direct = true) {
       excludeFromArchive()
       archiveInclusionPolicy(ArchiveInclusionPolicy.MUST_EXCLUDE)
     }
@@ -55,13 +52,7 @@ open class CppConfigurator : EduConfigurator<CppProjectSettings> {
     }
 
     dir(CMAKE_DIRECTORY, direct = true) {
-      file(
-        CMAKE_UTILS,
-        CMAKE_GOOGLE_TEST,
-        CMAKE_GOOGLE_TEST_DOWNLOAD,
-        CMAKE_CATCH,
-        direct = true
-      ) {
+      file(CMAKE_UTILS, direct = true) {
         archiveInclusionPolicy(ArchiveInclusionPolicy.INCLUDED_BY_DEFAULT)
       }
     }

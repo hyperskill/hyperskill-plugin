@@ -2,10 +2,10 @@
   <!--suppress PluginXmlValidity -->
   <dependencies>
     <plugin id="com.intellij.clion"/>
+    <!-- Provides the CMake classes: `com.jetbrains.cmake`, `com.jetbrains.cidr.cpp.cmake` -->
+    <plugin id="com.intellij.cmake"/>
     <!--suppress PluginXmlValidity -->
     <module name="intellij.clion.runFile"/>
-    <plugin id="org.jetbrains.plugins.clion.test.catch"/>
-    <plugin id="org.jetbrains.plugins.clion.test.google"/>
   </dependencies>
 
   <extensionPoints>
@@ -15,20 +15,6 @@
   </extensionPoints>
 
   <extensions defaultExtensionNs="HyperskillEducational">
-    <configurator language="ObjectiveC" implementationClass="org.hyperskill.academy.cpp.checker.CppGTestConfigurator"
-                  displayName="C++ (Google Test)" environment="GoogleTest"/>
-    <configurator language="ObjectiveC" implementationClass="org.hyperskill.academy.cpp.checker.CppCatchConfigurator"
-                  displayName="C++ (Catch 2.0)" environment="Catch"/>
-    <configurator language="ObjectiveC" implementationClass="org.hyperskill.academy.cpp.CppConfigurator"
-                  courseType="Stepik"/>
-
-    <compatibilityProvider language="ObjectiveC"
-                           environment="GoogleTest"
-                           implementationClass="org.hyperskill.academy.cpp.compatibility.CppGTestCourseCompatibilityProvider"/>
-    <compatibilityProvider language="ObjectiveC"
-                           environment="Catch"
-                           implementationClass="org.hyperskill.academy.cpp.compatibility.CppCatchCourseCompatibilityProvider"/>
-
     <configurator implementationClass="org.hyperskill.academy.cpp.hyperskill.CppHyperskillConfigurator" language="ObjectiveC"
                   courseType="Hyperskill"/>
   </extensions>

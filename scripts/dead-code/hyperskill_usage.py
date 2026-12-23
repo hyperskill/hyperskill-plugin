@@ -472,7 +472,6 @@ def candidates(stats):
     p, s = stats.projects, stats.steps
     core = "intellij-plugin/hs-core/src/org/hyperskill/academy/learning"
     fmt = "hs-edu-format/src/org/hyperskill/academy/learning/courseFormat"
-    cpp = "intellij-plugin/hs-Cpp"
     result = []
 
     def live(items):
@@ -510,22 +509,6 @@ def candidates(stats):
             paths=FAMILIES[family]["modules"], thin=len(live(steps)) < 100)
 
     # ---- environments ----
-    add("cpp-gtest-catch", "C++ `GoogleTest` and `Catch` environments",
-        env_projects("googletest", "catch"), counts(env_projects("googletest", "catch"), "projects"),
-        False, "no: HYPERSKILL_ENVIRONMENTS has neither, any other value fails as \"Unsupported environment\"", "high",
-        "Their <configurator> and <compatibilityProvider> lines in hs-Cpp.xml go too; CppCourseBuilders.kt and "
-        "CppTemplates.kt keep only the plain variant.",
-        paths=[f"{cpp}/branches/{v}/src/org/hyperskill/academy/cpp/checker/{name}.kt"
-               for v in ("252", "253", "261", "262", "263") for name in ("CppCatchEduTaskChecker", "CppGEduTaskChecker")]
-        + [f"{cpp}/src/org/hyperskill/academy/cpp/compatibility/CppCatchCourseCompatibilityProvider.kt",
-           f"{cpp}/src/org/hyperskill/academy/cpp/compatibility/CppGTestCourseCompatibilityProvider.kt"]
-        + [f"{cpp}/resources/fileTemplates/internal/{name}" for name in (
-            "catch.CMakeLists.txt.ft", "catch.cmake.catch.cmake.ft", "catch.cmake.utils.cmake.ft", "catch.test.cpp.ft",
-            "gtest.CMakeLists.txt.ft", "gtest.cmake.googletest-download.cmake.ft", "gtest.cmake.googletest.cmake.ft",
-            "gtest.cmake.utils.cmake.ft", "gtest.test.cpp.ft")],
-        parts=[("/cpp/CppCourseBuilders.kt", "CppGTestCourseBuilder"), ("/cpp/CppCourseBuilders.kt", "CppCatchCourseBuilder")],
-        refs=["CppCatchConfigurator", "CppGTestConfigurator", "CppGTestCourseBuilder", "CppCatchCourseBuilder"])
-
     add("scala-sbt", "Scala `sbt` environment", env_projects("sbt"), counts(env_projects("sbt"), "projects"),
         False, "no: HYPERSKILL_ENVIRONMENTS has no sbt", "high",
         "Hyperskill Scala projects use ScalaHyperskillConfigurator on top of ScalaGradleConfigurator.",
