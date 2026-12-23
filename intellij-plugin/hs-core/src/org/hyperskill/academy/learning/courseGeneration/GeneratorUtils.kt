@@ -432,7 +432,7 @@ object GeneratorUtils {
 
   /**
    * Removes [module] from [project].
-   * It should be used when external build system like Gradle, sbt, etc. creates modules itself
+   * It should be used when external build system like Gradle creates modules itself
    * and initial base module is unexpected while import
    */
   @RequiresBlockingContext

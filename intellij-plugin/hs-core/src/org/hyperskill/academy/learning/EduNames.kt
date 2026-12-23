@@ -34,7 +34,6 @@ object EduNames {
   const val ENVIRONMENT_CONFIGURATION_LINK_JAVA = "$TROUBLESHOOTING_GUIDE_URL#environment_configuration_java"
   const val ENVIRONMENT_CONFIGURATION_LINK_KOTLIN = "$TROUBLESHOOTING_GUIDE_URL#environment_configuration_kotlin"
   const val ENVIRONMENT_CONFIGURATION_LINK_PYTHON = "$TROUBLESHOOTING_GUIDE_URL#environment_configuration_python"
-  const val ENVIRONMENT_CONFIGURATION_LINK_SCALA = "$TROUBLESHOOTING_GUIDE_URL#environment_configuration_scala"
   const val ENVIRONMENT_CONFIGURATION_LINK_JS = "$TROUBLESHOOTING_GUIDE_URL#environment_configuration_js"
   const val ENVIRONMENT_CONFIGURATION_LINK_GO = "$TROUBLESHOOTING_GUIDE_URL#environment_configuration_go"
   const val ENVIRONMENT_CONFIGURATION_LINK_GRADLE = "$TROUBLESHOOTING_GUIDE_URL#environment_configuration_gradle"

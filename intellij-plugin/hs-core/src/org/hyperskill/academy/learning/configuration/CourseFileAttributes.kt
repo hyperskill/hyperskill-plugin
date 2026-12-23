@@ -22,7 +22,7 @@ enum class ArchiveInclusionPolicy {
 
   /**
    * These files are included by default because they are most likely important for the course.
-   * For example, files that describe the project (`package.json`, `build.sbt`, etc.) are important, and they will almost
+   * For example, files that describe the project (`package.json`, `build.gradle`, etc.) are important, and they will almost
    * always be regenerated on the learner side.
    * But it is better to anyway put them to the archive not to rely on the regeneration.
    * If the file with the [INCLUDED_BY_DEFAULT] value is not listed as additional, it will not be added to the archive.

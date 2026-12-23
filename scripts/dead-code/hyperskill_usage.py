@@ -508,18 +508,7 @@ def candidates(stats):
             paths=FAMILIES[family]["modules"], thin=len(live(steps)) < 100)
 
     # ---- environments ----
-    add("scala-sbt", "Scala `sbt` environment", env_projects("sbt"), counts(env_projects("sbt"), "projects"),
-        False, "no: HYPERSKILL_ENVIRONMENTS has no sbt", "high",
-        "Hyperskill Scala projects use ScalaHyperskillConfigurator on top of ScalaGradleConfigurator.",
-        paths=["intellij-plugin/hs-Scala/src/org/hyperskill/academy/scala/sbt",
-               f"{core}/compatibility/ScalaSbtCourseCompatibilityProvider.kt",
-               "intellij-plugin/hs-Scala/testSrc/org/hyperskill/academy/scala/coursecreator/ScalaSbtFileAttributesTest.kt"]
-        + [f"intellij-plugin/hs-Scala/resources/fileTemplates/internal/{name}"
-           for name in ("build.sbt.ft", "build.properties.ft")],
-        refs=["ScalaSbtConfigurator", "ScalaSbtCourseCompatibilityProvider"])
-
-    add("stepik-registrations", "<configurator> registrations for the `Stepik` course type and the Scala `Gradle` "
-        "environment", [], "the server serves Hyperskill courses only", False,
+    add("stepik-registrations", "<configurator> registrations for the `Stepik` course type", [], "the server serves Hyperskill courses only", False,
         "no: a Hyperskill course takes its own course type or, as a fallback, `PyCharm` with the same environment",
         "high", "XML lines only; the classes stay, the Hyperskill configurators wrap them.")
 
