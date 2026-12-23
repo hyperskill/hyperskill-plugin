@@ -33,7 +33,6 @@ hs_err_pid*
 !.idea/vcs.xml
 !.idea/dictionaries/educational.xml
 !.idea/icon.png
-!intellij-plugin/hs-core/resources/courses/*.zip
 !intellij-plugin/hs-core/testData/**/*.zip
 .idea/
 build/

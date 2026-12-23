@@ -6,7 +6,6 @@ import org.cef.browser.CefFrame
 import org.cef.handler.CefLifeSpanHandlerAdapter
 import org.cef.handler.CefRequestHandlerAdapter
 import org.cef.network.CefRequest
-import org.hyperskill.academy.learning.RemoteEnvHelper
 import org.hyperskill.academy.learning.StudyTaskManager
 import org.hyperskill.academy.learning.isUnitTestMode
 import org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.notLoggedInPanel.getIconPath
@@ -60,12 +59,7 @@ fun wrapHintJCEF(project: Project, hintElement: Element, displayedHintNumber: St
     return String.format(HINT_BLOCK_TEMPLATE, escapedHintTitle, displayedHintNumber, hintText)
   }
 
-  val bulbIcon = if (!RemoteEnvHelper.isRemoteDevServer()) {
-    StyleResourcesManager.resourceUrl(INTELLIJ_ICON_QUICKFIX_OFF_BULB)
-  }
-  else {
-    "https://intellij-icons.jetbrains.design/icons/AllIcons/expui/codeInsight/quickfixOffBulb.svg"
-  }
+  val bulbIcon = StyleResourcesManager.resourceUrl(INTELLIJ_ICON_QUICKFIX_OFF_BULB)
   val bulbIconWithTheme = if (!isUnitTestMode) getIconPath(bulbIcon) else ""
 
   return String.format(HINT_BLOCK_TEMPLATE, bulbIconWithTheme, escapedHintTitle, displayedHintNumber, hintText)

@@ -106,13 +106,11 @@ val Project.cppPlugins: List<String>
   get() {
     val clionBranch = platformBranch(clionVersion)
     return listOfNotNull(
-      "com.intellij.cmake".takeUnless { /* TODO remove with 252 */ clionBranch == 252 },
+      if (clionBranch == 252) "com.intellij.clion.cmake" /* TODO remove with 252 */ else "com.intellij.cmake",
       // The classic language engine was removed from the CLion distribution in 2026.2 (Nova engine only)
       "com.intellij.cidr.lang".takeIf { clionBranch < 262 },
       "com.intellij.clion",
-      "com.intellij.nativeDebug",
-      "org.jetbrains.plugins.clion.test.google",
-      "org.jetbrains.plugins.clion.test.catch"
+      "com.intellij.nativeDebug"
     )
   }
 

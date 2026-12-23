@@ -115,6 +115,7 @@ object YamlDeepLoader {
     // to obtain description/remote config file to set info from
     deserializedCourse.init(true)
     deserializedCourse.loadRemoteInfoRecursively(project)
+    deserializedCourse.visitLessons { it.restoreCurrentTask(project) }
     // Both calls need the task of a framework lesson that is on disk, so they come after the remote info:
     // the framework storage refers to tasks by their ids and Hyperskill stages.
     // Lessons in sections are not checked for missing files.
@@ -129,12 +130,25 @@ object YamlDeepLoader {
   }
 
   /**
+   * Makes the task whose files are on disk the current one of a framework lesson. The YAML doesn't say which task it is, so the
+   * first one would be current. The learner's solutions are loaded later and select a stage too, but only when there is a
+   * connection and an account. Without them, the plugin would show the first stage above the files of another one and save
+   * these files as the first stage's solution.
+   */
+  private fun Lesson.restoreCurrentTask(project: Project) {
+    if (this !is FrameworkLesson) return
+    val frameworkLessonManager = FrameworkLessonManager.getInstance(project)
+    if (frameworkLessonManager.findTaskAtStorageHead(this) != null) {
+      frameworkLessonManager.syncCurrentTaskIndexFromStorage(this)
+    }
+  }
+
+  /**
    * The tasks of the lesson whose files are in their task directories.
    *
    * All tasks of a framework lesson share one directory, which holds the files of one of them: the task the framework
-   * storage HEAD points to. `currentTaskIndex` does not say which task it is: it is no longer stored in the YAML, and it
-   * is synced with the storage only after the course is loaded. Without a HEAD, or with a HEAD that matches no task of
-   * the lesson, the task on disk is not known and the result is empty.
+   * storage HEAD points to. Without a HEAD, or with a HEAD that matches no task of the lesson, the task on disk is not
+   * known and the result is empty: `currentTaskIndex` is no longer stored in the YAML and does not say it then.
    *
    * Call it after the course is initialized and its remote info is loaded: the storage refers to tasks by their ids and
    * Hyperskill stages.
@@ -149,7 +163,7 @@ object YamlDeepLoader {
    *
    * In a framework lesson only the files of the task that is on disk are marked (see [tasksOnDisk]). When that task is
    * not known, nothing is marked here, and the navigation to the selected stage on project opening marks the files
-   * after it syncs `currentTaskIndex` with the storage (see `NavigationUtils.prepareFilesForTargetTask`).
+   * (see `NavigationUtils.prepareFilesForTargetTask`).
    */
   private fun Course.addNonEditableFilesToCourse(project: Project) {
     val nonEditableFiles = mutableListOf<VirtualFile>()

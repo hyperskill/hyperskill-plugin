@@ -6,7 +6,7 @@ import org.hyperskill.academy.learning.checker.TaskChecker
 import org.hyperskill.academy.learning.checker.TaskCheckerProvider
 import org.hyperskill.academy.learning.courseFormat.tasks.EduTask
 
-open class CppTaskCheckerProvider : TaskCheckerProvider {
+class CppTaskCheckerProvider : TaskCheckerProvider {
   override val codeExecutor: CodeExecutor
     get() = CppCodeExecutor()
 

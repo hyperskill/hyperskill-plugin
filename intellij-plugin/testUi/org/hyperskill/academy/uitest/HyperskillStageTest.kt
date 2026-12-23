@@ -52,6 +52,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.io.path.Path
 import kotlin.io.path.exists
 import kotlin.io.path.readText
+import kotlin.io.path.walk
 import kotlin.io.path.writeLines
 import kotlin.io.path.writeText
 import kotlin.time.Duration
@@ -83,6 +84,80 @@ class HyperskillStageTest {
   /** A SQL project whose stages are `sql` steps: the query file is sent to the server, which runs it */
   @Test
   fun `sql step stage`() = runStage(SQL_STEP_STAGE)
+
+  /**
+   * After a restart, the IDE loads the author's files of the stages again. The learner goes on before a slow server has
+   * given them: the IDE has to say what it waits for and stay alive, and the learner can go on without waiting
+   */
+  @Test
+  fun `next stage from a slow server`() = withOpenStage(SLOW_SERVER_STAGE) { mock ->
+    val stage = SLOW_SERVER_STAGE
+    ui.codeEditorForFile(stage.solutionFile).text = stage.solution
+    checkStage(mock, stage.stepId, expectedStatus = "correct")
+
+    step("Opening the project again, now the server is slow")
+    mock.holdAuthorFiles()
+    reopenCourseWithSlowServer()
+    picture("1-reopened")
+    step("Going to the next stage and cancelling the waiting")
+    goToNextStageAndWaitForDialog()
+    picture("2-waiting")
+    press(ui.x("//div[@class='JButton' and @text='Cancel']"))
+    waitForNextStage()
+    picture("3-next-stage-after-cancel")
+
+    // The server is still slow: once it answers, the files of all the stages are saved in the project
+    step("Opening the project again, the server answers in the end")
+    checkStage(mock, stage.stepIds[1], expectedStatus = "correct")
+    reopenCourseWithSlowServer()
+    goToNextStageAndWaitForDialog()
+    picture("4-waiting")
+    mock.releaseAuthorFiles()
+    waitForNextStage()
+    picture("5-next-stage")
+
+    val testFile = checkNotNull(findFile(TEST_FILE)) { "No $TEST_FILE in the project" }
+    assertEquals(stage.testText(2), testFile.readText()) { "The author's tests of the third stage" }
+  }
+
+  /** The IDE wants to go on from the solved stage by itself, but it waits for the server in the background and doesn't bother the learner */
+  private fun Driver.reopenCourseWithSlowServer() {
+    execute { it.reopenProject() }
+    waitForCourseProject(2.minutes)
+    waitFor("the Next button of the solved stage", timeout = 1.minutes) { nextButton().present() }
+    repeat(15) {
+      check(loadingDialog().notPresent()) { "A dialog about the loading is shown to a learner who has only opened the project" }
+      Thread.sleep(1.seconds.inWholeMilliseconds)
+    }
+  }
+
+  /**
+   * Goes to the next stage and waits for the dialog. A press of the button would end only together with the dialog, and the
+   * driver makes no other calls until then: this only asks the IDE to do what the button does
+   */
+  private fun Driver.goToNextStageAndWaitForDialog() {
+    val nextButton = nextButton()
+    waitFor("the Next button", timeout = 2.minutes) { nextButton.present() }
+    invokeAction("HyperskillEducational.NextTask", now = false, component = nextButton.component)
+    waitFor("the dialog about the waiting", timeout = 20.seconds) { loadingDialog().present() }
+
+    val start = TimeSource.Monotonic.markNow()
+    withContext(OnDispatcher.EDT) { ideWindow().getMostRecentFocusOwner() }
+    val delay = start.elapsedNow()
+    step("The UI thread has answered in $delay while the IDE waits for the server")
+    check(delay < 3.seconds) { "The IDE is frozen: its UI thread has answered in $delay" }
+    check(loadingDialog().present()) { "The IDE has gone to the next stage without waiting" }
+  }
+
+  private fun Driver.waitForNextStage() {
+    waitFor("the next stage", timeout = 2.minutes) { loadingDialog().notPresent() && nextButton().notPresent() && checkButton().present() }
+  }
+
+  /** The IDE draws this dialog inside its own window, so it's a component with a label and not a window with a title */
+  private fun Driver.loadingDialog(): UiComponent = ui.x("//div[@class='MyDialog']//div[@accessiblename='$LOADING_STAGES']")
+
+  private fun Driver.findFile(relativePath: String): Path? =
+    Path(checkNotNull(waitForCourseProject(1.minutes).getBasePath())).walk().firstOrNull { it.endsWith(relativePath) }
 
   /**
    * A new config of the unified IntelliJ IDEA is in free mode: no Ultimate module, and so no Node.js. The plugin can't
@@ -704,7 +779,11 @@ class HyperskillStageTest {
   ) {
     private val fixture = HyperskillMockServer.ProjectFixture.load(projectId)
     private val stageId: Int = fixture.stageIds.first()
-    val stepId: Int = fixture.stageSteps.first()
+    val stepIds: List<Int> = fixture.stageSteps
+    val stepId: Int = stepIds.first()
+
+    /** The author's tests of the stage with [index] */
+    fun testText(index: Int): String = fixture.fileText(index, TEST_FILE)
 
     /** What the website asks the IDE to open */
     val request: String get() = "stage_id=$stageId&project_id=$projectId"
@@ -843,6 +922,20 @@ class HyperskillStageTest {
       isCorrect = { files -> files.entries.any { (name, text) -> name.endsWith("main.sql") && "CREATE TABLE" in text.uppercase() } },
       requiredPlugins = listOf(DATABASE_PLUGIN_ID),
     )
+
+    /** Every stage of this project has its own hidden tests in the same file */
+    private val SLOW_SERVER_STAGE = StageScenario(
+      testName = "slow-server",
+      projectId = SQL_REMOTE_STAGE.projectId,
+      solutionFile = SQL_REMOTE_STAGE.solutionFile,
+      solution = SQL_REMOTE_STAGE.solution,
+      isCorrect = SQL_REMOTE_STAGE.isCorrect,
+      requiredPlugins = SQL_REMOTE_STAGE.requiredPlugins,
+    )
+    private const val TEST_FILE = "test/tests.py"
+
+    /** `hyperskill.loading.stages` */
+    private const val LOADING_STAGES = "Loading project stages"
 
     /** Databases for Sales: `sql` steps, the server runs the query */
     private val SQL_STEP_STAGE = StageScenario(
