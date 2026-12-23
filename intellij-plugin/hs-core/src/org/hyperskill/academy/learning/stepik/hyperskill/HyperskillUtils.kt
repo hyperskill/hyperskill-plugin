@@ -48,7 +48,9 @@ fun openSelectedStage(course: Course, project: Project) {
   if (course !is HyperskillCourse) {
     return
   }
-  val stageId = computeSelectedStage(course)
+  val stageId = findSelectedStage(course)
+  // We may want to select something other in the same project
+  if (course.selectedStage != null) course.selectedStage = null else course.selectedProblem = null
   if (stageId != null) {
     val index = course.stages.indexOfFirst { stage -> stage.id == stageId }
     if (course.lessons.isNotEmpty()) {
@@ -78,18 +80,21 @@ fun openSelectedStage(course: Course, project: Project) {
   }
 }
 
-private fun computeSelectedStage(course: HyperskillCourse): Int? {
-  val stageId = course.selectedStage
-  if (stageId != null) {
-    course.selectedStage = null  // we may want to select something other in the same project
-    return stageId
-  }
+/** The stages [openSelectedStage] goes through: from the current one to the selected one. Empty if it's the same stage */
+fun findStagesOnWayToSelected(course: HyperskillCourse): List<Task> {
+  val lesson = course.getProjectLesson() ?: return emptyList()
+  val stageId = findSelectedStage(course) ?: return emptyList()
+  val selectedTask = lesson.taskList.getOrNull(course.stages.indexOfFirst { it.id == stageId }) ?: return emptyList()
+  val currentTask = lesson.currentTask() ?: return emptyList()
+  if (currentTask == selectedTask) return emptyList()
+  val indices = minOf(currentTask.index, selectedTask.index)..maxOf(currentTask.index, selectedTask.index)
+  return lesson.taskList.filter { it.index in indices }
+}
+
+private fun findSelectedStage(course: HyperskillCourse): Int? {
+  course.selectedStage?.let { return it }
   // do not switch selected stage if a user opened only a single problem
-  val problemId = course.selectedProblem
-  if (problemId != null) {
-    course.selectedProblem = null // we may want to select something other in the same project
-    return null
-  }
+  if (course.selectedProblem != null) return null
   val projectLesson = course.getProjectLesson() ?: return null
   val firstUnsolvedTask = projectLesson.taskList.indexOfFirst { task -> task.status != CheckStatus.Solved }
   if (firstUnsolvedTask == -1 && projectLesson.taskList.isEmpty()) return null

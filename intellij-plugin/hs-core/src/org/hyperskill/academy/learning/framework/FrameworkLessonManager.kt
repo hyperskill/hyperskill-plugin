@@ -119,13 +119,17 @@ interface FrameworkLessonManager : EduTestAware {
    */
   fun preloadOriginalTestFiles(lesson: FrameworkLesson): CompletableFuture<Void>
 
+  /** Whether [waitForOriginalTestFiles] has nothing to wait for: test files of all [tasks] are in the cache or in the storage */
+  fun areOriginalTestFilesAvailable(tasks: List<Task>): Boolean
+
   /**
    * Makes test files of [tasks] available before [prepareNextTask] and [preparePrevTask], which run on EDT.
    * If a task has neither cached files nor a snapshot in the storage to take them from, waits for API under a progress
    * dialog: it keeps the IDE alive and the learner can cancel it. When the files can't be loaded, or the learner
    * cancels, the files of the task itself are used.
    *
-   * It rarely has to wait, see [preloadOriginalTestFiles].
+   * It rarely has to wait, see [preloadOriginalTestFiles]. When the learner hasn't asked for another stage, don't make them
+   * look at the dialog: check [areOriginalTestFilesAvailable] and wait for the loading in the background.
    */
   fun waitForOriginalTestFiles(lesson: FrameworkLesson, tasks: List<Task>)
 

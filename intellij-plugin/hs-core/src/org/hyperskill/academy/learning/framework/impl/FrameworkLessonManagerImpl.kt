@@ -753,9 +753,12 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
     }
   }
 
+  override fun areOriginalTestFilesAvailable(tasks: List<Task>): Boolean =
+    tasks.none { canLoadNonPropagatableFiles(it) && !hasStorageData(it) }
+
   @RequiresEdt
   override fun waitForOriginalTestFiles(lesson: FrameworkLesson, tasks: List<Task>) {
-    if (tasks.none { canLoadNonPropagatableFiles(it) && !hasStorageData(it) }) return
+    if (areOriginalTestFilesAvailable(tasks)) return
 
     val loading = loadNonPropagatableFilesInBackground(lesson.taskList)
     try {
