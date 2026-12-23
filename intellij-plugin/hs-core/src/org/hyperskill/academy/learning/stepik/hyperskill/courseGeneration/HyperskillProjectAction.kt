@@ -13,7 +13,6 @@ import com.intellij.ui.HyperlinkAdapter
 import com.intellij.ui.components.AnActionLink
 import org.hyperskill.academy.learning.EduBrowser
 import org.hyperskill.academy.learning.EduNames
-import org.hyperskill.academy.learning.RemoteEnvHelper
 import org.hyperskill.academy.learning.authUtils.AuthorizationPlace
 import org.hyperskill.academy.learning.courseFormat.ext.CourseValidationResult
 import org.hyperskill.academy.learning.courseFormat.ext.PluginsRequired
@@ -35,7 +34,7 @@ class HyperskillProjectAction : DumbAwareAction(EduCoreBundle.message("hyperskil
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
   override fun update(e: AnActionEvent) {
-    e.presentation.isEnabledAndVisible = isHyperskillSupportAvailable() && !RemoteEnvHelper.isRemoteDevServer()
+    e.presentation.isEnabledAndVisible = isHyperskillSupportAvailable()
   }
 
   override fun actionPerformed(e: AnActionEvent) {

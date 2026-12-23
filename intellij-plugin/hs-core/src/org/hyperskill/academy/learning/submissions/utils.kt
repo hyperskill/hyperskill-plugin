@@ -10,7 +10,6 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.ColorUtil
 import com.intellij.util.Time
-import org.hyperskill.academy.learning.RemoteEnvHelper
 import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.CORRECT
 import org.hyperskill.academy.learning.courseFormat.TaskFile
@@ -71,15 +70,8 @@ internal fun Date.isSignificantlyAfter(otherDate: Date): Boolean {
   return diff > Time.SECOND * 10
 }
 
-fun formatDate(time: Date): String {
-  val calendar = GregorianCalendar()
-  calendar.time = time
-  val forceShowInUTC = RemoteEnvHelper.isRemoteDevServer()
-  val timeStyle = if (forceShowInUTC) DateFormat.LONG else DateFormat.MEDIUM
-  val formatter = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, timeStyle, Locale.getDefault())
-  if (forceShowInUTC) formatter.timeZone = TimeZone.getTimeZone("UTC")
-  return formatter.format(calendar.time).replace("UTC", "(UTC)")
-}
+fun formatDate(time: Date): String =
+  DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM, Locale.getDefault()).format(time)
 
 fun getImageUrl(status: String?): URL? {
   val iconPath = when (status) {
