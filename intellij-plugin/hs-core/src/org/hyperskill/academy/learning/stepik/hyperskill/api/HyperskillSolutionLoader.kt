@@ -1,5 +1,6 @@
 package org.hyperskill.academy.learning.stepik.hyperskill.api
 
+import com.intellij.openapi.application.ex.ApplicationUtil
 import com.intellij.openapi.application.runInEdt
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
@@ -18,13 +19,16 @@ import org.hyperskill.academy.learning.courseFormat.tasks.EduTask
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.courseFormat.tasks.QuizTask
 import org.hyperskill.academy.learning.courseFormat.tasks.UnsupportedTask
+import org.hyperskill.academy.learning.framework.FrameworkLessonManager
 import org.hyperskill.academy.learning.messages.EduCoreBundle
 import org.hyperskill.academy.learning.stepik.api.CodeTaskReply
 import org.hyperskill.academy.learning.stepik.api.StepikBasedSubmission
 import org.hyperskill.academy.learning.stepik.hyperskill.HyperskillConfigurator
+import org.hyperskill.academy.learning.stepik.hyperskill.findStagesOnWayToSelected
 import org.hyperskill.academy.learning.stepik.hyperskill.markStageAsCompleted
 import org.hyperskill.academy.learning.stepik.hyperskill.openSelectedStage
 import org.hyperskill.academy.learning.submissions.Submission
+import java.util.concurrent.TimeUnit
 
 @Service(Service.Level.PROJECT)
 class HyperskillSolutionLoader(project: Project) : SolutionLoaderBase(project) {
@@ -81,10 +85,35 @@ class HyperskillSolutionLoader(project: Project) : SolutionLoaderBase(project) {
     force: Boolean
   ) {
     super.updateTasks(course, tasks, submissions, progressIndicator, force)
+    progressIndicator?.text = EduCoreBundle.message("update.setting.stage")
+    if (course is HyperskillCourse && !canOpenSelectedStage(course, progressIndicator)) return
     runInEdt {
-      progressIndicator?.text = EduCoreBundle.message("update.setting.stage")
       openSelectedStage(course, project)
     }
+  }
+
+  /**
+   * Going to a stage that the learner hasn't visited needs the author's files from the server. This waits for them here, in the
+   * background: [openSelectedStage] would show a modal dialog, and in a project that has just been opened it also holds the import
+   * and indexing.
+   *
+   * @return false if the learner should stay on the current stage. If they haven't asked for the selected one, a slow server
+   * must neither stop them nor move them in the middle of their work: Next leads there when they want it
+   */
+  private fun canOpenSelectedStage(course: HyperskillCourse, progressIndicator: ProgressIndicator?): Boolean {
+    val lesson = course.getProjectLesson() ?: return true
+    val frameworkLessonManager = FrameworkLessonManager.getInstance(project)
+    val stages = findStagesOnWayToSelected(course)
+    if (frameworkLessonManager.areOriginalTestFilesAvailable(stages)) return true
+
+    val isStageRequested = course.selectedStage != null
+    val loading = frameworkLessonManager.preloadOriginalTestFiles(lesson)
+    if (!isStageRequested) loading.completeOnTimeout(null, NEXT_STAGE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+    if (progressIndicator != null) ApplicationUtil.runWithCheckCanceled(loading, progressIndicator) else loading.join()
+    if (isStageRequested || frameworkLessonManager.areOriginalTestFilesAvailable(stages)) return true
+
+    LOG.info("Staying on the current stage: the author's files of the next one aren't loaded")
+    return false
   }
 
   override fun updateTask(project: Project, task: Task, submissions: List<Submission>, force: Boolean): Boolean {
@@ -99,6 +128,8 @@ class HyperskillSolutionLoader(project: Project) : SolutionLoaderBase(project) {
     fun getInstance(project: Project): HyperskillSolutionLoader = project.service()
 
     private val LOG = Logger.getInstance(HyperskillSolutionLoader::class.java)
+
+    private const val NEXT_STAGE_TIMEOUT_SECONDS = 10L
   }
 }
 

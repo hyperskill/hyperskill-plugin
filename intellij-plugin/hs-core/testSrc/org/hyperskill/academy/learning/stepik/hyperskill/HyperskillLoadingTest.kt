@@ -1,14 +1,19 @@
 package org.hyperskill.academy.learning.stepik.hyperskill
 
 import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.util.ui.UIUtil
 import org.hyperskill.academy.learning.*
 import org.hyperskill.academy.learning.actions.EduActionUtils.getCurrentTask
 import org.hyperskill.academy.learning.actions.NextTaskAction
 import org.hyperskill.academy.learning.actions.PreviousTaskAction
+import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL_TOPICS
+import org.hyperskill.academy.learning.courseFormat.JSON_FORMAT_VERSION
 import org.hyperskill.academy.learning.courseFormat.TaskFile
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
+import org.hyperskill.academy.learning.framework.FrameworkLessonManager
+import org.hyperskill.academy.learning.framework.impl.FrameworkLessonManagerImpl
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillConnector
 import org.hyperskill.academy.learning.stepik.hyperskill.api.HyperskillSolutionLoader
 import org.hyperskill.academy.learning.stepik.hyperskill.api.MockHyperskillConnector
@@ -433,6 +438,38 @@ class HyperskillLoadingTest : SolutionLoadingTestBase() {
       file("settings.gradle")
     }
     fileTree.assertEquals(rootDir, myFixture)
+  }
+
+  @Test
+  fun `test opened project goes to the next stage only when the server has given its files`() {
+    var stepsResponse = MockResponseFactory.notFound()
+    mockConnector.withResponseHandler(testRootDisposable) { _, path ->
+      when {
+        path.startsWith("/api/submissions") -> mockResponse("submission_stage1_newest_submission.json")
+        path.startsWith("/api/steps") -> stepsResponse
+        else -> null
+      }
+    }
+    val course = createHyperskillCourse()
+    val lesson = course.getProjectLesson()!!
+    // As after a restart of the IDE
+    (FrameworkLessonManager.getInstance(project) as FrameworkLessonManagerImpl).forgetLoadedFiles()
+
+    HyperskillSolutionLoader.getInstance(project).loadAndApplySolutions(course)
+    assertEquals(CheckStatus.Solved, lesson.taskList[0].status)
+    assertEquals("The learner stays on the solved stage", "task1", lesson.currentTask()?.name)
+    assertEquals("fun tests1() {}", VfsUtil.loadText(findFile("lesson1/task/test/Tests1.kt")))
+
+    val steps = (1..3).joinToString { id ->
+      val files = """[{ "name": "test/Tests$id.kt", "is_visible": false, "placeholders": [], "text": "fun serverTests$id() {}" }]"""
+      """{ "id": $id, "block": { "name": "pycharm", "options": { "format_version": $JSON_FORMAT_VERSION, "task_type": "edu", "files": $files } } }"""
+    }
+    stepsResponse = MockResponseFactory.fromString(
+      """{ "meta": { "page": 1, "has_next": false, "has_previous": false }, "steps": [$steps] }"""
+    )
+    HyperskillSolutionLoader.getInstance(project).loadAndApplySolutions(course)
+    assertEquals("task2", lesson.currentTask()?.name)
+    assertEquals("fun serverTests2() {}", VfsUtil.loadText(findFile("lesson1/task/test/Tests2.kt")))
   }
 
   @Test
