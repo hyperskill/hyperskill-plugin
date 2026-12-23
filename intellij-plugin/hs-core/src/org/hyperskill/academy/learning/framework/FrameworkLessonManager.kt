@@ -7,6 +7,7 @@ import org.hyperskill.academy.learning.EduTestAware
 import org.hyperskill.academy.learning.courseFormat.FrameworkLesson
 import org.hyperskill.academy.learning.courseFormat.TaskFile
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
+import java.util.concurrent.CompletableFuture
 
 interface FrameworkLessonManager : EduTestAware {
   fun prepareNextTask(lesson: FrameworkLesson, taskDir: VirtualFile, showDialogIfConflict: Boolean)
@@ -108,6 +109,25 @@ interface FrameworkLessonManager : EduTestAware {
    *         false if loading from API failed
    */
   fun ensureTestFilesCached(task: Task): Boolean
+
+  /**
+   * Starts loading test files of all tasks of [lesson] from API in the background, except for those already cached.
+   * The cache lives as long as the project is open, so call this when it opens: switching stages and saving files
+   * happen on EDT, which must not wait for the server.
+   *
+   * @return the loading. It ends normally even if the files can't be loaded
+   */
+  fun preloadOriginalTestFiles(lesson: FrameworkLesson): CompletableFuture<Void>
+
+  /**
+   * Makes test files of [tasks] available before [prepareNextTask] and [preparePrevTask], which run on EDT.
+   * If a task has neither cached files nor a snapshot in the storage to take them from, waits for API under a progress
+   * dialog: it keeps the IDE alive and the learner can cancel it. When the files can't be loaded, or the learner
+   * cancels, the files of the task itself are used.
+   *
+   * It rarely has to wait, see [preloadOriginalTestFiles].
+   */
+  fun waitForOriginalTestFiles(lesson: FrameworkLesson, tasks: List<Task>)
 
   /**
    * Ensures template files (visible non-test files) are cached for a task, loading from API if necessary.
