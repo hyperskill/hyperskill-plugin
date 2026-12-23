@@ -9,22 +9,6 @@ import com.jetbrains.cidr.cpp.toolchains.CPPToolchains
 import org.hyperskill.academy.cpp.messages.EduCppBundle
 import org.hyperskill.academy.learning.isUnitTestMode
 
-const val GTEST_VERSION_KEY: String = "GTEST_VERSION"
-const val GTEST_VERSION_VALUE: String = "release-1.12.0"
-
-const val GTEST_SOURCE_DIR_KEY: String = "GTEST_SOURCE_DIR"
-const val GTEST_SOURCE_DIR_VALUE: String = "googletest-src"
-
-const val GTEST_BUILD_DIR_KEY: String = "GTEST_BUILD_DIR"
-const val GTEST_BUILD_DIR_VALUE: String = "googletest-build"
-
-const val CATCH_HEADER_URL_KEY: String = "CATCH_URL"
-const val CATCH_HEADER_URL_VALUE: String =
-  "https://raw.githubusercontent.com/catchorg/Catch2/de6fe184a9ac1a06895cdd1c9b437f0a0bdf14ad/single_include/catch2/catch.hpp"
-
-const val TEST_FRAMEWORKS_BASE_DIR_KEY: String = "TEST_FRAMEWORK_DIR"
-const val TEST_FRAMEWORKS_BASE_DIR_VALUE: String = "test-framework"
-
 const val CMAKE_MINIMUM_REQUIRED_LINE_KEY: String = "CMAKE_MINIMUM_REQUIRED_LINE"
 val CMAKE_MINIMUM_REQUIRED_LINE_VALUE: String by lazy {
   val cMakeVersionExtractor = {

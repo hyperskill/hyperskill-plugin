@@ -85,7 +85,7 @@ class CppFindTaskTest : FindTaskFileTestBase<CppProjectSettings>() {
   }
 
   private fun getCourseForTests(): Course {
-    return course(language = cppLanguage, environment = "GoogleTest") {
+    return course(language = cppLanguage) {
       section {
         lesson {
           eduTask {

@@ -10,11 +10,7 @@ import org.hyperskill.academy.learning.courseFormat.Course
 import org.hyperskill.academy.learning.courseFormat.ext.project
 import org.hyperskill.academy.learning.newproject.CourseProjectGenerator
 
-class CppGTestCourseBuilder : CppCourseBuilder()
-
-class CppCatchCourseBuilder : CppCourseBuilder()
-
-open class CppCourseBuilder : EduCourseBuilder<CppProjectSettings> {
+class CppCourseBuilder : EduCourseBuilder<CppProjectSettings> {
   override fun taskTemplateName(course: Course): String = CppConfigurator.TASK_CPP
   override fun mainTemplateName(course: Course): String = CppConfigurator.MAIN_CPP
 
