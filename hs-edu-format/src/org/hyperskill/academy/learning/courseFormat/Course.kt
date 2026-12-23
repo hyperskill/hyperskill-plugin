@@ -52,11 +52,6 @@ abstract class Course : LessonContainer() {
   open var languageCode: String = "en"
 
   /**
-   * Specifies the path to sections/lessons relative to the course
-   */
-  var customContentPath: String = ""
-
-  /**
    * Programming language ID from [com.intellij.lang.Language.getID]
    * also see [org.hyperskill.academy.learning.courseFormat.ext.CourseExt.getLanguageById]
    */

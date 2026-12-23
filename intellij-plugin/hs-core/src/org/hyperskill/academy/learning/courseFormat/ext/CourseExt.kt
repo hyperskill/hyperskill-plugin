@@ -210,5 +210,3 @@ fun Course.visitEduFiles(visitor: (EduFile) -> Unit) {
     visitor(additionalFile)
   }
 }
-
-val Course?.customContentPath: String get() = this?.customContentPath ?: ""

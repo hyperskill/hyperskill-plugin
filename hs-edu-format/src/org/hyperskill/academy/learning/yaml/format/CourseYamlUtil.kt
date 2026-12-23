@@ -22,7 +22,6 @@ import org.hyperskill.academy.learning.courseFormat.EduFormatNames.DEFAULT_ENVIR
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.PYCHARM
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.json.mixins.JsonMixinNames.ADDITIONAL_FILES
-import org.hyperskill.academy.learning.json.mixins.JsonMixinNames.CUSTOM_CONTENT_PATH
 import org.hyperskill.academy.learning.json.mixins.JsonMixinNames.DISABLED_FEATURES
 import org.hyperskill.academy.learning.json.mixins.NotImplementedInMixin
 import org.hyperskill.academy.learning.yaml.YamlMapper.CURRENT_YAML_VERSION
@@ -69,7 +68,6 @@ import java.util.*
   TAGS,
   ENVIRONMENT_SETTINGS,
   ADDITIONAL_FILES,
-  CUSTOM_CONTENT_PATH,
   MODE
   // YAML_VERSION is appended to the end with the @JsonAppend annotation
 )
@@ -132,10 +130,6 @@ abstract class CourseYamlMixin {
   @JsonInclude(JsonInclude.Include.ALWAYS)
   lateinit var additionalFiles: List<EduFile>
 
-  @JsonProperty(CUSTOM_CONTENT_PATH)
-  @JsonInclude(JsonInclude.Include.NON_EMPTY)
-  lateinit var customContentPath: String
-
   @JsonProperty(DISABLED_FEATURES)
   @JsonInclude(JsonInclude.Include.NON_EMPTY)
   lateinit var disabledFeatures: List<String>
@@ -159,7 +153,7 @@ abstract class CourseYamlMixin {
     val knownFields = setOf("type", "title", "language", "summary", "programming_language",
       "programming_language_version", "environment", "solutions_hidden", "content",
       "feedback_link", "tags", "environment_settings", "additional_files",
-      "custom_content_path", "disabled_features", "mode", "yaml_version")
+      "disabled_features", "mode", "yaml_version")
     return additionalProperties.filterKeys { it !in knownFields }
   }
 
@@ -228,7 +222,6 @@ open class CourseBuilder(
   @param:JsonProperty(TAGS) val yamlContentTags: List<String> = emptyList(),
   @param:JsonProperty(ENVIRONMENT_SETTINGS) val yamlEnvironmentSettings: Map<String, String> = emptyMap(),
   @param:JsonProperty(ADDITIONAL_FILES) val yamlAdditionalFiles: List<EduFile> = emptyList(),
-  @param:JsonProperty(CUSTOM_CONTENT_PATH) val pathToContent: String = "",
   @param:JsonProperty(DISABLED_FEATURES) val yamlDisabledFeatures: List<String> = emptyList(),
   @param:JsonProperty(MODE) val yamlCourseMode: String? = null
 ) {
@@ -267,7 +260,6 @@ open class CourseBuilder(
         titledStudyItem
       }
       items = newItems
-      customContentPath = pathToContent
 
       // Copy additional unknown properties to preserve forward compatibility
       additionalProperties.putAll(this@CourseBuilder.additionalProperties)

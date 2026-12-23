@@ -80,7 +80,6 @@ object EduFormatNames {
   // Single `ObjectiveC` id is used both for `ObjectiveC` and `C/C++`
   const val CPP = "ObjectiveC"
   const val GO = "go"
-  const val CSHARP = "C#"
   const val SQL = "SQL"
 
   const val PYTHON_2_VERSION = "2.x"

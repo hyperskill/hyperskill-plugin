@@ -5,7 +5,7 @@ The build resolves IDEs from Maven (`useInstaller = false`), so the repository's
 maven-metadata.xml is the list of versions the build can actually use.
 
 For every environment (`gradle-252.properties`, `gradle-263.properties`, ...) and product
-(ideaVersion, clionVersion, pycharmVersion, riderVersion) it reports the current version,
+(ideaVersion, clionVersion, pycharmVersion) it reports the current version,
 the newest release of the same platform branch and the newest pre-release, and proposes
 a bump to that release. It also reports platform branches newer than every supported one.
 
@@ -37,12 +37,11 @@ PRODUCTS = {
     "ideaVersion": ("IU", lambda branch: "idea/idea" if branch >= 253 else "idea/ideaIU"),
     "clionVersion": ("CL", lambda branch: "clion/clion"),
     "pycharmVersion": ("PC", lambda branch: "pycharm/pycharmPC"),
-    "riderVersion": ("RD", lambda branch: "rider/riderRD"),
 }
 
 # Properties whose IDE no build stage touches (baseIDE=idea): a bump of them is unverified by run_build.py.
 NOT_BUILT = {
-    "pycharmVersion": "only the runPyCharm task uses it; compile, test and verify run on IDEA, CLion and Rider",
+    "pycharmVersion": "only the runPyCharm task uses it; compile, test and verify run on IDEA and CLion",
 }
 
 RELEASE_RE = re.compile(r"^20\d\d\.\d+(\.\d+)*$")

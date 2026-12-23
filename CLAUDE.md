@@ -68,7 +68,7 @@ both unattended in a worktree, decides by a fixed policy and opens the pull requ
 - **`intellij-plugin/hs-jvm-core`**: Shared JVM language support (Gradle, JUnit integration)
 
 - **Language modules** (`hs-Java`, `hs-Kotlin`, `hs-Python`, `hs-Cpp`, `hs-Go`, `hs-JavaScript`, `hs-Scala`,
-  `hs-Shell`, `hs-sql`, `hs-CSharp`): Language-specific configurators and checkers
+  `hs-Shell`, `hs-sql`): Language-specific configurators and checkers
 
 - **Feature modules** (`hs-features/*`): Optional features; today only the GitHub integration (`hs-github`)
 

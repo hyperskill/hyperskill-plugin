@@ -8,7 +8,6 @@ import org.hyperskill.academy.learning.courseFormat.CourseMode
 import org.hyperskill.academy.learning.yaml.format.CourseYamlMixin
 import org.hyperskill.academy.learning.yaml.format.YamlMixinNames.ADDITIONAL_FILES
 import org.hyperskill.academy.learning.yaml.format.YamlMixinNames.CONTENT
-import org.hyperskill.academy.learning.yaml.format.YamlMixinNames.CUSTOM_CONTENT_PATH
 import org.hyperskill.academy.learning.yaml.format.YamlMixinNames.ENVIRONMENT
 import org.hyperskill.academy.learning.yaml.format.YamlMixinNames.LANGUAGE
 import org.hyperskill.academy.learning.yaml.format.YamlMixinNames.MODE
@@ -29,7 +28,6 @@ import org.hyperskill.academy.learning.yaml.format.YamlMixinNames.TYPE
   PROGRAMMING_LANGUAGE_VERSION,
   ENVIRONMENT,
   CONTENT,
-  CUSTOM_CONTENT_PATH,
   ADDITIONAL_FILES,
   MODE,
   TAGS

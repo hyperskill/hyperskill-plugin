@@ -18,7 +18,6 @@ const val VERIFY_CLASSES_ALLOWED_PACKAGES = "verifyClassesAllowedPackages"
 private const val IDE_IDEA = "idea"
 private const val IDE_CLION = "clion"
 private const val IDE_PYCHARM = "pycharm"
-private const val IDE_RIDER = "rider"
 
 val Project.environmentName: String by Properties
 
@@ -29,19 +28,16 @@ val Project.baseIDE: String by Properties
 val Project.ideaVersion: String by Properties
 val Project.clionVersion: String by Properties
 val Project.pycharmVersion: String by Properties
-val Project.riderVersion: String by Properties
 
 val Project.isIdeaIDE: Boolean get() = baseIDE == IDE_IDEA
 val Project.isClionIDE: Boolean get() = baseIDE == IDE_CLION
 val Project.isPycharmIDE: Boolean get() = baseIDE == IDE_PYCHARM
-val Project.isRiderIDE: Boolean get() = baseIDE == IDE_RIDER
 
 val Project.baseVersion: String
   get() = when {
     isIdeaIDE -> ideaVersion
     isClionIDE -> clionVersion
     isPycharmIDE -> pycharmVersion
-    isRiderIDE -> riderVersion
     else -> error("Unexpected IDE name = `$baseIDE`")
   }
 
@@ -59,7 +55,6 @@ val Project.pythonPlugin: String
     isIdeaIDE -> pythonCommunityPlugin
     isClionIDE -> "PythonCore"
     isPycharmIDE -> "PythonCore"
-    isRiderIDE -> pythonCommunityPlugin
     else -> error("Unexpected IDE name = `$baseIDE`")
   }
 
@@ -118,11 +113,6 @@ val Project.sqlPlugins: List<String>
   get() = listOf(
     sqlPlugin,
     "intellij.grid.plugin"
-  )
-
-val Project.csharpPlugins: List<String>
-  get() = listOf(
-    "com.intellij.resharper.unity"
   )
 
 // Plugins which we add to tests for all modules.

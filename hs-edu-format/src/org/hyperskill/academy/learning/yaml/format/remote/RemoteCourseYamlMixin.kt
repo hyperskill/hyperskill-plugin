@@ -11,7 +11,6 @@ import org.hyperskill.academy.learning.yaml.errorHandling.unsupportedItemTypeMes
 import org.hyperskill.academy.learning.yaml.format.CourseBuilder
 import org.hyperskill.academy.learning.yaml.format.CourseYamlMixin
 import org.hyperskill.academy.learning.yaml.format.YamlMixinNames.CONTENT
-import org.hyperskill.academy.learning.yaml.format.YamlMixinNames.CUSTOM_CONTENT_PATH
 import org.hyperskill.academy.learning.yaml.format.YamlMixinNames.ENVIRONMENT
 import org.hyperskill.academy.learning.yaml.format.YamlMixinNames.HYPERSKILL_TYPE_YAML
 import org.hyperskill.academy.learning.yaml.format.YamlMixinNames.LANGUAGE
@@ -40,7 +39,6 @@ class RemoteCourseBuilder(
   @JsonProperty(CONTENT) content: List<String?> = emptyList(),
   @JsonProperty(SOLUTIONS_HIDDEN) areSolutionsHidden: Boolean?,
   @JsonProperty(TAGS) yamlContentTags: List<String> = emptyList(),
-  @JsonProperty(CUSTOM_CONTENT_PATH) customContentPath: String = "",
 ) : CourseBuilder(
   courseType,
   title,
@@ -52,7 +50,6 @@ class RemoteCourseBuilder(
   content,
   areSolutionsHidden,
   yamlContentTags,
-  pathToContent = customContentPath,
 ) {
 
   override fun makeCourse(): Course {

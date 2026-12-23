@@ -11,9 +11,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.util.messages.Topic
 import org.hyperskill.academy.learning.*
 import org.hyperskill.academy.learning.courseFormat.*
-import org.hyperskill.academy.learning.courseFormat.ext.customContentPath
 import org.hyperskill.academy.learning.courseFormat.ext.getDir
-import org.hyperskill.academy.learning.courseFormat.ext.getPathToChildren
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.courseFormat.tasks.UnsupportedTask
@@ -85,8 +83,7 @@ object YamlLoader {
       return
     }
 
-    val customContentPath = existingItem?.course.customContentPath
-    deserializedItem.ensureChildrenExist(configFile.parent, customContentPath)
+    deserializedItem.ensureChildrenExist(configFile.parent)
 
     if (existingItem == null) {
       // this code is called if item wasn't loaded because of broken config
@@ -152,7 +149,7 @@ object YamlLoader {
   fun StudyItem.getConfigFileForChild(project: Project, childName: String): VirtualFile? {
     val courseDir = project.courseDir
     val dir = getDir(courseDir) ?: return null
-    val itemDir = dir.findFileByRelativePathOrSelf(getPathToChildren())?.findChild(childName)
+    val itemDir = dir.findChild(childName)
 
     val configFile = childrenConfigFileNames.map { itemDir?.findChild(it) }.firstOrNull { it != null }
     if (configFile != null) {
@@ -220,10 +217,9 @@ object YamlLoader {
   private fun StudyItem.getParentItem(project: Project, parentDir: VirtualFile): ItemContainer {
     val course = StudyTaskManager.getInstance(project).course
                  ?: loadingError(EduCoreBundle.message("yaml.editor.invalid.format.parent.not.found", name))
-    val customContentPath = course.customContentPath
     val itemContainer = when (this) {
-      is Section -> if (project.courseDir.findFileByRelativePathOrSelf(customContentPath).isSameFileAs(parentDir)) course else null
-      is Lesson -> if (project.courseDir.findFileByRelativePathOrSelf(customContentPath).isSameFileAs(parentDir)) {
+      is Section -> if (project.courseDir.isSameFileAs(parentDir)) course else null
+      is Lesson -> if (project.courseDir.isSameFileAs(parentDir)) {
         course
       }
       else {
@@ -239,7 +235,7 @@ object YamlLoader {
       // TODO(ALT-11025): temporary diagnostics for the "parent for '<task>' was not found" error reported on Check.
       // Captures which item/dir failed to resolve, the live course structure, and the stack trace of whatever
       // triggered this reload. Remove once the root cause is confirmed.
-      logParentNotFoundDiagnostics(project, parentDir, course, customContentPath)
+      logParentNotFoundDiagnostics(project, parentDir, course)
     }
     return itemContainer ?: loadingError(EduCoreBundle.message("yaml.editor.invalid.format.parent.not.found", name))
   }
@@ -247,8 +243,7 @@ object YamlLoader {
   private fun StudyItem.logParentNotFoundDiagnostics(
     project: Project,
     parentDir: VirtualFile,
-    course: Course,
-    customContentPath: String
+    course: Course
   ) {
     val sectionDir = parentDir.parent
     val structure = course.sections.joinToString("; ") { section ->
@@ -259,8 +254,7 @@ object YamlLoader {
       " item='$name' type=${this::class.simpleName}" +
       " parentDir='${parentDir.path}' (name='${parentDir.name}')" +
       " sectionDir='${sectionDir?.path}' (name='${sectionDir?.name}')" +
-      " course=${course::class.simpleName} name='${course.name}' customContentPath='$customContentPath'" +
-      " courseDirByCustomPath='${project.courseDir.findFileByRelativePath(customContentPath)?.path}'" +
+      " course=${course::class.simpleName} name='${course.name}'" +
       // `courseDir` is derived from `guessProjectDir()`, which picks an arbitrary element whenever the project has
       // more than one base directory. These fields say whether the comparison failed because the course root was
       // resolved to the wrong directory, or because the item is genuinely missing from the model.
@@ -305,12 +299,12 @@ internal fun Lesson.isHyperskillTopicsLesson(): Boolean {
   return (parentOrNull as? Section) === course.getTopicsSection()
 }
 
-private fun StudyItem.ensureChildrenExist(itemDir: VirtualFile, customContentPath: String) {
+private fun StudyItem.ensureChildrenExist(itemDir: VirtualFile) {
   when (this) {
     is ItemContainer -> {
       items.forEach {
         val itemTypeName = if (it is Task) TASK else EduNames.ITEM
-        itemDir.findFileByRelativePathOrSelf(this.getPathToChildren(customContentPath))?.findChild(it.name) ?: loadingError(
+        itemDir.findChild(it.name) ?: loadingError(
           noDirForItemMessage(it.name, itemTypeName)
         )
       }

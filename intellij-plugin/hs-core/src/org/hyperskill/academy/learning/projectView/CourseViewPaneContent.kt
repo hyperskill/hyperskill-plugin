@@ -47,7 +47,6 @@ internal class CourseViewPaneContent(private val project: Project, private val p
 
   /** The pane's component around [tree], which the pane has just created */
   fun createComponent(tree: JTree): JComponent {
-    CourseViewPaneCustomization.customize(tree)
     openCurrentStageWhenItAppears(tree)
 
     val panel = JPanel(BorderLayout())

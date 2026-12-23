@@ -14,7 +14,6 @@ class CourseChangeApplier(project: Project) : ItemContainerChangeApplier<Course>
     existingItem.languageId = deserializedItem.languageId
     existingItem.languageVersion = deserializedItem.languageVersion
     existingItem.additionalFiles = deserializedItem.additionalFiles
-    existingItem.customContentPath = deserializedItem.customContentPath
     existingItem.disabledFeatures = deserializedItem.disabledFeatures
   }
 }

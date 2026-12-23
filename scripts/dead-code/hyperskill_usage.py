@@ -304,7 +304,6 @@ FAMILIES = {
     "JavaScript": {"language_id": "JavaScript", "modules": ["intellij-plugin/hs-JavaScript"]},
     "Shell": {"language_id": "Shell Script", "modules": ["intellij-plugin/hs-Shell"]},
     "C++": {"language_id": "ObjectiveC", "modules": ["intellij-plugin/hs-Cpp"]},
-    "C#": {"language_id": "C#", "modules": ["intellij-plugin/hs-CSharp"]},
     "SQL": {"language_id": "SQL", "modules": ["intellij-plugin/hs-sql"]},
     "Plain text": {"language_id": "TEXT", "modules": []},
 }

@@ -77,10 +77,6 @@ private fun FileEditor.setViewer(isViewer: Boolean) {
 private val FileEditor.loadingPanel: JBLoadingPanel?
   get() = UIUtil.findComponentOfType(component, JBLoadingPanel::class.java)
 
-fun VirtualFile.findFileByRelativePathOrSelf(path: String): VirtualFile? {
-  return if (path.isEmpty()) this else findFileByRelativePath(path)
-}
-
 /**
  * Compares by path rather than by instance: the course root is re-resolved on every access through
  * `guessProjectDir()`, so relying on both sides being the very same [VirtualFile] object makes the whole course
@@ -98,7 +94,7 @@ fun VirtualFile.getSection(project: Project): Section? {
 fun VirtualFile.getSection(holder: CourseInfoHolder<out Course?>): Section? {
   val course = holder.course ?: return null
   if (!isDirectory) return null
-  return if (holder.courseDir.findFileByRelativePathOrSelf(course.customContentPath).isSameFileAs(parent)) course.getSection(name) else null
+  return if (holder.courseDir.isSameFileAs(parent)) course.getSection(name) else null
 }
 
 fun VirtualFile.getLesson(project: Project): Lesson? {
@@ -114,7 +110,7 @@ fun VirtualFile.getLesson(holder: CourseInfoHolder<out Course?>): Lesson? {
   if (section != null) {
     return section.getLesson(name)
   }
-  return if (holder.courseDir.findFileByRelativePathOrSelf(course.customContentPath).isSameFileAs(parent)) course.getLesson(name) else null
+  return if (holder.courseDir.isSameFileAs(parent)) course.getLesson(name) else null
 }
 
 fun VirtualFile.getContainingTask(project: Project): Task? {

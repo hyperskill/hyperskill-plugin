@@ -5,14 +5,12 @@ import com.intellij.ide.util.treeView.AbstractTreeNode
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VfsUtil
-import com.intellij.openapi.vfs.VfsUtilCore.getRelativePath
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.*
 import org.hyperskill.academy.EducationalCoreIcons.CourseView
 import org.hyperskill.academy.EducationalCoreIcons.CourseView.*
 import org.hyperskill.academy.learning.EduNames
 import org.hyperskill.academy.learning.course
-import org.hyperskill.academy.learning.courseDir
 import org.hyperskill.academy.learning.courseFormat.*
 import org.hyperskill.academy.learning.courseFormat.ext.*
 import org.hyperskill.academy.learning.courseFormat.tasks.IdeTask
@@ -170,14 +168,6 @@ object CourseViewUtils {
       }
       return createLessonNode(directory, lesson)
     }
-    if (directory.isPartOfCustomContentPath(getProject())) {
-      return createIntermediateDirectoryNode(directory, course)
-    }
     return null
-  }
-
-  private fun PsiDirectory.isPartOfCustomContentPath(project: Project): Boolean {
-    val relativePath = getRelativePath(virtualFile, project.courseDir) ?: return false
-    return project.course.customContentPath.contains(relativePath)
   }
 }
