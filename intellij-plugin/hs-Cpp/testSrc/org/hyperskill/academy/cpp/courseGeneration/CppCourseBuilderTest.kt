@@ -13,7 +13,7 @@ class CppCourseBuilderTest : CourseGenerationTestBase<CppProjectSettings>() {
 
   @Test
   fun `test study edu course structure with top-level lesson`() {
-    val course = course(language = cppLanguage, environment = "Catch") {
+    val course = course(language = cppLanguage) {
       lesson("lesson") {
         eduTask("task") {
           taskFile("src/task.cpp")
@@ -47,7 +47,7 @@ class CppCourseBuilderTest : CourseGenerationTestBase<CppProjectSettings>() {
 
   @Test
   fun `test study edu course structure with section`() {
-    val course = course(language = cppLanguage, environment = "Catch") {
+    val course = course(language = cppLanguage) {
       section("section") {
         lesson("lesson") {
           eduTask("task") {
@@ -83,7 +83,7 @@ class CppCourseBuilderTest : CourseGenerationTestBase<CppProjectSettings>() {
 
   @Test
   fun `test study course structure with top-level section and lesson`() {
-    val course = course(language = cppLanguage, environment = "Catch") {
+    val course = course(language = cppLanguage) {
       section("section") {
         lesson("lesson") {
           eduTask("task") {
@@ -136,7 +136,7 @@ class CppCourseBuilderTest : CourseGenerationTestBase<CppProjectSettings>() {
 
   @Test
   fun `test study edu course structure with different tasks`() {
-    val course = course(language = cppLanguage, environment = "Catch") {
+    val course = course(language = cppLanguage) {
       lesson("lesson") {
         eduTask("edu") {
           taskFile("src/task.cpp")
@@ -196,11 +196,10 @@ class CppCourseBuilderTest : CourseGenerationTestBase<CppProjectSettings>() {
 
   @Test
   fun `test study edu course creates nothing if CMakeLists already exists`() {
-    val course = course(language = cppLanguage, environment = "Catch") {
+    val course = course(language = cppLanguage) {
       additionalFiles {
         eduFile("CMakeLists.txt", "file 1")
         eduFile("cmake/utils.cmake", "file 2")
-        // cmake/catch.cmake is skipped to test it will not be created
       }
     }
     createCourseStructure(course)

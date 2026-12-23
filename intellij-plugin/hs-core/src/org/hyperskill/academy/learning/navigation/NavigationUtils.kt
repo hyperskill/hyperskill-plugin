@@ -321,9 +321,11 @@ object NavigationUtils {
   ) {
     val dir = currentTask.getDir(project.courseDir) ?: return
     val frameworkLessonManager = FrameworkLessonManager.getInstance(project)
-    // Once for all the stages on the way, before anything changes
-    val stagesOnTheWay = minOf(currentTask.index, targetTask.index)..maxOf(currentTask.index, targetTask.index)
-    frameworkLessonManager.waitForOriginalTestFiles(frameworkLesson, frameworkLesson.taskList.filter { it.index in stagesOnTheWay })
+    if (currentTask.index != targetTask.index) {
+      // Once for all the stages on the way, before anything changes
+      val stagesOnTheWay = minOf(currentTask.index, targetTask.index)..maxOf(currentTask.index, targetTask.index)
+      frameworkLessonManager.waitForOriginalTestFiles(frameworkLesson, frameworkLesson.taskList.filter { it.index in stagesOnTheWay })
+    }
 
     setReadOnlyFlagToNonEditableFiles(project, currentTask, false)
 

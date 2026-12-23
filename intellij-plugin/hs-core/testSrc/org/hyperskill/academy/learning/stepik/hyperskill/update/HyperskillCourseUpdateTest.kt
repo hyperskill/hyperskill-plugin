@@ -1,5 +1,7 @@
 package org.hyperskill.academy.learning.stepik.hyperskill.update
 
+import org.hyperskill.academy.learning.FileTreeBuilder
+import org.hyperskill.academy.learning.configurators.FakeGradleBasedLanguage
 import org.hyperskill.academy.learning.courseFormat.EduFile
 import org.hyperskill.academy.learning.courseFormat.TaskFile
 import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
@@ -9,8 +11,7 @@ import org.hyperskill.academy.learning.fileTree
 import org.hyperskill.academy.learning.update.UpdateTestBase
 import org.junit.Test
 
-class HyperskillCourseUpdateTest : UpdateTestBase<HyperskillCourse>() {
-  override fun getUpdater(localCourse: HyperskillCourse) = HyperskillCourseUpdaterNew(project, localCourse)
+class HyperskillCourseUpdateTest : UpdateTestBase() {
 
   @Test
   fun `test nothing to update`() {
@@ -20,25 +21,10 @@ class HyperskillCourseUpdateTest : UpdateTestBase<HyperskillCourse>() {
 
     updateCourse(remoteCourse, isShouldBeUpdated = false)
 
-    val expectedStructure = fileTree {
-      dir("section1") {
-        dir("lesson1") {
-          dir("task1") {
-            dir("src") {
-              file("Task.kt")
-              file("Baz.kt")
-            }
-            dir("test") {
-              file("Tests.kt")
-            }
-            file("task.html")
-          }
-        }
-      }
+    assertCourseFiles {
       file("build.gradle")
       file("settings.gradle")
     }
-    expectedStructure.assertEquals(rootDir)
   }
 
   @Test
@@ -70,26 +56,11 @@ class HyperskillCourseUpdateTest : UpdateTestBase<HyperskillCourse>() {
 
     assertEquals("Additional file hasn't been added", 3, localCourse.additionalFiles.size)
 
-    val expectedStructure = fileTree {
-      dir("section1") {
-        dir("lesson1") {
-          dir("task1") {
-            dir("src") {
-              file("Task.kt")
-              file("Baz.kt")
-            }
-            dir("test") {
-              file("Tests.kt")
-            }
-            file("task.html")
-          }
-        }
-      }
+    assertCourseFiles {
       file("build.gradle")
       file("settings.gradle")
       file("newFile.txt", "New file content")
     }
-    expectedStructure.assertEquals(rootDir)
   }
 
   @Test
@@ -97,30 +68,38 @@ class HyperskillCourseUpdateTest : UpdateTestBase<HyperskillCourse>() {
     initiateLocalCourse()
 
     val remoteCourse = toRemoteCourse {
+      additionalFiles = additionalFiles.filter { it.name != "settings.gradle" }
+    }
+
+    updateCourse(remoteCourse)
+
+    assertEquals("Additional file hasn't been deleted", listOf("build.gradle"), localCourse.additionalFiles.map { it.name })
+
+    assertCourseFiles {
+      file("build.gradle")
+    }
+  }
+
+  @Test
+  fun `test additional files stay when the server hasn't given them`() {
+    initiateLocalCourse()
+
+    val newCourseName = "Updated Course Name"
+    val remoteCourse = toRemoteCourse {
+      name = newCourseName
+      hyperskillProject!!.title = newCourseName
       additionalFiles = emptyList()
     }
 
     updateCourse(remoteCourse)
 
-    assertTrue("Additional file hasn't been deleted", localCourse.additionalFiles.isEmpty())
+    assertEquals("The rest is updated", newCourseName, localCourse.name)
+    assertEquals(listOf("build.gradle", "settings.gradle"), localCourse.additionalFiles.map { it.name })
 
-    val expectedStructure = fileTree {
-      dir("section1") {
-        dir("lesson1") {
-          dir("task1") {
-            dir("src") {
-              file("Task.kt")
-              file("Baz.kt")
-            }
-            dir("test") {
-              file("Tests.kt")
-            }
-            file("task.html")
-          }
-        }
-      }
+    assertCourseFiles {
+      file("build.gradle")
+      file("settings.gradle")
     }
-    expectedStructure.assertEquals(rootDir)
   }
 
   @Test
@@ -142,26 +121,10 @@ class HyperskillCourseUpdateTest : UpdateTestBase<HyperskillCourse>() {
       localCourse.additionalFiles[0].contents.textualRepresentation
     )
 
-    val expectedStructure = fileTree {
-      dir("section1") {
-        dir("lesson1") {
-          dir("task1") {
-            dir("src") {
-              file("Task.kt")
-              file("Baz.kt")
-            }
-            dir("test") {
-              file("Tests.kt")
-            }
-            file("task.html")
-          }
-        }
-      }
+    assertCourseFiles {
       file("build.gradle", updatedBuildGradleText)
       file("settings.gradle")
     }
-
-    expectedStructure.assertEquals(rootDir)
   }
 
   @Test
@@ -180,25 +143,10 @@ class HyperskillCourseUpdateTest : UpdateTestBase<HyperskillCourse>() {
 
     assertEquals("Additional file has been updated", buildGradleText, localCourse.additionalFiles[0].contents.textualRepresentation)
 
-    val expectedStructure = fileTree {
-      dir("section1") {
-        dir("lesson1") {
-          dir("task1") {
-            dir("src") {
-              file("Task.kt")
-              file("Baz.kt")
-            }
-            dir("test") {
-              file("Tests.kt")
-            }
-            file("task.html")
-          }
-        }
-      }
+    assertCourseFiles {
       file("build.gradle", buildGradleText)
       file("settings.gradle")
     }
-    expectedStructure.assertEquals(rootDir)
   }
 
   @Test
@@ -214,25 +162,10 @@ class HyperskillCourseUpdateTest : UpdateTestBase<HyperskillCourse>() {
 
     assertEquals("Stage title hasn't been updated", updatedStageTitle, localCourse.stages[0].title)
 
-    val expectedStructure = fileTree {
-      dir("section1") {
-        dir("lesson1") {
-          dir("task1") {
-            dir("src") {
-              file("Task.kt")
-              file("Baz.kt")
-            }
-            dir("test") {
-              file("Tests.kt")
-            }
-            file("task.html")
-          }
-        }
-      }
+    assertCourseFiles {
       file("build.gradle")
       file("settings.gradle")
     }
-    expectedStructure.assertEquals(rootDir)
   }
 
   @Test
@@ -259,40 +192,52 @@ class HyperskillCourseUpdateTest : UpdateTestBase<HyperskillCourse>() {
     assertEquals("Course name hasn't been updated", newTitle, localCourse.name)
     assertEquals("Hyperskill project hasn't been updated", newDescription, hyperskillProject.description)
 
-    val expectedStructure = fileTree {
-      dir("section1") {
-        dir("lesson1") {
-          dir("task1") {
-            dir("src") {
-              file("Task.kt")
-              file("Baz.kt")
-            }
-            dir("test") {
-              file("Tests.kt")
-            }
-            file("task.html")
-          }
-        }
-      }
+    assertCourseFiles {
       file("build.gradle")
       file("settings.gradle")
     }
-    expectedStructure.assertEquals(rootDir)
+  }
+
+  private fun assertCourseFiles(additionalFiles: FileTreeBuilder.() -> Unit) {
+    fileTree {
+      dir("lesson1") {
+        dir("task") {
+          dir("src") {
+            file("Task.kt")
+            file("Baz.kt")
+          }
+          dir("test") {
+            file("Tests.kt")
+          }
+        }
+        dir("task1") {
+          file("task.html")
+        }
+      }
+      additionalFiles()
+    }.assertEquals(rootDir)
   }
 
   override fun initiateLocalCourse() {
-    localCourse = createBasicHyperskillCourse {
-      section("section1", id = 1) {
-        lesson("lesson1", id = 1) {
-          eduTask("task1", stepId = 1) {
-            taskFile("src/Task.kt")
-            taskFile("src/Baz.kt")
-            taskFile("test/Tests.kt")
-          }
+    localCourse = courseWithFiles(
+      id = 1,
+      name = "Hyperskill Project",
+      language = FakeGradleBasedLanguage,
+      courseProducer = ::HyperskillCourse
+    ) {
+      frameworkLesson("lesson1", id = 1) {
+        eduTask("task1", stepId = 1) {
+          taskFile("src/Task.kt")
+          taskFile("src/Baz.kt")
+          taskFile("test/Tests.kt")
         }
       }
       additionalFile("build.gradle", "apply plugin: \"java\"")
       additionalFile("settings.gradle")
+    } as HyperskillCourse
+    localCourse.hyperskillProject = HyperskillProject().apply {
+      title = "Hyperskill Project"
+      description = "Project Description"
     }
     localCourse.stages = listOf(HyperskillStage(1, "", 1))
   }

@@ -22,13 +22,6 @@ import org.hyperskill.academy.learning.json.mixins.JsonMixinNames.TASK_TYPE
 import org.hyperskill.academy.learning.json.mixins.JsonMixinNames.TITLE
 import org.hyperskill.academy.learning.json.mixins.JsonMixinNames.TYPE
 
-/**
- * If you need to change something in the marketplace course archive format, you should do the following:
- * - Add description to the `hs-core/resources/marketplace/format_description.md`
- * - Create a pull request to the `https://github.com/JetBrains/intellij-plugin-verifier/tree/master/intellij-plugin-structure/structure-edu`
- * and wait for it to be accepted and deployed.
- */
-
 @JsonPropertyOrder(TITLE, CUSTOM_NAME, TAGS, TASK_LIST, IS_TEMPLATE_BASED, TYPE)
 abstract class RemoteFrameworkLessonMixin : RemoteLessonMixin() {
   @JsonInclude(JsonInclude.Include.CUSTOM, valueFilter = TrueValueFilter::class)

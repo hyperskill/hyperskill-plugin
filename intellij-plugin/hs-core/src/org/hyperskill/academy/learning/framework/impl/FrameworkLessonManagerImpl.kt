@@ -192,48 +192,6 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
     }
   }
 
-  override fun addNewFilesToSnapshot(task: Task, newFiles: Map<String, String>) {
-    if (newFiles.isEmpty()) return
-
-    require(task.lesson is FrameworkLesson) {
-      "Only framework task snapshots can be updated"
-    }
-
-    val ref = task.getStorageRef()
-
-    // Only update if snapshot exists (user visited this task before)
-    if (!storage.hasRef(ref)) {
-      LOG.info("addNewFilesToSnapshot: No snapshot exists for task '${task.name}' (ref=$ref), skipping")
-      return
-    }
-
-    try {
-      // Get current snapshot (Map<String, FileEntry>)
-      val currentSnapshot = storage.getSnapshot(ref)
-
-      // Add only files that don't exist in the snapshot
-      val filesToAdd = newFiles.filterKeys { it !in currentSnapshot }
-      if (filesToAdd.isEmpty()) {
-        LOG.info("addNewFilesToSnapshot: All new files already exist in snapshot for task '${task.name}'")
-        return
-      }
-
-      // Convert new files to FileEntry with metadata from task
-      val filesToAddWithMetadata = filesToAdd.toFileEntries(task)
-
-      // Merge: existing snapshot + new files
-      val mergedSnapshot = currentSnapshot + filesToAddWithMetadata
-
-      // Save updated snapshot
-      val message = "Add ${filesToAdd.size} new template files from server"
-      storage.saveSnapshot(ref, mergedSnapshot, null, message)
-      LOG.info("addNewFilesToSnapshot: Added ${filesToAdd.size} new files to snapshot for task '${task.name}': ${filesToAdd.keys}")
-    }
-    catch (e: IOException) {
-      LOG.error("Failed to add new files to snapshot for task '${task.name}'", e)
-    }
-  }
-
   override fun getChangesTimestamp(task: Task): Long {
     require(task.lesson is FrameworkLesson) {
       "Changes timestamp makes sense only for framework tasks"
@@ -322,6 +280,8 @@ class FrameworkLessonManagerImpl(private val project: Project) : FrameworkLesson
 
   override fun preloadOriginalTestFiles(lesson: FrameworkLesson): CompletableFuture<Void> =
     nonPropagatableFiles.loadInBackground(lesson.taskList)
+
+  override fun areOriginalTestFilesAvailable(tasks: List<Task>): Boolean = nonPropagatableFiles.areAvailable(tasks)
 
   @RequiresEdt
   override fun waitForOriginalTestFiles(lesson: FrameworkLesson, tasks: List<Task>) = nonPropagatableFiles.waitFor(lesson, tasks)

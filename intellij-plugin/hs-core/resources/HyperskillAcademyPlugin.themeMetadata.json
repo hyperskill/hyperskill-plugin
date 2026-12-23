@@ -15,11 +15,6 @@
       "source" : "org.hyperskill.academy.learning.newproject.ui.CourseCardComponent"
     },
     {
-      "key" : "SelectCourse.foregroundColor",
-      "description" : "The default foreground color for texts in Select Course dialog",
-      "deprecated" : false
-    },
-    {
       "key" : "SelectCourse.grayForeground",
       "description" : "The foreground color for gray texts in Select Course dialog",
       "deprecated" : false
@@ -61,18 +56,6 @@
       "source" : "org.hyperskill.academy.learning.newproject.ui.coursePanel.CourseButtonBase"
     },
     {
-      "key" : "SelectCourse.CoursesGroup.backgroundColor",
-      "description" : "The background for CoursesGroup header",
-      "deprecated" : false,
-      "source" : "org.hyperskill.academy.learning.newproject.ui.coursePanel.groups.CoursesGroupPanel"
-    },
-    {
-      "key" : "SelectCourse.CoursesGroup.foregroundColor",
-      "description" : "The background for CoursesGroup header",
-      "deprecated" : false,
-      "source" : "org.hyperskill.academy.learning.newproject.ui.coursePanel.groups.CoursesGroupPanel"
-    },
-    {
       "key" : "SelectCourse.Hyperskill.HyperskillNotLoggedInPanel.backgroundColor",
       "description" : "Background color for the main panel for Hyperskill tab",
       "deprecated" : false,
@@ -83,18 +66,6 @@
       "description" : "Background color for login panel for Hyperskill tab",
       "deprecated" : false,
       "source" : "org.hyperskill.academy.learning.stepik.hyperskill.newProjectUI.HyperskillNotLoggedInPanel"
-    },
-    {
-      "key" : "SelectCourse.LoginPanel.backgroundColor",
-      "description" : "Background color for login panel above courses list",
-      "deprecated" : false,
-      "source" : "org.hyperskill.academy.learning.newproject.ui.LoginPanel"
-    },
-    {
-      "key" : "Submissions.CorrectLabel.foregroundColor",
-      "description" : "A foreground for a correctly solved submission name",
-      "deprecated" : false,
-      "source" : "org.hyperskill.academy.learning.ui.EduColors"
     },
     {
       "key" : "Component.errorForeground",

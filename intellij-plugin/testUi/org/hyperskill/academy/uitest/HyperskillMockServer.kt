@@ -22,6 +22,9 @@ import java.net.URLDecoder
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -44,6 +47,8 @@ class HyperskillMockServer(
   private val catalog: CatalogFixture? = null,
 ) : AutoCloseable {
   private val server: HttpServer = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+  // Without it, one request that waits would hold all the others
+  private val executor: ExecutorService = Executors.newCachedThreadPool()
   private val fixtures: Map<Int, ProjectFixture> = projectIds.associateWith { ProjectFixture.load(it) }
   private val steps: Map<Int, JsonObject> = (fixtures.values.flatMap { it.steps } + topics?.steps.orEmpty()).associateBy { it.int("id") }
 
@@ -68,6 +73,19 @@ class HyperskillMockServer(
   @Volatile
   var answerCheck: (step: Int, reply: JsonObject) -> String? = { _, _ -> null }
 
+  @Volatile
+  private var authorFiles = CountDownLatch(0)
+
+  /**
+   * Makes the server slow to give the author's files of the stages, until [releaseAuthorFiles]. The plugin asks for them
+   * without the learner's account, as with it the server returns the learner's files
+   */
+  fun holdAuthorFiles() {
+    authorFiles = CountDownLatch(1)
+  }
+
+  fun releaseAuthorFiles() = authorFiles.countDown()
+
   val url: String get() = "http://127.0.0.1:${server.address.port}"
 
   init {
@@ -83,6 +101,7 @@ class HyperskillMockServer(
         exchange.close()
       }
     }
+    server.executor = executor
     server.start()
   }
 
@@ -96,6 +115,8 @@ class HyperskillMockServer(
     val query = parseQuery(exchange.requestURI.rawQuery)
     val body = exchange.requestBody.readBytes().decodeToString()
     requests += "$method ${exchange.requestURI}"
+
+    if (path == "/api/steps" && "ids" in query && "Authorization" !in exchange.requestHeaders) authorFiles.await()
 
     val segments = path.removePrefix("/api/").split('/')
     val response: JsonElement? = when {
@@ -252,7 +273,9 @@ class HyperskillMockServer(
   }
 
   override fun close() {
+    releaseAuthorFiles()
     server.stop(0)
+    executor.shutdownNow()
   }
 
   /** What one project's recording holds, see `scripts/ui-tests/record_hyperskill_fixtures.py` */
@@ -262,6 +285,13 @@ class HyperskillMockServer(
     val steps: List<JsonObject>,
     val additionalFiles: JsonObject,
   ) {
+    /** The text of [file] of the stage with [index], as the author wrote it */
+    fun fileText(index: Int, file: String): String {
+      val step = steps.first { it.int("id") == stageSteps[index] }
+      val files = step["block"]!!.jsonObject["options"]!!.jsonObject["files"]!!.jsonArray.map { it.jsonObject }
+      return files.first { it.string("name") == file }.string("text")
+    }
+
     /** Step ids of the stages, in stage order */
     val stageSteps: List<Int> get() = stages["stages"]!!.jsonArray.map { it.jsonObject.int("step") }
     val stageIds: List<Int> get() = stages["stages"]!!.jsonArray.map { it.jsonObject.int("id") }

@@ -319,10 +319,13 @@ internal class NonPropagatableFiles(private val project: Project, private val st
     }
   }
 
+  /** Whether the files of all [tasks] are in the cache or in the storage, or there is nowhere to take them from */
+  fun areAvailable(tasks: List<Task>): Boolean = tasks.none { canLoad(it) && !storage().hasRef(it.getStorageRef()) }
+
   /** Waits for the files of [tasks] under a progress dialog, if they are neither cached nor in the storage */
   @RequiresEdt
   fun waitFor(lesson: FrameworkLesson, tasks: List<Task>) {
-    if (tasks.none { canLoad(it) && !storage().hasRef(it.getStorageRef()) }) return
+    if (areAvailable(tasks)) return
 
     val loading = loadInBackground(lesson.taskList)
     try {
