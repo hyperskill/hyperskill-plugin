@@ -6,6 +6,19 @@ This document describes the architecture and logic of the Framework Lesson stora
 
 Framework lessons consist of multiple stages (tasks) that share the same project directory. As users navigate between stages, their changes need to be preserved and optionally propagated to subsequent stages. The storage system uses a **git-like content-addressable approach** with snapshots, commits, and refs.
 
+### Where the Code Is
+
+`FrameworkLessonManagerImpl` is the entry point for the rest of the plugin. The work is done by the classes next to it:
+
+| File                       | What it does                                                                                 |
+|----------------------------|----------------------------------------------------------------------------------------------|
+| `StageNavigation.kt`       | Moves from one stage to another: saves the current one, changes the files on disk             |
+| `StagePropagation.kt`      | Decides which changes go to the next stage, shows the Keep/Replace dialog, creates the merges |
+| `StageSnapshots.kt`        | Collects the files a stage consists of                                                       |
+| `NonPropagatableFiles.kt`  | Loads, caches and restores the author's files: tests, hidden and read-only files             |
+| `OriginalTemplates.kt`     | Caches the author's texts of the files the learner edits                                     |
+| `FrameworkStorage.kt`      | Stores the snapshots, commits and refs on disk                                               |
+
 ## Core Concepts
 
 ### Storage Structure
