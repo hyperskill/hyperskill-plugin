@@ -315,14 +315,7 @@
     <compatibilityProvider language="kotlin"
                            implementationClass="org.hyperskill.academy.learning.compatibility.KtCourseCompatibilityProvider"/>
     <compatibilityProvider language="Scala"
-                           environment="Gradle"
                            implementationClass="org.hyperskill.academy.learning.compatibility.ScalaGradleCourseCompatibilityProvider"/>
-    <!--need to register without environment to work with Hyperskill courses-->
-    <compatibilityProvider language="Scala"
-                           implementationClass="org.hyperskill.academy.learning.compatibility.ScalaGradleCourseCompatibilityProvider"/>
-    <compatibilityProvider language="Scala"
-                           environment="sbt"
-                           implementationClass="org.hyperskill.academy.learning.compatibility.ScalaSbtCourseCompatibilityProvider"/>
     <compatibilityProvider language="kotlin"
                            environment="Android"
                            implementationClass="org.hyperskill.academy.learning.compatibility.AndroidCourseCompatibilityProvider"/>

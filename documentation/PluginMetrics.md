@@ -41,7 +41,7 @@ wrong answer. Its `reason` is one of `UncheckedReason`:
 |------------------------|---------------------------------------------------------------------------------|
 | `no_sdk`               | No JDK, Python interpreter, Node.js, Go SDK, Rust toolchain or PHP interpreter  |
 | `unsupported_sdk`      | The JDK isn't the version the course needs                                      |
-| `project_not_imported` | Gradle, sbt or Cargo hasn't imported the project, or its dependencies are missing |
+| `project_not_imported` | Gradle hasn't imported the project, or its dependencies are missing |
 | `failed_to_launch`     | The tests couldn't be started                                                   |
 | `no_tests_run`         | The tests started, but none of them reported a result                           |
 | `canceled`             | The learner stopped the check                                                   |

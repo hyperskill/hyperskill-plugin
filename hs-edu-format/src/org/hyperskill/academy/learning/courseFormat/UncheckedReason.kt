@@ -12,7 +12,7 @@ enum class UncheckedReason(val code: String) {
   /** The configured SDK isn't the one the course needs, e.g. a JDK of another version */
   UNSUPPORTED_SDK("unsupported_sdk"),
 
-  /** The build tool (Gradle, sbt, Cargo, npm) hasn't set up the project or its dependencies */
+  /** The build tool (Gradle, npm) hasn't set up the project or its dependencies */
   PROJECT_NOT_IMPORTED("project_not_imported"),
 
   /** The tests could not be started */
