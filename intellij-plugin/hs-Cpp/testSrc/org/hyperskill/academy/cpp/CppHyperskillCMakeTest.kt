@@ -46,6 +46,12 @@ class CppHyperskillCMakeTest : EduTestCase() {
     assertTrue("macro(add_code_tasks" in utils)
   }
 
+  @Test
+  fun `test required CMake version is the one of the toolchain`() {
+    assertEquals("cmake_minimum_required(VERSION 4.1)\n", cMakeMinimumRequiredLine("4.1.2"))
+    assertEquals("# cmake_minimum_required(VERSION <specify CMake version here>)\n", cMakeMinimumRequiredLine(null))
+  }
+
   private fun templateText(name: String): String = FileTemplateManager.getDefaultInstance().getInternalTemplate(name).text
 
   companion object {
