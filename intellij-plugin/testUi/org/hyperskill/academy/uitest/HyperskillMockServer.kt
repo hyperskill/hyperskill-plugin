@@ -114,6 +114,8 @@ class HyperskillMockServer(
     val path = exchange.requestURI.rawPath.trimEnd('/')
     val query = parseQuery(exchange.requestURI.rawQuery)
     val body = exchange.requestBody.readBytes().decodeToString()
+    // Not the plugin: developer tools such as Orca look at what every new local server shows
+    if (path.isEmpty()) return respond(exchange, 404, buildJsonObject { put("detail", "Not found") })
     requests += "$method ${exchange.requestURI}"
 
     if (path == "/api/steps" && "ids" in query && "Authorization" !in exchange.requestHeaders) authorFiles.await()

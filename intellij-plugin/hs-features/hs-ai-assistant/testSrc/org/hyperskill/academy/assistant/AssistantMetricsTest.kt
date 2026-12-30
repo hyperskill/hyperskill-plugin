@@ -53,6 +53,18 @@ class AssistantMetricsTest : AssistantTestCase() {
   }
 
   @Test
+  fun `test going on from the assistant is recorded as Next with its place`() {
+    finishCheck(CheckResult.SOLVED)
+    service.pick(QuickReply.NEXT_STAGE)
+
+    val event = HyperskillMetricsService.getInstance().allFrontendEvents(emptyQueue = false)
+      .single { it.action == HyperskillFrontendEventType.NEXT }
+    assertEquals(stage.getRoute(), event.route)
+    assertEquals("solved", event.target)
+    assertEquals(HyperskillMetricsService.ASSISTANT_SOURCE, event.context.source)
+  }
+
+  @Test
   fun `test an answer to the question after a solved task is told from a skipped one`() {
     finishCheck(CheckResult.SOLVED)
     service.say("it returns 0 for an empty list")

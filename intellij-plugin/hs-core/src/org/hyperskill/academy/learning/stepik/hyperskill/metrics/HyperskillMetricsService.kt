@@ -114,6 +114,42 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
   }
 
   /**
+   * Records that the learner went on from [task] with **Next**. The event's target is the status the task was left with, so
+   * going on after a solved task and skipping one differ.
+   *
+   * @param source what was used instead of the button under the task, e.g. [ASSISTANT_SOURCE]
+   */
+  fun nextClicked(task: Task, source: String? = null) {
+    val route = task.routeOrNull() ?: return
+
+    val event = HyperskillFrontendEvent().apply {
+      this.route = route
+      action = HyperskillFrontendEventType.NEXT
+      target = task.status.name.lowercase()
+      context.source = source
+    }
+
+    frontendEvents.add(event)
+  }
+
+  /**
+   * Records that the IDE has finished setting up a new project, see [ProjectSetupReport].
+   *
+   * @param problem what a check of a task would fail with, `null` if the project is ready
+   */
+  fun projectSetupFinished(course: HyperskillCourse, problem: CheckResult?, durationMs: Long) {
+    val event = HyperskillFrontendEvent().apply {
+      route = course.getProjectRoute()
+      action = HyperskillFrontendEventType.PROJECT_SETUP
+      target = if (problem == null) PROJECT_READY else PROJECT_SETUP_FAILED
+      context.reason = problem?.let { it.uncheckedReason?.code ?: UNKNOWN_REASON }
+      context.durationMs = durationMs
+    }
+
+    frontendEvents.add(event)
+  }
+
+  /**
    * Records how a request to open a stage or a problem ended, see [OpenInIdeOutcome].
    * Requests come from the website; any other [source] is named, e.g. [COURSE_DIALOG_SOURCE]
    */
@@ -396,6 +432,16 @@ open class HyperskillMetricsService : PersistentStateComponent<HyperskillMetrics
 
     /** The source of a task opened with **Start** on a course in the course dialog, see [openInIdeFinished] */
     const val COURSE_DIALOG_SOURCE: String = "course_dialog"
+
+    /** The source of **Next** clicked in the AI assistant, see [nextClicked] */
+    const val ASSISTANT_SOURCE: String = "assistant"
+
+    /** The targets of [projectSetupFinished]. Hyperskill stores them, so they must keep their meaning once released */
+    @VisibleForTesting
+    const val PROJECT_READY: String = "ready"
+
+    @VisibleForTesting
+    const val PROJECT_SETUP_FAILED: String = "failed"
 
     /** The server keeps no more of an event's target */
     private const val MAX_TARGET_LENGTH: Int = 255

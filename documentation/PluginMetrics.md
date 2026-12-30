@@ -27,6 +27,8 @@ Hyperskill stores every frontend event in ClickHouse, table `hyperskill.content`
 | `view`        | A task of a Hyperskill project is opened          | `/projects/<id>/stages/<id>/implement`, `/learn/step/<id>` | —                                 | —                                             |
 | `check`       | A check the IDE runs itself (stages) has ended    | as `view`                                                 | `solved`, `failed`, `unchecked`   | `duration_ms`; `reason` for `unchecked`        |
 | `open_in_ide` | A request to open a stage or a problem has been handled: from the website, or from **Start Learning** in the course dialog | `/projects/<id>/stages/<id>/implement`, `/projects/<id>`, `/learn/step/<id>` | `opened`, `canceled`, `failed` | `duration_ms`; `reason` for `failed`; `source`: `course_dialog` for **Start Learning**, none for the website |
+| `project_setup` | The IDE has finished setting up a new project: the build is imported, the files are indexed | `/projects/<id>`, or `/ide` for a course without a project | `ready`, `failed` | `duration_ms`; `reason` for `failed` |
+| `next`        | The learner has gone on from a task with **Next** | as `view`, the task they left                             | The status of that task: `solved`, `failed`, `unchecked` | `source`: `assistant` for the button in the AI assistant |
 | `error`       | The plugin's code has thrown or logged an exception | `/ide`                                                  | The exception's class             | `location`: `class.method:line` of the plugin |
 | `sdk_install` | An attempt to install a JDK or a Python interpreter the course needs has ended | `/projects/<id>`, or `/ide` for a course without a project | `installed`, `failed`, `canceled` | `sdk` (`jdk`, `python`), `sdk_version`, `duration_ms`; `reason` for `failed` |
 | `login`       | The learner has logged in to Hyperskill from the IDE | `/ide`                                                  | Where the login was started       | `duration_ms`, `attempts`; `sign_up: true` after **Create a Free Account** |
@@ -52,6 +54,20 @@ wrong answer. Its `reason` is one of `UncheckedReason`:
 The message the learner saw is in the IDE log, never in the event: it can contain paths with the learner's name.
 For the same reason an `error` event has no exception message. Each place of an error is sent once per IDE session,
 and no more than 20 places a session.
+
+`project_setup` is sent once, when a project has just been created, and not when it is opened again
+(`ProjectSetupReport`). The plugin waits until the IDE has nothing left to configure, then asks what a check asks before it
+runs the tests: is there an SDK, is the Gradle project imported. So `failed` has the `reason` of a `check`, from the table
+above, and means the learner's first check would end with it. `duration_ms` runs from the opening of the project's window.
+
+- A project closed before the setup ends sends nothing. Learners with `opened` in `open_in_ide` and no `project_setup` are
+  the ones who left while they were waiting, apart from those who opened a project they had already.
+- The packages of a Python or a JavaScript project are installed on their own, and the plugin doesn't wait for them:
+  `ready` says nothing about `pip` and `npm`. Look at the `reason` of the first `check` instead.
+
+`next` counts clicks, not solved tasks: `unchecked` and `failed` are problems the learner skipped. A stage has no **Next**
+until it is solved, here or on the website. Theory has nothing to solve, so it is `unchecked` the first time it is left with
+**Next**.
 
 `sdk_install` is sent when the plugin installs an SDK by itself:
 
@@ -127,6 +143,20 @@ message means), `explain_task` (the task, the question or the theory in other wo
 A typed answer to the question is also a `message`. `opened` is sent each time the window appears, so count learners
 rather than events. Whether the learner's answer to the question was right is not sent: it is in the words of the reply
 only.
+
+## Events of the VS Code extension
+
+The Hyperskill Academy extension for VS Code sends the steps of a learner with the same names, pages, targets and reasons,
+and `platform = 'vscode'`: `login`, `open_in_ide`, `project_setup`, `view`, `check` and `next`. Its `edutools_version` is the
+version of the extension, e.g. `0.0.5`, and `ide_version` is e.g. `Visual Studio Code 1.150.0`. The differences:
+
+- the extension has no course dialog, so there is no `course_dialog` and `choose_course`, and `login` has no `target`;
+- `project_setup` waits for the packages of Python and JavaScript projects, too;
+- **Next** works on an unsolved stage, too, so `next` with `unchecked` or `failed` can be a stage;
+- it sends nothing if the learner has turned off telemetry in VS Code, so its events count fewer learners than there are.
+  The submissions of these learners are still stored.
+
+A submission from VS Code has `platform = 'ide'`, like one from the plugin, and `ide_type = 'VSCode'`.
 
 ## Submissions from the IDE
 
@@ -353,6 +383,77 @@ ClickHouse 23.12 takes only equalities in `JOIN ... ON`, so the 7 days are check
 The server sees nothing before the login. Someone who installs the plugin and never logs in leaves no trace in these
 tables: the plugin's own events wait for a login, too. [Marketplace downloads](#marketplace-downloads) give the only
 count from before it.
+
+### The way of a learner, step by step
+
+How far learners get, in the plugin and in VS Code. A learner starts with their first `login` or `open_in_ide` in the 30 days
+that ended a week ago, whether they are new or not, and each next column counts those who also did the step within 7 days.
+The last week is left out as a start: its learners haven't had their 7 days yet.
+
+```sql
+WITH events AS (
+  SELECT user_id, dt, action, target,
+         multiIf(platform = 'vscode' OR (platform = 'ide' AND ide_type = 'VSCode'), 'VS Code', 'JetBrains') AS client
+  FROM hyperskill.content
+  WHERE date >= today() - 37
+    AND (platform IN ('edutools', 'vscode') AND action IN ('login', 'open_in_ide', 'project_setup', 'view', 'check', 'next')
+         OR platform = 'ide' AND action IN ('completed_submission', 'failed_submission', 'rejected_submission'))
+),
+starts AS (
+  SELECT user_id, client, min(dt) AS started_at
+  FROM events
+  WHERE action IN ('login', 'open_in_ide')
+  GROUP BY user_id, client
+  HAVING started_at < today() - 7
+),
+learners AS (
+  SELECT s.client AS client, s.user_id AS user_id,
+         maxIf(e.action = 'open_in_ide' AND e.target = 'opened', e.dt BETWEEN s.started_at AND s.started_at + INTERVAL 7 DAY) AS opened,
+         maxIf(e.action = 'project_setup', e.dt BETWEEN s.started_at AND s.started_at + INTERVAL 7 DAY) AS set_up,
+         maxIf(e.action = 'project_setup' AND e.target = 'ready', e.dt BETWEEN s.started_at AND s.started_at + INTERVAL 7 DAY) AS ready,
+         maxIf(e.action = 'view', e.dt BETWEEN s.started_at AND s.started_at + INTERVAL 7 DAY) AS saw_task,
+         maxIf(e.action IN ('check', 'completed_submission', 'failed_submission', 'rejected_submission'), e.dt BETWEEN s.started_at AND s.started_at + INTERVAL 7 DAY) AS checked,
+         maxIf(e.action = 'completed_submission' OR (e.action = 'check' AND e.target = 'solved'), e.dt BETWEEN s.started_at AND s.started_at + INTERVAL 7 DAY) AS solved,
+         maxIf(e.action = 'next' AND e.target = 'solved', e.dt BETWEEN s.started_at AND s.started_at + INTERVAL 7 DAY) AS went_on
+  FROM starts AS s
+  INNER JOIN events AS e ON e.user_id = s.user_id AND e.client = s.client
+  GROUP BY s.client, s.user_id
+)
+SELECT client,
+       count() AS started,
+       countIf(opened) AS opened_a_link,
+       countIf(set_up) AS new_project_set_up,
+       countIf(ready) AS new_project_ready,
+       countIf(saw_task) AS saw_a_task,
+       countIf(checked) AS checked,
+       countIf(solved) AS solved,
+       countIf(went_on) AS went_on_after_solving
+FROM learners
+GROUP BY client
+```
+
+- `project_setup` and `next` are new: the plugin 2026.23 and the extension 0.0.4 don't send them, and the extension 0.0.4
+  sends no events at all. While learners use such versions, these columns are too low; filter by `edutools_version` in the
+  first `SELECT` to leave them out.
+- The setup is not a step every learner takes: one who opens a project again skips it. Compare `new_project_ready` with
+  `new_project_set_up`, not with `opened_a_link`.
+- The query has not run on real data yet.
+
+Why new projects were not ready:
+
+```sql
+SELECT platform,
+       JSONExtractString(frontend_context, 'reason') AS reason,
+       count() AS projects,
+       uniqExact(user_id) AS learners,
+       quantile(0.5)(JSONExtractUInt(frontend_context, 'duration_ms')) / 1000 AS median_seconds
+FROM hyperskill.content
+WHERE platform IN ('edutools', 'vscode') AND action = 'project_setup' AND date >= today() - 30
+GROUP BY platform, reason
+ORDER BY platform, projects DESC
+```
+
+An empty `reason` is a project that was ready.
 
 ### Where logins start and how long they take
 
