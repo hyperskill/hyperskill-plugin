@@ -8,22 +8,31 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.JDOMUtil
 import com.intellij.openapi.wm.IdeFrame
 import com.intellij.openapi.wm.StatusBar
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.ui.BalloonLayout
 import com.intellij.util.xmlb.XmlSerializer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.future.asCompletableFuture
+import kotlinx.coroutines.launch
 import org.hyperskill.academy.learning.EduBrowser
 import org.hyperskill.academy.learning.EduNames
 import org.hyperskill.academy.learning.EduTestCase
 import org.hyperskill.academy.learning.MockEduBrowser
 import org.hyperskill.academy.learning.MockResponseFactory
+import org.hyperskill.academy.learning.actions.NextTaskAction
+import org.hyperskill.academy.learning.navigation.NavigationUtils
 import org.hyperskill.academy.learning.newproject.ui.CourseDialogPlace
 import org.hyperskill.academy.learning.authUtils.AuthorizationPlace
 import org.hyperskill.academy.learning.courseFormat.CheckResult
 import org.hyperskill.academy.learning.courseFormat.CheckStatus
 import org.hyperskill.academy.learning.courseFormat.EduFormatNames.HYPERSKILL_PROBLEMS
 import org.hyperskill.academy.learning.courseFormat.UncheckedReason
+import org.hyperskill.academy.learning.courseFormat.hyperskill.HyperskillCourse
 import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.findTask
 import org.hyperskill.academy.learning.pathWithoutPrams
+import org.hyperskill.academy.learning.testAction
 import org.hyperskill.academy.learning.stepik.hyperskill.api.*
 import org.hyperskill.academy.learning.stepik.hyperskill.hyperskillCourse
 import org.hyperskill.academy.learning.stepik.hyperskill.hyperskillCourseWithFiles
@@ -153,6 +162,76 @@ class HyperskillMetricsTest : EduTestCase() {
     assertFalse(json, json.contains("\"duration_ms\""))
     assertFalse(json, json.contains("\"sdk\""))
     assertFalse(json, json.contains("\"sdk_version\""))
+  }
+
+  @Test
+  fun `test going on from a task is recorded with the status the task was left with`() {
+    createHyperskillCourse()
+    val solved = findTask(0, 0).apply { status = CheckStatus.Solved }
+    val skipped = findTask(1, 0)
+
+    metricsService.nextClicked(solved)
+    metricsService.nextClicked(skipped, HyperskillMetricsService.ASSISTANT_SOURCE)
+    serializeAndDeserializeBack()
+
+    val events = metricsService.allFrontendEvents(emptyQueue = false)
+    assertEquals(listOf(HyperskillFrontendEventType.NEXT), events.map { it.action }.distinct())
+    assertEquals(listOf(solved.getRoute(), skipped.getRoute()), events.map { it.route })
+    assertEquals(listOf("solved", "unchecked"), events.map { it.target })
+    assertEquals(listOf(null, "assistant"), events.map { it.context.source })
+    assertTrue(HyperskillConnector.getInstance().objectMapper.writeValueAsString(events.first()).contains("\"action\":\"next\""))
+  }
+
+  @Test
+  fun `test the Next button records the task it leaves`() {
+    createHyperskillCourse()
+    // Next of an unsolved stage is disabled
+    val stage = findTask(0, 0).apply { status = CheckStatus.Solved }
+    NavigationUtils.navigateToTask(project, stage)
+    metricsService.allFrontendEvents(emptyQueue = true)
+
+    testAction(NextTaskAction.ACTION_ID)
+
+    val event = metricsService.allFrontendEvents(emptyQueue = false).single()
+    assertEquals(HyperskillFrontendEventType.NEXT, event.action)
+    assertEquals(stage.getRoute(), event.route)
+    assertEquals("solved", event.target)
+  }
+
+  @Test
+  fun `test the end of the setup of a new project is recorded with what is wrong with it`() {
+    createHyperskillCourse()
+    val course = findTask(0, 0).course as HyperskillCourse
+    val noSdk = CheckResult(CheckStatus.Unchecked, "No SDK", uncheckedReason = UncheckedReason.NO_SDK)
+
+    metricsService.projectSetupFinished(course, null, 60_000)
+    metricsService.projectSetupFinished(course, noSdk, 2_000)
+    metricsService.projectSetupFinished(course, CheckResult(CheckStatus.Unchecked, "Something went wrong"), 3_000)
+
+    val events = metricsService.allFrontendEvents(emptyQueue = false)
+    assertEquals(listOf(HyperskillFrontendEventType.PROJECT_SETUP), events.map { it.action }.distinct())
+    assertEquals(listOf("/projects/${course.hyperskillProject!!.id}"), events.map { it.route }.distinct())
+    assertEquals(listOf("ready", "failed", "failed"), events.map { it.target })
+    assertEquals(listOf(null, "no_sdk", HyperskillMetricsService.UNKNOWN_REASON), events.map { it.context.reason })
+    assertEquals(listOf(60_000L, 2_000L, 3_000L), events.map { it.context.durationMs })
+    val json = HyperskillConnector.getInstance().objectMapper.writeValueAsString(events[1])
+    assertTrue(json, json.contains("\"action\":\"project_setup\""))
+    assertFalse("The message can contain paths: $json", json.contains("No SDK"))
+  }
+
+  @Test
+  fun `test a project is ready once the IDE has set it up`() {
+    createHyperskillCourse()
+    val course = findTask(0, 0).course as HyperskillCourse
+
+    val startedAt = System.currentTimeMillis() - 5_000
+    val report = CoroutineScope(Dispatchers.Default).launch { ProjectSetupReport.awaitAndReport(project, course, startedAt) }
+    PlatformTestUtil.waitForFuture(report.asCompletableFuture())
+
+    val event = metricsService.allFrontendEvents(emptyQueue = false).single { it.action == HyperskillFrontendEventType.PROJECT_SETUP }
+    assertEquals("ready", event.target)
+    assertNull(event.context.reason)
+    assertTrue("${event.context.durationMs}", event.context.durationMs!! >= 5_000)
   }
 
   @Test

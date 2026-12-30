@@ -391,6 +391,12 @@ enum class HyperskillFrontendEventType {
   /** A request from the website to open a stage or a problem in the IDE has been handled. Its outcome is the event's target */
   OPEN_IN_IDE,
 
+  /** The IDE has finished setting up a new project. Whether the learner can work in it is the event's target */
+  PROJECT_SETUP,
+
+  /** The learner has gone on from a task with **Next**. The status the task was left with is the event's target */
+  NEXT,
+
   /** The plugin has failed with an exception. Its class is the event's target */
   ERROR,
 
@@ -482,7 +488,8 @@ class HyperskillFrontendEventContext {
 
   /**
    * What started the action when it wasn't the learner or the website: what asked the IDE to open a task, e.g.
-   * `course_dialog`, or the plugin that showed the AI assistant by itself, `first_start`
+   * `course_dialog`, or the plugin that showed the AI assistant by itself, `first_start`. For **Next**, where it was
+   * clicked if not under the task: `assistant`
    */
   @JsonProperty(SOURCE)
   @JsonInclude(JsonInclude.Include.NON_NULL)

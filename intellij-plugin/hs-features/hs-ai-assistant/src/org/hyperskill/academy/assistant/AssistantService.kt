@@ -52,6 +52,7 @@ import org.hyperskill.academy.learning.courseFormat.tasks.Task
 import org.hyperskill.academy.learning.isUnitTestMode
 import org.hyperskill.academy.learning.navigation.NavigationUtils
 import org.hyperskill.academy.learning.stepik.hyperskill.completeTheoryStepInBackground
+import org.hyperskill.academy.learning.stepik.hyperskill.metrics.HyperskillMetricsService
 import org.hyperskill.academy.learning.stepik.hyperskill.openNextActivity
 import org.jetbrains.annotations.TestOnly
 import java.util.EventListener
@@ -221,10 +222,12 @@ internal class AssistantService(private val project: Project, private val scope:
   /** The same that the Next button under the task does, see [org.hyperskill.academy.learning.actions.NextTaskAction]. */
   private fun goOn(task: Task) {
     if (NavigationUtils.isLastHyperskillProblem(task)) {
+      HyperskillMetricsService.getInstance().nextClicked(task, HyperskillMetricsService.ASSISTANT_SOURCE)
       openNextActivity(project, task)
       return
     }
     val next = NavigationUtils.nextTask(task) ?: return
+    HyperskillMetricsService.getInstance().nextClicked(task, HyperskillMetricsService.ASSISTANT_SOURCE)
     completeTheoryStepInBackground(project, task)
     NavigationUtils.navigateToTask(project, next, task)
   }

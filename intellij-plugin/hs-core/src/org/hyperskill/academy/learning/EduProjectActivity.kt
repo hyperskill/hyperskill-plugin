@@ -36,13 +36,25 @@ import org.hyperskill.academy.learning.navigation.NavigationUtils.setHighlightLe
 import org.hyperskill.academy.learning.newproject.coursesStorage.CoursesStorage
 import org.hyperskill.academy.learning.projectView.CourseViewPane
 import org.hyperskill.academy.learning.projectView.DataGripCourseViewPane
+import org.hyperskill.academy.learning.stepik.hyperskill.metrics.ProjectSetupReport
 import org.hyperskill.academy.learning.submissions.SubmissionSettings
 import org.hyperskill.academy.learning.taskToolWindow.EditorHider
 import org.hyperskill.academy.learning.yaml.YamlFormatSynchronizer
 import org.jetbrains.annotations.VisibleForTesting
 
 class EduProjectActivity : ProjectActivity {
-  override suspend fun execute(project: Project) = project.trackActivity(EduCourseConfigurationActivityKey) {
+  override suspend fun execute(project: Project) {
+    val startedAt = System.currentTimeMillis()
+    configureProject(project)
+
+    // Outside of the tracked activity: it waits until all of them end
+    val course = StudyTaskManager.getInstance(project).course
+    if (!isUnitTestMode && course is HyperskillCourse && project.isNewlyCreated()) {
+      ProjectSetupReport.awaitAndReport(project, course, startedAt)
+    }
+  }
+
+  private suspend fun configureProject(project: Project) = project.trackActivity(EduCourseConfigurationActivityKey) {
     if (!project.isEduProject()) return@trackActivity
 
     val manager = StudyTaskManager.getInstance(project)
